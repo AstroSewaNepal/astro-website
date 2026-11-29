@@ -68,11 +68,7 @@ const QUICK_LINKS: FooterLink[] = [
 const USEFUL_LINKS: FooterLink[] = [
   { href: '/about-us', label: 'About Us' },
   { href: WHATSAPP_URL, label: 'Contact Us', external: 'tab' },
-  {
-    href: 'mailto:support@astrosewa.com?subject=Astrologer%20Registration',
-    label: 'Astrologer Registration',
-    external: 'mail',
-  },
+  { href: '/login?role=astrologer', label: 'Astrologer Registration' },
   { href: '/zodiac-sign', label: 'Zodiac Sign' },
   { href: '/calculators', label: 'Calculator' },
 ];

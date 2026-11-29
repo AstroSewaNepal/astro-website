@@ -7,6 +7,7 @@ import { AccountShell } from '@/components/account/account-shell';
 import { ClientHome } from '@/components/account/client-home';
 import { ComingSoon } from '@/components/account/coming-soon';
 import { LoginRedirect } from '@/components/account/login-redirect';
+import { AstrologerGate } from '@/components/account/onboarding/astrologer-gate';
 import { SessionResync } from '@/components/account/session-resync';
 import { HomeScreenBanner } from '@/components/pwa/home-screen-banner';
 import { OpenOnTop } from '@/components/pwa/open-on-top';
@@ -35,7 +36,13 @@ export async function AccountArea({
 
   return (
     <QueryProvider>
-      <AccountShell kind={kind}>{children}</AccountShell>
+      {kind === 'astrologer' ? (
+        <AstrologerGate>
+          <AccountShell kind={kind}>{children}</AccountShell>
+        </AstrologerGate>
+      ) : (
+        <AccountShell kind={kind}>{children}</AccountShell>
+      )}
       <SessionResync />
       {/* A push tap that opened a new window (doc 09 step 4). */}
       <Suspense fallback={null}>
