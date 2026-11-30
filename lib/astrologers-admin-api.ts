@@ -21,7 +21,12 @@ export interface AdminAstrologer {
   isBookingEnabled?: boolean;
   isLiveStreamingEnabled: boolean;
   isRemedyManagementEnabled: boolean;
+  /** Clients can book a free chat now (admin switch on and the astrologer's own switch on). */
   freeConsultationEligible?: boolean;
+  /** The admin switch. Older backends leave it out: fall back to freeConsultationEligible. */
+  freeConsultationAllowed?: boolean;
+  /** The astrologer's own switch in the app's Settings (on by default). */
+  freeConsultationSelfEnabled?: boolean;
   createdAt?: string;
 }
 

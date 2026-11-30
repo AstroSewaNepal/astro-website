@@ -115,8 +115,11 @@ export function useUpdateFreeConsultationEligible() {
       updateFreeConsultationEligible(token!, astrologerUserId, eligible),
     onMutate: async ({ astrologerUserId, eligible }) => {
       await queryClient.cancelQueries({ queryKey: ['astrologers'] });
+      // Turning it on also turns the astrologer's own switch on (backend does the same).
       const previous = optimisticallyPatchAstrologer(queryClient, astrologerUserId, {
+        freeConsultationAllowed: eligible,
         freeConsultationEligible: eligible,
+        ...(eligible && { freeConsultationSelfEnabled: true }),
       });
       return { previous };
     },

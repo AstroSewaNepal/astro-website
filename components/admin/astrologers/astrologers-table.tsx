@@ -149,20 +149,30 @@ function RemedyManagementCell({ astrologer }: { astrologer: AdminAstrologer }) {
   );
 }
 
-/** Any admin may switch it (unpaid exposure the boss arranges with the astrologer). */
+/**
+ * Any admin may switch it (unpaid exposure the boss arranges with the astrologer). Turning it on also turns the
+ * astrologer's own switch on and tells them once; they can turn it off in the app's Settings.
+ */
 function FreeConsultationCell({ astrologer }: { astrologer: AdminAstrologer }) {
   const userId = astrologer.user?._id ?? undefined;
   const mutation = useUpdateFreeConsultationEligible();
+  const allowed = astrologer.freeConsultationAllowed ?? astrologer.freeConsultationEligible ?? false;
+  const offByAstrologer = allowed && astrologer.freeConsultationSelfEnabled === false;
   return (
-    <Switch
-      checked={astrologer.freeConsultationEligible ?? false}
-      disabled={!userId || mutation.isPending}
-      onCheckedChange={checked => {
-        if (!userId) return;
-        mutation.mutate({ astrologerUserId: userId, eligible: checked });
-      }}
-      aria-label="Toggle free chat"
-    />
+    <div className="flex flex-col items-start gap-1">
+      <Switch
+        checked={allowed}
+        disabled={!userId || mutation.isPending}
+        onCheckedChange={checked => {
+          if (!userId) return;
+          mutation.mutate({ astrologerUserId: userId, eligible: checked });
+        }}
+        aria-label="Toggle free chat"
+      />
+      {offByAstrologer ? (
+        <span className="text-xs text-muted-foreground">Turned off by astrologer</span>
+      ) : null}
+    </div>
   );
 }
 
