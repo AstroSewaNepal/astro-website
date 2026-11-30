@@ -26,6 +26,8 @@ export type OnboardingStatus = {
   rejectionCount?: number;
   /** True when approval seeded default packages, plans and a schedule. */
   defaultSetupApplied?: boolean;
+  /** When the astrologer closed the approval welcome (server copy: survives another browser or cleared storage). */
+  approvalWelcomeSeenAt?: string | null;
 };
 
 /** GET /users/me, the parts the gate and the form use. */
@@ -156,13 +158,16 @@ export function signupFormData(
 /** The app shows the approval welcome for 30 days after approval, once per astrologer. */
 export const WELCOME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 export const welcomeSeenKey = (id: string) => `astrologer-approval-welcome-seen:${id}`;
+export const welcomeSeenPath = (id: string) =>
+  `/onboarding-status/${encodeURIComponent(id)}/approval-welcome-seen`;
 
 export function shouldShowWelcome(
   status: OnboardingStatus | null | undefined,
   seen: boolean,
   now: number,
 ): boolean {
-  if (seen || status?.finalDecision?.decision !== STAGE_STATE.approved) return false;
+  if (seen || status?.approvalWelcomeSeenAt) return false;
+  if (status?.finalDecision?.decision !== STAGE_STATE.approved) return false;
   const decidedAt = Date.parse(status.finalDecision.decidedAt ?? '');
   return Number.isFinite(decidedAt) && now - decidedAt <= WELCOME_MAX_AGE_MS;
 }

@@ -16,11 +16,21 @@ export type FreeChatStatus = {
   };
   /** When the next free chat opens (state 'waiting'). */
   availableFrom?: string;
+  /** Show the one-time "you have a free chat" banner on the client home (state 'available' only). */
+  showBanner?: boolean;
 };
+
+/** POST: the client closed that banner (it comes back only with their next free chat). */
+export const FREE_CHAT_BANNER_SEEN_PATH = '/free-consultation/me/banner-seen';
 
 export const FREE_CHAT_STATUS_KEY = ['free-chat', 'status'] as const;
 
 export const FREE_CHAT_STATUS_PATH = '/free-consultation/me';
+
+/** GET: user ids of the astrologers offering free chat right now (tiny; re-checked on page open and tab focus). */
+export const FREE_CHAT_ASTROLOGERS_PATH = '/free-consultation/astrologers';
+
+export const FREE_CHAT_ASTROLOGERS_KEY = ['free-chat', 'astrologers'] as const;
 
 /** Shown when a free chat's voice or video call button is pressed. */
 export const FREE_CHAT_CALLS_MESSAGE =

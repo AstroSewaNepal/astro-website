@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 
+import { useBackendClient } from '@/hooks/use-backend-client';
 import {
   type OnboardingStatus,
   shouldShowWelcome,
   welcomeSeenKey,
+  welcomeSeenPath,
 } from '@/lib/account/astrologer-onboarding';
 
 // The app's astrologerWelcome text (ap src/i18n/en.ts).
@@ -27,8 +29,9 @@ function readSeen(key: string): boolean {
 }
 
 /**
- * Shown once per astrologer in this browser, within 30 days of approval (like the app, whose flag also lives on the
- * device only). defaultSetupApplied says whether approval really created packages and a schedule.
+ * Shown once per astrologer, within 30 days of approval. Closing it is saved on the server (approvalWelcomeSeenAt, shared
+ * with the app) and in this browser (covers a failed save). defaultSetupApplied says whether approval really created
+ * packages and a schedule.
  */
 export function ApprovalWelcome({
   astrologerId,
@@ -37,6 +40,7 @@ export function ApprovalWelcome({
   astrologerId: string;
   status: OnboardingStatus | null | undefined;
 }) {
+  const backend = useBackendClient();
   const key = welcomeSeenKey(astrologerId);
   // The gate renders this only once the status has loaded, in the browser, so deciding once is enough.
   const [open, setOpen] = useState(() => shouldShowWelcome(status, readSeen(key), Date.now()));
@@ -45,9 +49,12 @@ export function ApprovalWelcome({
     try {
       localStorage.setItem(key, '1');
     } catch {
-      // No storage: it shows again next time, better than never.
+      // No storage: the server copy below still keeps it closed.
     }
     setOpen(false);
+    backend.put(welcomeSeenPath(astrologerId)).catch(() => {
+      // The browser flag above still hides it here; another device may show it once more.
+    });
   };
 
   return (

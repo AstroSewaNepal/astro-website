@@ -146,6 +146,16 @@ describe('shouldShowWelcome', () => {
     expect(shouldShowWelcome(approved(old), false, now)).toBe(false);
   });
 
+  it('stays closed once the server says it was seen (another browser, cleared storage)', () => {
+    expect(
+      shouldShowWelcome(
+        { ...approved('2026-11-28T00:00:00Z'), approvalWelcomeSeenAt: '2026-11-28T01:00:00Z' },
+        false,
+        now,
+      ),
+    ).toBe(false);
+  });
+
   it('never shows without an approval date or for other decisions', () => {
     expect(shouldShowWelcome(approved('not a date'), false, now)).toBe(false);
     expect(shouldShowWelcome(null, false, now)).toBe(false);

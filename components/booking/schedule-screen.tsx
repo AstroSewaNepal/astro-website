@@ -10,7 +10,7 @@ import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrolog
 import { CheckoutSheet } from '@/components/payments/checkout-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
-import { useFreeChatStatus } from '@/hooks/use-free-chat';
+import { useFreeChatAstrologers, useFreeChatStatus } from '@/hooks/use-free-chat';
 import { profilePath } from '@/lib/astrologers/list';
 import { BackendError } from '@/lib/backend/client';
 import {
@@ -140,8 +140,15 @@ export function ScheduleScreen({
 
   // The free chat's length and whether it's still open come from the client's free chat status.
   const freeChat = useFreeChatStatus(offer.kind === 'free');
+  // The astrologer (or an admin) may have turned free chat off since the button was shown. If this check fails,
+  // carry on: the server still refuses a closed free chat.
+  const offering = useFreeChatAstrologers(offer.kind === 'free');
+  const notOffering =
+    offer.kind === 'free' && !!offering.data && !offering.data.includes(astrologerId);
   const freeOpen =
-    offer.kind === 'free' && freeChat.data?.state === 'available' ? freeChat.data : null;
+    offer.kind === 'free' && !notOffering && freeChat.data?.state === 'available'
+      ? freeChat.data
+      : null;
 
   const pkg =
     offer.kind === 'package' ? (packages.data?.find(p => p.id === offer.packageId) ?? null) : null;
@@ -400,7 +407,7 @@ export function ScheduleScreen({
   const notFound = source.error instanceof BackendError && source.error.status < 500;
   const loading =
     offer.kind === 'free'
-      ? freeChat.isPending
+      ? freeChat.isPending || offering.isPending
       : offer.kind === 'package'
         ? !isResolved || packages.isPending
         : offer.kind === 'plan'
@@ -422,7 +429,13 @@ export function ScheduleScreen({
     );
   }
   if (!found && offer.kind === 'free') {
-    return <FreeChatClosed status={freeChat.data} astrologerId={astrologerId} />;
+    return (
+      <FreeChatClosed
+        status={freeChat.data}
+        astrologerId={astrologerId}
+        notOffering={notOffering}
+      />
+    );
   }
   if (!found) {
     return (
@@ -819,22 +832,26 @@ function BookedPanel({
 function FreeChatClosed({
   status,
   astrologerId,
+  notOffering,
 }: {
   status: FreeChatStatus | undefined;
   astrologerId: string;
+  notOffering: boolean;
 }) {
-  const booked = status?.state === 'booked';
+  const booked = !notOffering && status?.state === 'booked';
   const opensOn =
     status?.state === 'waiting' && status.availableFrom ? shortDate(status.availableFrom) : '';
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
       <CalendarX2 className="h-14 w-14 text-primary/60" aria-hidden />
       <p className="max-w-[420px] font-app text-[17px] text-[#4a1a1a]">
-        {booked
-          ? 'Your free chat is already booked.'
-          : opensOn
-            ? `You've used your free chat. Your next one opens on ${opensOn}.`
-            : 'Free chat is not available right now.'}
+        {notOffering
+          ? "This astrologer isn't offering free chats right now. You can still book a paid consultation."
+          : booked
+            ? 'Your free chat is already booked.'
+            : opensOn
+              ? `You've used your free chat. Your next one opens on ${opensOn}.`
+              : 'Free chat is not available right now.'}
       </p>
       <Link
         href={booked ? '/client/consultations' : packagesPath(astrologerId)}
