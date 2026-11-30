@@ -1,0 +1,247 @@
+import Link from 'next/link';
+import {
+  Award,
+  CalendarDays,
+  GraduationCap,
+  Languages,
+  MessageCircle,
+  Phone,
+  Star,
+} from 'lucide-react';
+import clsx from 'clsx';
+
+import { VerifiedBadge } from '@/components/astrologers/verified-badge';
+import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
+import {
+  formatCurrency,
+  getDisplayLanguages,
+  getLowestPackage,
+} from '@/components/pages/landing/talk-to-our-astrologer/utils';
+import { tagNames, tierLabel, tierStyle } from '@/lib/astrologers/profile';
+import { isAstrologerOnline } from '@/lib/astrologers/status';
+
+/** Expertise chips shown before "+N". */
+const MAX_CHIPS = 3;
+
+/**
+ * Astro Connect card for tablet and desktop (phones use the app's AstrologerAppCard): photo with the online dot and
+ * tier, name, rating, experience and languages; expertise chips; the cheapest price with Schedule / Connect Now.
+ * Same links as the phone card: the profile, the packages, or the open free chat.
+ */
+export function AstrologerGridCard({
+  astrologer,
+  href,
+  bookHref = href,
+  freeChatHref,
+}: {
+  astrologer: Astrologer;
+  /** The profile. */
+  href?: string;
+  /** Schedule / Connect Now (the packages). */
+  bookHref?: string;
+  /** Set while the free chat is open: Connect Now becomes Free chat. */
+  freeChatHref?: string;
+}) {
+  const name = astrologer.user?.fullName?.trim() || 'Astrologer';
+  const photo =
+    astrologer.user?.profilePicture?.thumbnail?.url || astrologer.user?.profilePicture?.url;
+  const online = isAstrologerOnline(astrologer.status);
+  const tier = tierLabel(astrologer.tier?.name);
+  const badge = tierStyle(astrologer.tier?.name);
+  const rating = astrologer.averageRating ?? 0;
+  const years = astrologer.yearsOfExperience;
+  const skills = tagNames(astrologer.tags, 'skill');
+  const expertise = tagNames(astrologer.tags, 'expertise');
+  const chips = expertise.slice(0, MAX_CHIPS);
+  const moreChips = expertise.length - chips.length;
+
+  const cheapest = getLowestPackage(astrologer.packages);
+  const free = cheapest?.discountedPrice?.value === 0;
+  const discounted = (cheapest?.discountPercent ?? 0) > 0;
+
+  return (
+    <article className="group flex h-full flex-col rounded-[22px] border border-[#e3c9b5] bg-[#fffaf2] p-5 shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d9ad98] hover:shadow-[0_18px_36px_-22px_rgba(92,56,23,0.7)]">
+      <MaybeLink href={href} className="flex items-start gap-4">
+        <span className="relative block h-[84px] w-[84px] shrink-0">
+          <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary ring-2 ring-[#ead9c6]">
+            {photo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
+              <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              name.charAt(0).toUpperCase()
+            )}
+          </span>
+          {online ? (
+            <span
+              className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-[#fffaf2] bg-[#34C759]"
+              aria-label="Online"
+            />
+          ) : null}
+          {tier ? (
+            <span
+              className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-px font-app text-[10px] font-semibold"
+              style={{ backgroundColor: badge.bg, color: badge.text }}
+            >
+              {tier}
+            </span>
+          ) : null}
+        </span>
+
+        <span className="min-w-0 flex-1 pt-1 font-app">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[17px] font-bold text-[#720A0B]">{name}</span>
+            {astrologer.isAstrologerActive ? <VerifiedBadge size={15} /> : null}
+          </span>
+          <span className="mt-1 flex items-center gap-2 text-[13px] text-[#6b3a33]">
+            <span className="inline-flex items-center gap-1 font-semibold">
+              <Star className="h-3.5 w-3.5 fill-[#e8a33d] text-[#e8a33d]" aria-hidden />
+              {rating ? rating.toFixed(1) : 'New'}
+            </span>
+            {years ? (
+              <>
+                <span aria-hidden className="text-[#c9a99a]">
+                  •
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <GraduationCap className="h-3.5 w-3.5 text-primary" aria-hidden />
+                  {years} yrs
+                </span>
+              </>
+            ) : null}
+          </span>
+          <span className="mt-1.5 flex min-w-0 items-center gap-1 text-[13px] text-[#8a5a52]">
+            <Languages className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+            <span className="truncate">
+              {getDisplayLanguages(astrologer.tags, astrologer.language)}
+            </span>
+          </span>
+          {skills.length ? (
+            <span className="mt-1 flex min-w-0 items-center gap-1 text-[13px] text-[#8a5a52]">
+              <Award className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <span className="truncate">{skills.join(', ')}</span>
+            </span>
+          ) : null}
+        </span>
+      </MaybeLink>
+
+      {chips.length ? (
+        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Expertise">
+          {chips.map(chip => (
+            <li
+              key={chip}
+              className="rounded-full bg-[#720A0B]/[0.07] px-2.5 py-1 font-app text-[12px] font-semibold text-[#720A0B]"
+            >
+              {chip}
+            </li>
+          ))}
+          {moreChips > 0 ? (
+            <li className="rounded-full px-1.5 py-1 font-app text-[12px] text-[#8a5a52]">
+              +{moreChips}
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+
+      <div className="mt-auto pt-4">
+        <div className="flex items-end justify-between gap-3 border-t border-dashed border-[#e3c9b5] pt-3 font-app">
+          {cheapest ? (
+            <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+              {discounted && !free ? (
+                <span className="text-[12px] text-[#8a8583] line-through">
+                  {formatCurrency(cheapest.cost?.currency, cheapest.cost?.value)}
+                </span>
+              ) : null}
+              <span className="text-[20px] font-extrabold leading-none text-[#720A0B]">
+                {free
+                  ? 'Free'
+                  : formatCurrency(
+                      cheapest.discountedPrice?.currency ?? cheapest.cost?.currency,
+                      cheapest.discountedPrice?.value,
+                    )}
+              </span>
+              {!free && cheapest.consultationMinutes ? (
+                <span className="text-[12px] text-[#8a5a52]">
+                  / {cheapest.consultationMinutes} min
+                </span>
+              ) : null}
+            </p>
+          ) : (
+            <p className="text-[13px] text-[#8a5a52]">No packages yet</p>
+          )}
+          {discounted && !free ? (
+            <span className="shrink-0 rounded-full bg-[#34C759]/15 px-2 py-0.5 text-[11px] font-bold text-[#1e7d3a]">
+              {Math.round(cheapest?.discountPercent ?? 0)}% off
+            </span>
+          ) : null}
+        </div>
+
+        {/* Both open the packages, like the app's card. */}
+        <div className="mt-3 flex gap-2">
+          <Action href={bookHref} label={`Schedule session with ${name}`}>
+            <CalendarDays className="h-4 w-4" aria-hidden />
+            Schedule
+          </Action>
+          {freeChatHref ? (
+            <Action href={freeChatHref} primary label={`Free chat with ${name}`}>
+              <MessageCircle className="h-4 w-4" aria-hidden />
+              Free chat
+            </Action>
+          ) : (
+            <Action href={bookHref} primary label={`Connect with ${name}`}>
+              <Phone className="h-4 w-4" aria-hidden />
+              Connect Now
+            </Action>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function MaybeLink({
+  href,
+  className,
+  children,
+}: {
+  href?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  if (!href) return <div className={className}>{children}</div>;
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+function Action({
+  href,
+  primary = false,
+  label,
+  children,
+}: {
+  href?: string;
+  primary?: boolean;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const className = clsx(
+    'flex h-10 flex-1 items-center justify-center gap-2 rounded-full font-app text-[14px] font-semibold transition-colors',
+    primary
+      ? 'bg-primary text-white hover:bg-[#5e0809]'
+      : 'border border-primary/50 text-primary hover:bg-primary/[0.06]',
+  );
+  if (!href) {
+    return (
+      <span className={className} aria-label={label}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} className={className} aria-label={label}>
+      {children}
+    </Link>
+  );
+}

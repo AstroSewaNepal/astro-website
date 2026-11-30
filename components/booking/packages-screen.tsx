@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, Loader2, PackageOpen, X } from 'lucide-react';
+import { Check, ChevronDown, Loader2, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { PillTabs } from '@/components/booking/pill-tabs';
@@ -27,6 +27,7 @@ import {
   type Price,
 } from '@/lib/booking/packages';
 import { signInAgainPath } from '@/lib/auth/account';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const TABS: { id: PackageTab; label: string }[] = [
   { id: 'perSession', label: 'Per Session' },
@@ -123,12 +124,9 @@ export function PackagesScreen({
           </button>
         </div>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <PackageOpen className="h-14 w-14 text-primary/60" aria-hidden />
-          <p className="font-app text-[17px] text-[#4a1a1a]">
-            {tab === 'perSession' ? 'No packages yet' : 'No subscription plans yet'}
-          </p>
-        </div>
+        <EmptyState
+          title={tab === 'perSession' ? 'No packages yet' : 'No subscription plans yet'}
+        />
       ) : tab === 'perSession' ? (
         <>
           <ul className="grid gap-2 lg:grid-cols-2 lg:gap-5 xl:grid-cols-3">

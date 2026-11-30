@@ -1,20 +1,15 @@
 import type { ComponentType } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import {
-  BarChart3,
-  CalendarCheck,
-  Gem,
-  Headset,
-  History,
-  House,
-  Radio,
-  ScrollText,
-  Settings,
-  Sparkles,
-  UsersRound,
-  Wallet,
-} from 'lucide-react';
-
+  AnalyticsIcon,
+  AstroReportIcon,
+  CustomerSupportIcon,
+  RecurringIcon,
+  ServicesIcon,
+  SettingsIcon,
+  UsersIcon,
+  WalletIcon,
+} from '@/components/account/app-icons';
 import {
   AstrologersTabIcon,
   ChatTabIcon,
@@ -33,7 +28,8 @@ import type { AccountKind } from '@/lib/auth/account';
 export type AccountNavItem = {
   label: string;
   href: string;
-  icon: LucideIcon;
+  /** The app's own icon for the item: its tab bar icons for the tab pages, its drawer icons for the rest. */
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
   /** Bottom tabs use the app's own tab bar icon instead. */
   tabIcon?: ComponentType<{ className?: string; active?: boolean }>;
   soon?: boolean;
@@ -52,28 +48,34 @@ export type AccountNav = {
 
 export type PrivateKind = Exclude<AccountKind, 'admin'>;
 
-const home = (href: string): AccountNavItem => ({ label: 'Home', href, icon: House });
+const home = (href: string): AccountNavItem => ({ label: 'Home', href, icon: HomeTabIcon });
+/** The public site's landing page: an account's own Home is the app screen, so this is named apart from it. */
+const landing: AccountNavItem = { label: 'Landing Page', href: '/', icon: Globe };
 
 const c = {
-  astroConnect: { label: 'Astro Connect', href: '/astrologers', icon: Sparkles },
-  live: { label: 'Live', href: '/live', icon: Radio },
-  remedies: { label: 'Remedies', href: '/remedies', icon: Gem },
-  consultations: { label: 'My Consultations', href: '/client/consultations', icon: History },
-  following: { label: 'My Following', href: '/client/following', icon: UsersRound },
-  payments: { label: 'My Payments', href: '/client/payments', icon: Wallet },
-  reports: { label: 'Astro Reports', href: '/client/reports', icon: ScrollText },
-  freeServices: { label: 'Free Services', href: '/free-services', icon: CalendarCheck },
-  support: { label: 'Customer Support', href: '/client/support', icon: Headset },
-  settings: { label: 'Settings', href: '/client/settings', icon: Settings },
+  astroConnect: { label: 'Astro Connect', href: '/astrologers', icon: AstrologersTabIcon },
+  live: { label: 'Live', href: '/live', icon: LiveTabIcon },
+  remedies: { label: 'Remedies', href: '/remedies', icon: RemediesTabIcon },
+  consultations: { label: 'My Consultations', href: '/client/consultations', icon: RecurringIcon },
+  following: { label: 'My Following', href: '/client/following', icon: UsersIcon },
+  payments: { label: 'My Payments', href: '/client/payments', icon: WalletIcon },
+  reports: { label: 'Astro Reports', href: '/client/reports', icon: AstroReportIcon },
+  freeServices: { label: 'Free Services', href: '/free-services', icon: ServicesIcon },
+  support: { label: 'Customer Support', href: '/client/support', icon: CustomerSupportIcon },
+  settings: { label: 'Settings', href: '/client/settings', icon: SettingsIcon },
 } satisfies Record<string, AccountNavItem>;
 
 const a = {
-  analytics: { label: 'Analytics', href: '/astrologer/analytics', icon: BarChart3 },
-  consultations: { label: 'My Consultations', href: '/astrologer/consultations', icon: History },
-  earnings: { label: 'My Earnings', href: '/astrologer/earnings', icon: Wallet },
-  remedies: { label: 'My Remedies', href: '/astrologer/remedies', icon: Gem },
-  support: { label: 'Customer Support', href: '/astrologer/support', icon: Headset },
-  settings: { label: 'Settings', href: '/astrologer/settings', icon: Settings },
+  analytics: { label: 'Analytics', href: '/astrologer/analytics', icon: AnalyticsIcon },
+  consultations: {
+    label: 'My Consultations',
+    href: '/astrologer/consultations',
+    icon: RecurringIcon,
+  },
+  earnings: { label: 'My Earnings', href: '/astrologer/earnings', icon: EarningsTabIcon },
+  remedies: { label: 'My Remedies', href: '/astrologer/remedies', icon: RemediesTabIcon },
+  support: { label: 'Customer Support', href: '/astrologer/support', icon: CustomerSupportIcon },
+  settings: { label: 'Settings', href: '/astrologer/settings', icon: SettingsIcon },
 } satisfies Record<string, AccountNavItem>;
 
 export const ACCOUNT_NAV: Record<PrivateKind, AccountNav> = {
@@ -88,11 +90,12 @@ export const ACCOUNT_NAV: Record<PrivateKind, AccountNav> = {
     sidebar: [
       [home('/client'), c.astroConnect, c.live, c.remedies, c.consultations],
       [c.following, c.payments, c.reports, c.freeServices],
-      [c.support, c.settings],
+      [c.support, c.settings, landing],
     ],
+    // Home first: the site header's own Home goes to the public landing page, so the drawer needs the account's.
     drawer: [
-      [c.following, c.freeServices, c.payments, c.reports, c.consultations],
-      [c.support, c.settings],
+      [home('/client'), c.following, c.freeServices, c.payments, c.reports, c.consultations],
+      [c.support, c.settings, landing],
     ],
     profile: { label: 'Edit Profile', href: '/client/profile' },
   },
@@ -106,9 +109,9 @@ export const ACCOUNT_NAV: Record<PrivateKind, AccountNav> = {
     ],
     sidebar: [
       [home('/astrologer'), a.analytics, a.consultations, a.earnings, a.remedies],
-      [a.support, a.settings],
+      [a.support, a.settings, landing],
     ],
-    drawer: [[a.analytics, a.consultations, a.support]],
+    drawer: [[home('/astrologer'), a.analytics, a.consultations, a.support], [landing]],
     profile: { label: 'View Profile', href: '/astrologer/profile' },
   },
 };

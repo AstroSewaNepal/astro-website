@@ -3,11 +3,18 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Radio } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { liveApi, type LiveRoomSummary } from '@/lib/live/api';
-import { cardServices, LIVE_FEED_POLL_MS, livePath, stableRooms, watchingLabel } from '@/lib/live/feed';
+import {
+  cardServices,
+  LIVE_FEED_POLL_MS,
+  livePath,
+  stableRooms,
+  watchingLabel,
+} from '@/lib/live/feed';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export const LIVE_ROOMS_KEY = ['live', 'rooms'] as const;
 
@@ -26,7 +33,10 @@ export function LiveFeed() {
 
   // The order the person already sees survives each poll (the app's stableRooms). Adjusted while rendering, the
   // React way to derive state from a changed input (React Query keeps `data`'s identity when nothing changed).
-  const [order, setOrder] = useState<{ source: LiveRoomSummary[] | undefined; shown: LiveRoomSummary[] }>({
+  const [order, setOrder] = useState<{
+    source: LiveRoomSummary[] | undefined;
+    shown: LiveRoomSummary[];
+  }>({
     source: undefined,
     shown: [],
   });
@@ -48,22 +58,23 @@ export function LiveFeed() {
       ) : rooms.isError && !shown.length ? (
         <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
           <p>Could not load live streams.</p>
-          <button type="button" onClick={() => rooms.refetch()} className="mt-2 text-primary underline">
+          <button
+            type="button"
+            onClick={() => rooms.refetch()}
+            className="mt-2 text-primary underline"
+          >
             Try again
           </button>
         </div>
       ) : !shown.length ? (
-        <div className="flex flex-col items-center gap-4 py-16 text-center">
-          <Radio className="h-16 w-16 text-primary" strokeWidth={1.25} aria-hidden />
-          <p className="font-app text-[20px] text-primary">No one is live right now</p>
-          <p className="font-app text-[15px] text-[#8a7a6a]">Check back soon!</p>
+        <EmptyState title="No one is live right now" description="Check back soon!">
           <Link
             href="/astrologers"
             className="rounded-full bg-primary px-6 py-2.5 font-app text-[16px] text-white"
           >
             Find astrologers
           </Link>
-        </div>
+        </EmptyState>
       ) : (
         <ul className="grid gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3">
           {shown.map(room => (
@@ -106,11 +117,15 @@ function LiveRoomCard({ room }: { room: LiveRoomSummary }) {
           </span>
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate font-app text-[17px] font-semibold text-primary md:text-[18px]">{name}</span>
+          <span className="truncate font-app text-[17px] font-semibold text-primary md:text-[18px]">
+            {name}
+          </span>
           {label ? (
             <span className="truncate font-app text-[14px] text-[#1C1C1C]">{label}</span>
           ) : (
-            <span className="truncate font-app text-[14px] text-[#1C1C1C]">{services.join(', ')}</span>
+            <span className="truncate font-app text-[14px] text-[#1C1C1C]">
+              {services.join(', ')}
+            </span>
           )}
         </span>
       </Link>

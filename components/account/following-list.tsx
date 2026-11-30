@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Award, GraduationCap, Languages, Loader2, Search, UsersRound } from 'lucide-react';
+import { Award, GraduationCap, Languages, Loader2, Phone, Search, Star } from 'lucide-react';
 
 import { Stars } from '@/components/astrologers/profile/stars';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { nextPage, PAGE_LIMIT, profilePath } from '@/lib/astrologers/list';
+import { packagesPath } from '@/lib/booking/packages';
+import { EmptyState } from '@/components/shared/empty-state';
 
 /** GET /follow/following items. */
 type Followed = {
@@ -84,18 +86,18 @@ export function FollowingList() {
           </button>
         </div>
       ) : !all.length ? (
-        <div className="flex flex-col items-center gap-4 py-16 text-center">
-          <UsersRound className="h-16 w-16 text-primary" strokeWidth={1.25} aria-hidden />
-          <p className="font-app text-[20px] text-primary">
-            Looks like you haven&apos;t followed anyone yet.
-          </p>
+        // The app's wording (FollowedAstrologersScreen).
+        <EmptyState
+          title="No Followed Astrologers"
+          description="You haven't followed any astrologers yet."
+        >
           <Link
             href="/astrologers"
             className="rounded-full bg-primary px-6 py-2.5 font-app text-[16px] text-white"
           >
             Find astrologers
           </Link>
-        </div>
+        </EmptyState>
       ) : (
         <>
           <label className="relative mb-5 block">
@@ -113,7 +115,8 @@ export function FollowingList() {
             />
           </label>
           {shown.length ? (
-            <ul className="grid gap-3 xl:grid-cols-2">
+            // Phones: the app's card, one per row. Tablet and desktop: Astro Connect's grid card look.
+            <ul className="grid gap-3 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
               {shown.map(a => (
                 <FollowedCard key={a.followeeId} astrologer={a} />
               ))}
@@ -170,52 +173,126 @@ function FollowedCard({ astrologer: a }: { astrologer: Followed }) {
     },
   ].filter(r => r.text);
 
+  const photo = a.profilePicture ? (
+    // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
+    <img src={a.profilePicture} alt="" className="h-full w-full object-cover" />
+  ) : (
+    name.charAt(0).toUpperCase()
+  );
+  const unfollowError = unfollow.isError ? (
+    <p role="alert" className="mt-1 font-app text-sm text-red-700">
+      Could not unfollow. Please try again.
+    </p>
+  ) : null;
+
   return (
-    <li className="relative flex gap-4 rounded-[16px] border border-[#c9837a] bg-[#fbf6ee] p-4">
-      <Link href={href} className="shrink-0" aria-label={`View ${name}'s profile`}>
-        <span className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary">
-          {a.profilePicture ? (
-            // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
-            <img src={a.profilePicture} alt="" className="h-full w-full object-cover" />
-          ) : (
-            name.charAt(0).toUpperCase()
-          )}
-        </span>
-      </Link>
-      <div className="min-w-0 flex-1">
-        <Link
-          href={href}
-          className="line-clamp-1 pr-20 font-app text-[17px] font-semibold text-primary hover:underline"
-        >
-          {name}
+    <li className="min-w-0">
+      {/* Tablet and desktop: the AstrologerGridCard look (components/astrologers/astrologer-grid-card.tsx). */}
+      <article className="hidden h-full flex-col rounded-[22px] border border-[#e3c9b5] bg-[#fffaf2] p-5 shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d9ad98] hover:shadow-[0_18px_36px_-22px_rgba(92,56,23,0.7)] md:flex">
+        <Link href={href} className="flex items-start gap-4">
+          <span className="flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary ring-2 ring-[#ead9c6]">
+            {photo}
+          </span>
+          <span className="min-w-0 flex-1 pt-1 font-app">
+            <span className="block truncate text-[17px] font-bold text-[#720A0B]">{name}</span>
+            <span className="mt-1 flex items-center gap-2 text-[13px] text-[#6b3a33]">
+              <span className="inline-flex items-center gap-1 font-semibold">
+                <Star className="h-3.5 w-3.5 fill-[#e8a33d] text-[#e8a33d]" aria-hidden />
+                {a.rating ? a.rating.toFixed(1) : 'New'}
+              </span>
+              {a.yearsOfExperience ? (
+                <>
+                  <span aria-hidden className="text-[#c9a99a]">
+                    •
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <GraduationCap className="h-3.5 w-3.5 text-primary" aria-hidden />
+                    {a.yearsOfExperience} yrs
+                  </span>
+                </>
+              ) : null}
+            </span>
+            {a.languages?.length ? (
+              <span className="mt-1.5 flex min-w-0 items-center gap-1 text-[13px] text-[#8a5a52]">
+                <Languages className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                <span className="truncate">{a.languages.join(', ')}</span>
+              </span>
+            ) : null}
+            {skills.length ? (
+              <span className="mt-1 flex min-w-0 items-center gap-1 text-[13px] text-[#8a5a52]">
+                <Award className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+                <span className="truncate">{skills.join(', ')}</span>
+              </span>
+            ) : null}
+          </span>
         </Link>
-        <ul className="mt-1 space-y-0.5">
-          {rows.map(r => (
-            <li
-              key={r.key}
-              className="flex items-center gap-2 font-app text-[14px] text-[#4a4a4a]"
+        <div className="mt-auto pt-4">
+          <div className="flex gap-2 border-t border-dashed border-[#e3c9b5] pt-3">
+            <button
+              type="button"
+              onClick={() => unfollow.mutate()}
+              disabled={unfollow.isPending}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full border border-primary/50 font-app text-[14px] font-semibold text-primary transition-colors hover:bg-primary/[0.06] disabled:opacity-60"
             >
-              <r.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-              <span className="line-clamp-1">{r.text}</span>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          onClick={() => unfollow.mutate()}
-          disabled={unfollow.isPending}
-          className="mt-2.5 flex h-[34px] items-center gap-2 rounded-full border border-[#BE7B71] px-4 font-app text-[14px] text-primary disabled:opacity-60"
-        >
-          {unfollow.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-          Unfollow
-        </button>
-        {unfollow.isError ? (
-          <p role="alert" className="mt-1 font-app text-sm text-red-700">
-            Could not unfollow. Please try again.
-          </p>
-        ) : null}
+              {unfollow.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+              Unfollow
+            </button>
+            <Link
+              href={packagesPath(a.followeeId)}
+              aria-label={`Connect with ${name}`}
+              className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-primary font-app text-[14px] font-semibold text-white transition-colors hover:bg-[#5e0809]"
+            >
+              <Phone className="h-4 w-4" aria-hidden />
+              Connect Now
+            </Link>
+          </div>
+          {unfollowError}
+        </div>
+      </article>
+
+      {/* Phones: the app's FollowedAstrologers card. */}
+      <div className="relative flex gap-4 rounded-[16px] border border-[#c9837a] bg-[#fbf6ee] p-4 md:hidden">
+        <Link href={href} className="shrink-0" aria-label={`View ${name}'s profile`}>
+          <span className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary">
+            {photo}
+          </span>
+        </Link>
+        <div className="min-w-0 flex-1">
+          <Link
+            href={href}
+            className="mr-20 block overflow-x-auto whitespace-nowrap font-app text-[17px] font-semibold text-primary [scrollbar-width:none] hover:underline [&::-webkit-scrollbar]:hidden"
+          >
+            {name}
+          </Link>
+          <ul className="mt-1 space-y-0.5">
+            {rows.map(r => (
+              <li
+                key={r.key}
+                className="flex min-w-0 items-center gap-2 font-app text-[14px] text-[#4a4a4a]"
+              >
+                <r.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                {/* Long lists slide sideways, like the app card (astrologer-app-card.tsx). */}
+                <span className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {r.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => unfollow.mutate()}
+            disabled={unfollow.isPending}
+            className="mt-2.5 flex h-[34px] items-center gap-2 rounded-full border border-[#BE7B71] px-4 font-app text-[14px] text-primary disabled:opacity-60"
+          >
+            {unfollow.isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            ) : null}
+            Unfollow
+          </button>
+          {unfollowError}
+        </div>
+        {a.rating ? <Stars rating={a.rating} size={14} className="absolute right-4 top-4" /> : null}
       </div>
-      {a.rating ? <Stars rating={a.rating} size={14} className="absolute right-4 top-4" /> : null}
     </li>
   );
 }

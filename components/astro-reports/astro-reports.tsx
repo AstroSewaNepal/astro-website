@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { EllipsisVertical, Loader2, Pencil, ScrollText, Search, Trash2 } from 'lucide-react';
+import { EllipsisVertical, Loader2, Pencil, Search, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 
 import { ConfirmDialog } from '@/components/account/confirm-dialog';
@@ -28,6 +28,7 @@ import {
   type SavedKundali,
   type SavedMatch,
 } from '@/lib/astro-reports/reports';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const AVATAR = {
   male: '/images/astro-reports/male.png',
@@ -202,23 +203,22 @@ function ReportList({ tab, query }: { tab: ReportTab; query: string }) {
 
   if (!rows.length) {
     return (
-      <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <ScrollText className="h-16 w-16 text-primary" strokeWidth={1.25} aria-hidden />
-        <p className="font-app text-[20px] text-primary">
-          {query
+      <EmptyState
+        title={
+          query
             ? `No reports match “${query}”.`
             : tab === 'kundali'
               ? 'No kundali reports yet.'
-              : 'No match reports yet.'}
-        </p>
-        {!query ? (
-          <p className="max-w-[360px] font-app text-[15px] text-[#6d6d6d]">
-            {tab === 'kundali'
+              : 'No match reports yet.'
+        }
+        description={
+          query
+            ? undefined
+            : tab === 'kundali'
               ? 'Every kundali you make while logged in is saved here.'
-              : 'Every match making you do while logged in is saved here.'}
-          </p>
-        ) : null}
-      </div>
+              : 'Every match making you do while logged in is saved here.'
+        }
+      />
     );
   }
 

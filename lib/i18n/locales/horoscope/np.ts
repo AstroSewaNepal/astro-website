@@ -138,6 +138,7 @@ const horoscope = {
       },
       mobile: {
         home: 'गृहपृष्ठ',
+        mainSite: 'मुख्य वेबसाइट',
         aboutUs: 'हाम्रो बारेमा',
         zodiacSign: 'राशि चिन्ह',
       },

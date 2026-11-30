@@ -1,7 +1,26 @@
 @import 'tailwindcss';
 @plugin "@tailwindcss/typography";
 
+/* Desktop logged-in shell (components/account/account-shell.tsx): styles for site chrome (header) that apply only
+   while the page shows the fixed account sidebar. Decided by the rendered shell, not the session, so no flash. */
+/* Any width (phones too): the page shows the account shell, so the header is a pinned app bar. */
+@custom-variant acct {
+  [data-site-chrome]:has([data-account-shell]) & {
+    @slot;
+  }
+}
+/* Desktop only: the shell has the fixed sidebar. */
+@custom-variant shell {
+  @media (width >= 64rem) {
+    [data-site-chrome]:has([data-account-shell]) & {
+      @slot;
+    }
+  }
+}
+
 :root {
+  /* Width of the fixed desktop account sidebar (account-shell.tsx); the site chrome pads by it. */
+  --account-sidebar-w: 272px;
   --font-tiro-devanagari: 'Tiro Devanagari Sanskrit', serif;
   --font-sahitya: 'Sahitya', serif;
   --font-mukta: 'Mukta', serif;
@@ -93,8 +112,10 @@ body {
 html,
 body {
   max-width: 100%;
-  /* Prevent any accidental horizontal overflow on mobile */
+  /* Prevent any accidental horizontal overflow on mobile. `clip`, not `hidden`: hidden on both html and body makes
+     body a scroll container, which stops the sticky site header from sticking. Browsers without clip keep hidden. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* viewport-fit=cover (app/layout.tsx): keep content out of the iPhone notch in landscape.
@@ -904,14 +925,17 @@ a *,
     transform: translateY(-8px);
   }
 }
+/* Slide from the left by default; a drawer on the right sets --drawer-from: 100% (account-menu.tsx on desktop).
+   One keyframe set on purpose: Tailwind drops keyframes used only inside an lg: class, and a missing exit animation
+   leaves a Radix dialog stuck open. */
 @keyframes drawer-in {
   from {
-    transform: translateX(-100%);
+    transform: translateX(var(--drawer-from, -100%));
   }
 }
 @keyframes drawer-out {
   to {
-    transform: translateX(-100%);
+    transform: translateX(var(--drawer-from, -100%));
   }
 }
 @keyframes drawer-fade-in {
