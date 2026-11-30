@@ -45,6 +45,7 @@ import {
 import { BackendError } from '@/lib/backend/client';
 import { packagesPath } from '@/lib/booking/packages';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
+import { TierIcon } from '@/components/astrologers/tier-icon';
 
 const card = 'rounded-[20px] border border-[#e3c9b5] bg-[#fbf6ee] p-5';
 
@@ -208,9 +209,10 @@ function HeaderCard({
           />
           {tier ? (
             <span
-              className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3 py-0.5 font-app text-xs font-semibold"
+              className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-3 py-0.5 font-app text-xs font-semibold"
               style={{ backgroundColor: badge.bg, color: badge.text }}
             >
+              <TierIcon name={astrologer.tier?.name} className="h-3.5 w-3.5 shrink-0" />
               {tier}
             </span>
           ) : null}

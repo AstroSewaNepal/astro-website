@@ -15,6 +15,7 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { profilePath } from '@/lib/astrologers/list';
 import { tierLabel, tierStyle } from '@/lib/astrologers/profile';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
+import { TierIcon } from '@/components/astrologers/tier-icon';
 
 // Home shows no prices, so like the app it asks for Nepal right away instead of waiting for the buyer's country.
 const HOME_COUNTRY = 'NP';
@@ -252,9 +253,10 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                     ) : null}
                     {tier ? (
                       <span
-                        className="rounded-full px-2.5 py-0.5 font-app text-xs font-semibold"
+                        className="flex items-center gap-1 rounded-full px-2.5 py-0.5 font-app text-xs font-semibold"
                         style={{ backgroundColor: style.bg, color: style.text }}
                       >
+                        <TierIcon name={a.tier?.name} className="h-3.5 w-3.5 shrink-0" />
                         {tier}
                       </span>
                     ) : null}

@@ -20,6 +20,7 @@ import {
 } from '@/components/pages/landing/talk-to-our-astrologer/utils';
 import { tagNames, tierLabel, tierStyle } from '@/lib/astrologers/profile';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
+import { TierIcon } from '@/components/astrologers/tier-icon';
 
 const slideRow =
   'min-w-0 flex-1 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
@@ -75,9 +76,10 @@ export function AstrologerAppCard({
             ) : null}
             {tier ? (
               <span
-                className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-px font-app text-[10px] font-semibold"
+                className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-px font-app text-[10px] font-semibold"
                 style={{ backgroundColor: badge.bg, color: badge.text }}
               >
+                <TierIcon name={astrologer.tier?.name} className="h-3 w-3 shrink-0" />
                 {tier}
               </span>
             ) : null}
