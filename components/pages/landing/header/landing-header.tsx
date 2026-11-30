@@ -20,6 +20,7 @@ import { zodiacEnglishDetailHref } from '@/lib/constants/zodiac-sign-nav';
 import { horoscopeEn, type HoroscopeMessages, useHoroscopeLocaleOptional } from '@/lib/i18n';
 import { HOROSCOPE_SIGNS } from '@/lib/types/horoscope';
 import { AccountMenu } from '@/components/account/account-menu';
+import { ShellSearch } from '@/components/account/shell-search';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { isAccountPage } from '@/lib/account/nav';
 import { accountKind } from '@/lib/auth/account';
@@ -105,8 +106,10 @@ function buildLandingNav(uiLanguage: ELanguage, d: HoroscopeMessages): NavItem[]
   ];
 }
 
-function buildMobileNav(uiLanguage: ELanguage, d: HoroscopeMessages): NavItem[] {
-  return [{ title: d.header.mobile.home, link: '/' }, ...buildLandingNav(uiLanguage, d)];
+/** `signedIn`: the account has its own Home (Profile drawer), so the public landing link is named apart from it. */
+function buildMobileNav(uiLanguage: ELanguage, d: HoroscopeMessages, signedIn: boolean): NavItem[] {
+  const title = signedIn ? d.header.mobile.mainSite : d.header.mobile.home;
+  return [{ title, link: '/' }, ...buildLandingNav(uiLanguage, d)];
 }
 
 function desktopNavItemActive(pathname: string, item: NavItem): boolean {
@@ -142,6 +145,7 @@ const NavIcon = ({ onClick }: { onClick: () => void }) => {
   return (
     <button onClick={onClick} className="cursor-pointer">
       <svg
+        className="acct:w-10"
         width="48"
         height="36"
         viewBox="0 0 48 36"
@@ -183,6 +187,14 @@ function LandingHeaderClient() {
   const pathname = usePathname();
   const { data: session, status, update: updateSession } = useSession();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // Past the top the header stays pinned as a compact frosted bar (the full one is tall).
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
   const [openMobileDropdown, setOpenMobileDropdown] = useState<string | null>(null);
   const langMenuRef = useRef<HTMLDivElement>(null);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -192,8 +204,12 @@ function LandingHeaderClient() {
   const d = horoscopeLocale?.dict ?? horoscopeEn;
   const uiLanguage = horoscopeLocale?.uiLanguage ?? ELanguage.ENGLISH;
   const landingNav = buildLandingNav(uiLanguage, d);
-  const mobileNav = buildMobileNav(uiLanguage, d);
   const signedInKind = accountKind(session?.user?.roles);
+  const mobileNav = buildMobileNav(
+    uiLanguage,
+    d,
+    signedInKind === 'client' || signedInKind === 'astrologer',
+  );
   const onAccountPage = isAccountPage(pathname);
 
   // updateSession's identity changes with session/loading state, so it's read via a ref to keep this a mount-only effect.
@@ -265,12 +281,21 @@ function LandingHeaderClient() {
         aria-haspopup="listbox"
         aria-label="Page language"
         onClick={() => setLangMenuOpen(o => !o)}
-        className="flex cursor-pointer items-center gap-1 rounded-3xl border border-solid border-primary px-[15px] py-2 text-primary max-h-fit"
+        className={clsx(
+          'flex cursor-pointer items-center gap-1 rounded-3xl border border-solid border-primary px-[15px] py-2 text-primary max-h-fit',
+          // Phone app bar (account pages): a round "EN" badge, the only size that fits beside Profile and the bell.
+          'max-lg:acct:h-10 max-lg:acct:w-10 max-lg:acct:justify-center max-lg:acct:rounded-full max-lg:acct:p-0',
+        )}
       >
-        <LanguageEarthIcon />
-        <span className="font-mukta text-sm md:text-lg lg:text-xl leading-7">{langCodeLabel}</span>
+        <LanguageEarthIcon className="max-lg:acct:hidden" />
+        <span className="font-mukta text-sm md:text-lg lg:text-xl leading-7 max-lg:acct:font-semibold">
+          {langCodeLabel}
+        </span>
         <ChevronDownIcon
-          className={clsx('transition-transform duration-200', langMenuOpen && 'rotate-180')}
+          className={clsx(
+            'transition-transform duration-200 max-lg:acct:hidden',
+            langMenuOpen && 'rotate-180',
+          )}
         />
       </button>
       {langMenuOpen ? (
@@ -325,18 +350,40 @@ function LandingHeaderClient() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-transparent container mx-auto px-6 lg:px-0 py-10 pb-0">
-        <div className="flex justify-between">
-          <div className="flex gap-2">
+      <header
+        data-site-header
+        className={clsx(
+          'sticky top-0 z-50 bg-transparent container mx-auto px-6 lg:px-0 transition-[padding] duration-200',
+          scrolled ? 'py-3' : 'pt-10 pb-0',
+          // The frosted bar behind a pinned header spans the whole window, not just the container.
+          'before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-b before:border-[#e3c9b5]/70 before:bg-[#fbf7ee]/85 before:backdrop-blur-md before:transition-opacity before:duration-200',
+          scrolled ? 'before:opacity-100' : 'before:opacity-0',
+          'acct:before:hidden',
+          // Account pages: a slim frosted app bar that stays pinned; on desktop the logo and menu live in the sidebar.
+          'acct:border-b acct:border-[#e3c9b5]/70 acct:bg-[#fbf7ee]/80 acct:px-4 acct:py-2.5 acct:backdrop-blur-md',
+          'shell:max-w-none shell:px-10 shell:py-3',
+        )}
+      >
+        <div className="flex items-center justify-between">
+          {/* Not on Astro Connect itself: its own search box sits right under the bar. */}
+          {signedInKind === 'client' && !pathname.startsWith('/astrologers') ? (
+            <ShellSearch className="hidden shell:flex" />
+          ) : null}
+          <div className="flex gap-2 acct:gap-1 shell:hidden">
             <div className="block xl:hidden">
               <NavIcon onClick={openMobileMenu} />
             </div>
             <Link href="/">
-              <AstroSewaLogo className="max-w-[84px] text-[#611508] md:max-w-[100px] lg:max-w-[188px] w-full mt-1" />
+              <AstroSewaLogo
+                className={clsx(
+                  'max-w-[84px] text-[#611508] md:max-w-[100px] w-full mt-1 transition-[max-width] duration-200',
+                  scrolled ? 'lg:max-w-[140px]' : 'lg:max-w-[188px]',
+                )}
+              />
             </Link>
           </div>
-          <div className="flex gap-2 sm:gap-4">
-            <div className="hidden lg:block">{languageControl}</div>
+          <div className="flex gap-2 sm:gap-4 shell:ml-auto">
+            <div className="hidden lg:block acct:block">{languageControl}</div>
             {status === 'authenticated' &&
             session?.user &&
             (signedInKind === 'client' || signedInKind === 'astrologer') ? (
@@ -415,8 +462,10 @@ function LandingHeaderClient() {
         {/* Logged-in pages use their own sidebar instead of the site menu bar (Figma) */}
         <nav
           className={clsx(
-            'mt-10 bg-primary py-3 px-6 xl:px-8 2xl:px-14 gap-1 2xl:gap-3 rounded-3xl hidden xl:flex-wrap xl:justify-between items-center relative z-40 w-full overflow-visible',
+            'bg-primary py-3 px-6 xl:px-8 2xl:px-14 gap-1 2xl:gap-3 rounded-3xl hidden xl:flex-wrap xl:justify-between items-center relative z-40 w-full overflow-visible transition-[margin] duration-200',
+            scrolled ? 'mt-3' : 'mt-10',
             !onAccountPage && 'xl:flex',
+            'shell:hidden',
           )}
         >
           {landingNav.map(value => {

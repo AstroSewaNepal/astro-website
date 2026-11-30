@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { Loader2, Minus, Plus, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 
 import { CheckoutSheet } from '@/components/payments/checkout-sheet';
@@ -43,6 +43,7 @@ import {
 import { REMEDIES_PATH, moneyLabel, remedyPath } from '@/lib/remedies/catalogue';
 
 import { AttributionPicker } from './attribution-picker';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const section =
   'rounded-2xl border border-[#E5E5E5] bg-[#FFFAE6] p-4 shadow-[0_2px_4px_rgba(0,0,0,0.04)]';
@@ -201,17 +202,14 @@ export function RemedyCart() {
     return (
       <div className="flex w-full flex-col">
         <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Cart</h1>
-        <div className="flex flex-col items-center gap-3 py-14 text-center">
-          <ShoppingCart className="h-14 w-14 text-primary/60" aria-hidden />
-          <p className="font-raleway text-[20px] font-semibold text-primary">Your Cart is Empty</p>
-          <p className="text-[15px] text-[#79787A]">Add some remedies to get started.</p>
+        <EmptyState title="Your Cart is Empty" description="Add some remedies to get started.">
           <Link
             href={REMEDIES_PATH}
-            className="mt-2 rounded-full bg-primary px-6 py-2.5 text-[16px] text-white"
+            className="rounded-full bg-primary px-6 py-2.5 text-[16px] text-white"
           >
             Browse Remedies
           </Link>
-        </div>
+        </EmptyState>
       </div>
     );
   }

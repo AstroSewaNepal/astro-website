@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { CreditCard, Loader2, ReceiptText, Search, X } from 'lucide-react';
+import { CreditCard, Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
@@ -18,6 +18,7 @@ import {
   transactionView,
   transactionsPath,
 } from '@/lib/payments/transactions';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -145,12 +146,15 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
           </button>
         </div>
       ) : cards.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <ReceiptText className="h-14 w-14 text-primary/60" aria-hidden />
-          <p className="font-app text-[17px] text-[#4a1a1a]">
-            {search || filtered ? 'No payments match your search.' : 'No payments yet'}
-          </p>
-        </div>
+        // The app's wording (TransactionHistoryList) when nothing is filtered.
+        <EmptyState
+          title={search || filtered ? 'No payments match your search.' : 'No Transactions Yet'}
+          description={
+            search || filtered
+              ? undefined
+              : 'Your consultations, remedy orders, and gifts will appear here.'
+          }
+        />
       ) : (
         <>
           <ul

@@ -3,8 +3,11 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
+import { ArrowRight, ChevronLeft } from 'lucide-react';
 import clsx from 'clsx';
+
+import { AstroChakraImage } from '@/components/images';
+import AstroSewaLogo from '@/components/logo';
 
 import {
   ACCOUNT_NAV,
@@ -44,12 +47,13 @@ function SidebarItem({ item, active }: { item: AccountNavItem; active: boolean }
   const Icon = item.icon;
   const body = (
     <>
-      <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden />
+      <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden />
       <span className="flex-1">{item.label}</span>
       {item.soon ? <span className="text-xs text-[#8a7a6a]">Soon</span> : null}
     </>
   );
-  const base = 'flex items-center gap-4 rounded-full px-5 py-2.5 font-app text-[17px]';
+  const base =
+    'flex items-center gap-3.5 rounded-xl px-4 py-2.5 font-app text-[15.5px] transition-colors';
   if (item.soon) {
     return (
       <span aria-disabled className={clsx(base, 'cursor-default text-[#611508]/45')}>
@@ -63,10 +67,38 @@ function SidebarItem({ item, active }: { item: AccountNavItem; active: boolean }
       aria-current={active ? 'page' : undefined}
       className={clsx(
         base,
-        active ? 'bg-primary text-white' : 'text-[#4a1a1a] hover:bg-[#611508]/[0.06]',
+        active
+          ? 'bg-primary font-semibold text-white shadow-[0_8px_18px_-10px_rgba(114,10,11,0.7)]'
+          : 'text-[#4a1a1a] hover:bg-[#611508]/[0.07] hover:text-primary',
       )}
     >
       {body}
+    </Link>
+  );
+}
+
+/** Bottom of the client sidebar: the app's main action, so the menu never ends in empty space. */
+function SidebarPromo() {
+  return (
+    <Link
+      href="/astrologers"
+      className="group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-[#8c1517] via-[#720A0B] to-[#4a0607] p-4 text-white shadow-[0_12px_28px_-14px_rgba(74,6,7,0.8)]"
+    >
+      <span
+        aria-hidden
+        className="absolute -right-8 -top-8 h-32 w-32 bg-[#f3c46b] opacity-25 transition-transform duration-700 [mask-repeat:no-repeat] [mask-size:contain] group-hover:rotate-45"
+        style={{ maskImage: `url(${AstroChakraImage.src})` }}
+      />
+      <span className="relative block font-app text-[16px] font-bold leading-snug">
+        Talk to an astrologer
+      </span>
+      <span className="relative mt-1 block font-app text-[13px] leading-snug text-white/75">
+        Chat or call verified astrologers, any time.
+      </span>
+      <span className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#f3c46b] px-3 py-1 font-app text-[13px] font-bold text-[#4a0607]">
+        Connect now
+        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      </span>
     </Link>
   );
 }
@@ -76,12 +108,22 @@ function TabItem({ item, active }: { item: AccountNavItem; active: boolean }) {
   const TabIcon = item.tabIcon;
   const body = (
     <>
-      {TabIcon ? (
-        <TabIcon className="h-6 w-6" active={active} />
-      ) : (
-        <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
-      )}
-      <span className="max-w-full truncate text-[11px] leading-4">{item.label}</span>
+      {/* Active tab: the icon sits in a soft maroon pill. */}
+      <span
+        className={clsx(
+          'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+          active && 'bg-[#720A0B]/10',
+        )}
+      >
+        {TabIcon ? (
+          <TabIcon className="h-6 w-6" active={active} />
+        ) : (
+          <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+        )}
+      </span>
+      <span className={clsx('max-w-full truncate text-[11px] leading-4', active && 'font-bold')}>
+        {item.label}
+      </span>
     </>
   );
   const base = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 font-app';
@@ -115,15 +157,27 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
   const parent = hasOwnBack(pathname) ? null : parentPage(pathname);
 
   return (
-    <div className="container mx-auto flex w-full min-w-0 flex-1 gap-10 px-4 pb-12 lg:px-0">
-      <aside className="hidden w-[300px] shrink-0 lg:block" aria-label="Account menu">
-        <nav className="sticky top-6 flex flex-col">
+    <div
+      data-account-shell
+      className="flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-10 lg:pb-16 xl:px-12"
+    >
+      {/* Desktop: fixed full-height sidebar with its own scroll; the page scrolls beside it. SiteChrome pads by
+          --account-sidebar-w and the header turns into the top bar (the `shell` variant, globals.css). */}
+      <aside
+        className="fixed inset-y-0 left-0 z-40 hidden w-[var(--account-sidebar-w)] flex-col border-r border-[#e3c9b5] bg-[#fbf6ee]/90 shadow-[6px_0_30px_-18px_rgba(92,56,23,0.35)] backdrop-blur-sm lg:flex"
+        aria-label="Account menu"
+      >
+        {/* The logo goes to the public landing page, like everywhere on the site (Home is the first menu item). */}
+        <Link href="/" className="block px-7 pb-4 pt-7" aria-label="Astro Sewa landing page">
+          <AstroSewaLogo className="h-auto w-[150px] text-[#611508]" />
+        </Link>
+        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 [scrollbar-width:thin]">
           {nav.sidebar.map((group, i) => (
             <ul
               key={i}
               className={clsx(
-                'flex flex-col gap-1 py-3',
-                i > 0 && 'border-t border-dashed border-[#611508]/30',
+                'flex flex-col gap-0.5 py-3',
+                i > 0 && 'border-t border-dashed border-[#611508]/20',
               )}
             >
               {group.map(item => (
@@ -133,10 +187,16 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
               ))}
             </ul>
           ))}
+          {kind === 'client' ? (
+            // Hidden on short screens (a 768px-tall laptop), where it would push the menu into scrolling.
+            <div className="mt-auto pt-3 [@media(max-height:860px)]:hidden">
+              <SidebarPromo />
+            </div>
+          ) : null}
         </nav>
       </aside>
 
-      <main className="min-w-0 flex-1 py-3 font-app">
+      <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 py-3 font-app lg:py-8">
         {/* Only sub-pages get back (it goes up one level): first-level pages have the sidebar on desktop and the
             tabs/drawer on phones, where back would just repeat Home. */}
         {parent ? (
@@ -150,7 +210,7 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
 
       <nav
         aria-label="Account tabs"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e8ddd0] bg-[#fbf7ee] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(92,56,23,0.08)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e8ddd0] bg-[#fbf7ee]/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(92,56,23,0.08)] backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto flex max-w-xl px-1">
           {nav.tabs.map(item => (

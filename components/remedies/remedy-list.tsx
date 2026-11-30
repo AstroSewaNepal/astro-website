@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Gem, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -18,6 +18,8 @@ import {
 import { GoToCartBar, RemediesHeader } from './remedy-bits';
 import { RemedyCard, RemedyCardSkeleton } from './remedy-card';
 import { SearchBox } from './search-box';
+import { ChipRow } from '@/components/shared/chip-row';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type Tag = { _id?: string; name?: string };
 
@@ -105,7 +107,7 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
         placeholder="Search remedies..."
       />
 
-      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+      <ChipRow>
         {chips.map(chip => (
           <button
             key={chip.id ?? 'all'}
@@ -113,16 +115,16 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
             aria-pressed={tag === chip.id}
             onClick={() => setTag(tag === chip.id ? null : chip.id)}
             className={clsx(
-              'shrink-0 rounded-full border px-4 py-1.5 text-[15px]',
+              'shrink-0 rounded-full border px-4 py-1.5 text-[15px] transition-colors',
               tag === chip.id
                 ? 'border-primary bg-primary text-white'
-                : 'border-[#c9837a] text-primary',
+                : 'border-[#c9837a] text-primary hover:bg-primary/[0.06]',
             )}
           >
             {chip.label}
           </button>
         ))}
-      </div>
+      </ChipRow>
 
       {list.isError && !all.length ? (
         <div className="py-16 text-center text-[17px] text-[#4a1a1a]">
@@ -136,15 +138,12 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
           </button>
         </div>
       ) : !loadingFirstPage && remedies.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <Gem className="h-14 w-14 text-primary/60" aria-hidden />
-          <p className="font-raleway text-[20px] font-semibold text-primary">No Remedies Found</p>
-          <p className="text-[15px] text-[#79787A]">
-            {all.length
-              ? 'Nothing matches your search.'
-              : 'No remedies are available at the moment.'}
-          </p>
-        </div>
+        <EmptyState
+          title="No Remedies Found"
+          description={
+            all.length ? 'Nothing matches your search.' : 'No remedies are available at the moment.'
+          }
+        />
       ) : (
         <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
           {loadingFirstPage

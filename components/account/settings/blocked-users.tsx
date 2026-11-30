@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Loader2, UserRound } from 'lucide-react';
+import { Loader2, UserRound } from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { safeImageUrl } from '@/lib/chat/messages';
 import { BLOCKED_LIST_KEY, BLOCKS_KEY, type BlockedUser } from '@/lib/moderation';
+import { EmptyState } from '@/components/shared/empty-state';
 
 /** The app loads one page of this size (BlockedUsersScreen). */
 const LIMIT = 100;
@@ -67,11 +68,10 @@ export function BlockedUsers() {
           </button>
         </div>
       ) : !users.length ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <Ban className="h-14 w-14 text-primary" strokeWidth={1.25} aria-hidden />
-          <p className="text-[20px] text-primary">You haven&apos;t blocked anyone</p>
-          <p className="text-[15px] text-[#6d6d6d]">People you block will appear here.</p>
-        </div>
+        <EmptyState
+          title="You haven't blocked anyone"
+          description="People you block will appear here."
+        />
       ) : (
         <ul className="divide-y divide-[#e8ddd0] rounded-2xl border border-[#e8ddd0] bg-[#f8f0dc]">
           {users.map(u => {

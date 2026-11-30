@@ -8,8 +8,8 @@ import clsx from 'clsx';
 
 import { AstrologerAppCard } from '@/components/astrologers/astrologer-app-card';
 import { FilterSheet } from '@/components/astrologers/filter-sheet';
-import AstrologerCard from '@/components/pages/landing/talk-to-our-astrologer/AstrologerCard';
-import AstrologerCardSkeleton from '@/components/pages/landing/talk-to-our-astrologer/AstrologerCardSkeleton';
+import { AstrologerGridCard } from '@/components/astrologers/astrologer-grid-card';
+import { ChipRow } from '@/components/shared/chip-row';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
@@ -175,7 +175,7 @@ export function AstroConnectList() {
         />
       </div>
 
-      <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+      <ChipRow>
         {chips.map(chip => (
           <button
             key={chip.id}
@@ -183,18 +183,18 @@ export function AstroConnectList() {
             aria-pressed={filters.tag === chip.id}
             onClick={() => setFilters({ tag: chip.id })}
             className={clsx(
-              'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px]',
+              'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
               filters.tag === chip.id
                 ? 'border-primary bg-primary text-white'
-                : 'border-[#c9837a] text-primary',
+                : 'border-[#c9837a] text-primary hover:bg-primary/[0.06]',
             )}
           >
             {chip.label}
           </button>
         ))}
-      </div>
+      </ChipRow>
 
-      {/* Phones: the app's one-per-row card. Tablet and desktop: the Figma grid of the website's card. */}
+      {/* Phones: the app's one-per-row card. Tablet and desktop: a grid of the wider card. */}
       <ul className="mt-5 flex flex-col gap-3 md:hidden">
         {loadingFirstPage
           ? Array.from({ length: 4 }, (_, i) => (
@@ -215,20 +215,26 @@ export function AstroConnectList() {
               </li>
             ))}
       </ul>
-      <div className="mt-5 hidden gap-5 md:grid md:grid-cols-2 xl:grid-cols-3">
+      <ul className="mt-6 hidden gap-5 md:grid md:grid-cols-2 xl:grid-cols-3">
         {loadingFirstPage
-          ? Array.from({ length: 6 }, (_, i) => <AstrologerCardSkeleton key={i} />)
-          : astrologers.map((astrologer, i) => (
-              <AstrologerCard
-                key={astrologer._id}
-                astrologer={astrologer}
-                priorityImage={i < 2}
-                profileHref={astrologer.user?._id ? profilePath(astrologer.user._id) : undefined}
-                bookHref={astrologer.user?._id ? packagesPath(astrologer.user._id) : undefined}
-                freeChatHref={freeChatLink(astrologer)}
+          ? Array.from({ length: 6 }, (_, i) => (
+              <li
+                key={i}
+                aria-hidden
+                className="h-[268px] animate-pulse rounded-[22px] border border-[#e3c9b5] bg-[#efe6da]"
               />
+            ))
+          : astrologers.map(astrologer => (
+              <li key={astrologer._id}>
+                <AstrologerGridCard
+                  astrologer={astrologer}
+                  href={astrologer.user?._id ? profilePath(astrologer.user._id) : undefined}
+                  bookHref={astrologer.user?._id ? packagesPath(astrologer.user._id) : undefined}
+                  freeChatHref={freeChatLink(astrologer)}
+                />
+              </li>
             ))}
-      </div>
+      </ul>
 
       {list.isError && !astrologers.length ? (
         <div className="py-12 text-center font-app text-[17px] text-[#4a1a1a]">

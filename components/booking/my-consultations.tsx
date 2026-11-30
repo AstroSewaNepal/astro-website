@@ -12,7 +12,6 @@ import {
 } from '@tanstack/react-query';
 import {
   CalendarDays,
-  CalendarSearch,
   Clock3,
   Loader2,
   MessageSquareText,
@@ -58,6 +57,7 @@ import {
   subscriptionNumbers,
   type UserSubscription,
 } from '@/lib/booking/subscriptions';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -227,23 +227,22 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
           </button>
         </div>
       ) : empty ? (
-        <div className="flex flex-col items-center gap-2 py-16 text-center">
-          <CalendarSearch className="h-14 w-14 text-primary/60" aria-hidden />
-          <p className="font-app text-[18px] font-semibold text-[#4a1a1a]">
-            {tab === 'subscription'
+        <EmptyState
+          title={
+            tab === 'subscription'
               ? 'No Active Subscriptions'
               : search
                 ? 'No consultations match your search'
                 : filtered
                   ? 'No consultations match these filters'
-                  : 'No Consultation Found'}
-          </p>
-          <p className="font-app text-[15px] text-[#6d6d6d]">
-            {tab === 'subscription'
+                  : 'No Consultation Found'
+          }
+          description={
+            tab === 'subscription'
               ? 'Your active subscription plans will appear here.'
-              : 'Consultation history will be available here.'}
-          </p>
-        </div>
+              : 'Consultation history will be available here.'
+          }
+        />
       ) : (
         <ul className="grid gap-4 lg:gap-3">
           {shownPlans.map(p => (

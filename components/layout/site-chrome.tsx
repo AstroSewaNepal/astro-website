@@ -42,9 +42,12 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     <Suspense fallback={null}>
       <HoroscopeLocaleProvider>
         <div
+          data-site-chrome
           className={clsx(
             LandingPageCSS.background,
             'flex min-h-screen min-w-0 flex-col',
+            // desktop account shell: header, page and footer sit right of the fixed sidebar (account-shell.tsx)
+            'lg:has-[[data-account-shell]]:pl-[var(--account-sidebar-w)]',
             // room for the fixed bottom tabs of the logged-in pages on phones (the footer pads the home bar)
             hasTabs && 'pb-16 lg:pb-0',
           )}

@@ -139,6 +139,7 @@ const horoscope = {
       },
       mobile: {
         home: 'Home',
+        mainSite: 'Landing Page',
         aboutUs: 'About Us',
         zodiacSign: 'Zodiac Sign',
       },
