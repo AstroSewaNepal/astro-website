@@ -5,7 +5,15 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Clock3, MessageCircle, MessageSquareText, RefreshCw, Video, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Clock3,
+  MessageCircle,
+  MessageSquareText,
+  RefreshCw,
+  Video,
+  X,
+} from 'lucide-react';
 import clsx from 'clsx';
 
 import { AstroChakraImage } from '@/components/images';
@@ -327,7 +335,9 @@ function ControlCard({
         </span>
       </div>
       <hr className="w-full border-app-neutral-300 lg:hidden" />
-      <p className="hidden font-app text-[14px] leading-snug text-app-neutral-600 lg:block">{note}</p>
+      <p className="hidden font-app text-[14px] leading-snug text-app-neutral-600 lg:block">
+        {note}
+      </p>
       <div className="lg:mt-auto">{children}</div>
     </div>
   );

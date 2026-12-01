@@ -57,7 +57,9 @@ export function clientShown(b: AstrologerBooking): { name: string; photo: string
 }
 
 /** The card's lines, as the app: "30 minutes consultation" ("5 minutes chat" for a free chat), day, time. */
-export function bookingLines(b: AstrologerBooking): { icon: 'video' | 'chat' | 'date' | 'time'; text: string }[] {
+export function bookingLines(
+  b: AstrologerBooking,
+): { icon: 'video' | 'chat' | 'date' | 'time'; text: string }[] {
   const free = !!b.isFreeConsultation;
   return [
     {
@@ -97,7 +99,6 @@ export const astrologerFreeChatKey = (userId: string) =>
 /** Buttons whose screens come with later docs: greyed, and this note when pressed. */
 export const COMING_SOON = {
   chat: 'Chatting with clients from the web is coming soon. For now, please use the AstroSewa app.',
-  reschedule:
-    'Rescheduling from the web is coming soon. For now, please use the AstroSewa app.',
+  reschedule: 'Rescheduling from the web is coming soon. For now, please use the AstroSewa app.',
   live: 'Going live from the web is coming soon. For now, please use the AstroSewa app.',
 } as const;

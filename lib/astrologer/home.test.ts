@@ -16,7 +16,10 @@ const booking = (over: Partial<AstrologerBooking> = {}): AstrologerBooking => ({
   scheduledEndAt: '2026-12-02T10:30:00',
   status: 'CONFIRMED',
   package: { consultationMinutes: 30 },
-  user: { fullName: '  Nibar LC ', profilePicture: { url: 'full.jpg', thumbnail: { url: 'thumb.jpg' } } },
+  user: {
+    fullName: '  Nibar LC ',
+    profilePicture: { url: 'full.jpg', thumbnail: { url: 'thumb.jpg' } },
+  },
   ...over,
 });
 
@@ -54,7 +57,9 @@ describe('bookingLines', () => {
     expect(lines[2].text).toBe('10:00-10:30');
   });
   it('calls a free chat a chat', () => {
-    const lines = bookingLines(booking({ isFreeConsultation: true, package: { consultationMinutes: 5 } }));
+    const lines = bookingLines(
+      booking({ isFreeConsultation: true, package: { consultationMinutes: 5 } }),
+    );
     expect(lines[0]).toEqual({ icon: 'chat', text: '5 minutes chat' });
   });
 });
@@ -62,8 +67,8 @@ describe('bookingLines', () => {
 describe('bookingChip', () => {
   it('labels only free chats', () => {
     expect(bookingChip(booking())).toBeNull();
-    expect(bookingChip(booking({ isFreeConsultation: true, package: { consultationMinutes: 5 } }))).toBe(
-      'Free · 5 min',
-    );
+    expect(
+      bookingChip(booking({ isFreeConsultation: true, package: { consultationMinutes: 5 } })),
+    ).toBe('Free · 5 min');
   });
 });
