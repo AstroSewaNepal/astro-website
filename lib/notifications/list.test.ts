@@ -20,6 +20,15 @@ describe('notificationHref', () => {
     expect(notificationHref(n, 'astrologer')).toBe('/astrologer');
   });
 
+  it('reminder push opens that consultation chat for clients', () => {
+    const n = {
+      type: 'connection_schedule',
+      data: { connectionScheduleId: BOOKING, reminderMinutes: '15' },
+    };
+    expect(notificationHref(n, 'client')).toBe(`/client/consultations/${BOOKING}`);
+    expect(notificationHref(n, 'astrologer')).toBe('/astrologer');
+  });
+
   it('call opens that consultation chat for clients', () => {
     const n = { type: 'video_call_participant_joined', data: { connectionScheduleId: BOOKING } };
     expect(notificationHref(n, 'client')).toBe(`/client/consultations/${BOOKING}`);
@@ -28,7 +37,10 @@ describe('notificationHref', () => {
 
   it('call without a usable booking id falls back to the list', () => {
     expect(
-      notificationHref({ type: 'video_call_participant_joined', data: { connectionScheduleId: '' } }, 'client'),
+      notificationHref(
+        { type: 'video_call_participant_joined', data: { connectionScheduleId: '' } },
+        'client',
+      ),
     ).toBe('/client/consultations');
     expect(
       notificationHref(
@@ -38,31 +50,42 @@ describe('notificationHref', () => {
     ).toBe('/client/consultations');
   });
 
-  it('live + queue open that astrologer\'s stream', () => {
-    expect(notificationHref({ type: 'astro_went_live', data: { astrologerId: ASTRO } }, 'client')).toBe(
+  it("live + queue open that astrologer's stream", () => {
+    expect(
+      notificationHref({ type: 'astro_went_live', data: { astrologerId: ASTRO } }, 'client'),
+    ).toBe(`/live/${ASTRO}`);
+    expect(notificationHref({ type: 'live_queue', data: { astrologerId: ASTRO } }, 'client')).toBe(
       `/live/${ASTRO}`,
     );
-    expect(notificationHref({ type: 'live_queue', data: { astrologerId: ASTRO } }, 'client')).toBe(`/live/${ASTRO}`);
     expect(notificationHref({ type: 'live_queue', data: {} }, 'client')).toBe('/client');
   });
 
   it('unknown types go home', () => {
-    expect(notificationHref({ type: 'something_new', data: null }, 'astrologer')).toBe('/astrologer');
+    expect(notificationHref({ type: 'something_new', data: null }, 'astrologer')).toBe(
+      '/astrologer',
+    );
   });
 });
 
 describe('notificationIcon', () => {
   it('tells reminders from other booking news', () => {
-    expect(notificationIcon({ type: 'connection_schedule', title: 'Consultation Reminder' })).toBe('reminder');
-    expect(notificationIcon({ type: 'connection_schedule', title: 'Consultation Cancelled' })).toBe('booking');
-    expect(notificationIcon({ type: 'video_call_participant_joined', title: 'Incoming Call' })).toBe('call');
+    expect(notificationIcon({ type: 'connection_schedule', title: 'Consultation Reminder' })).toBe(
+      'reminder',
+    );
+    expect(notificationIcon({ type: 'connection_schedule', title: 'Consultation Cancelled' })).toBe(
+      'booking',
+    );
+    expect(
+      notificationIcon({ type: 'video_call_participant_joined', title: 'Incoming Call' }),
+    ).toBe('call');
     expect(notificationIcon({ type: 'x', title: '' })).toBe('other');
   });
 });
 
 describe('day groups + times (local time)', () => {
   const now = new Date(2026, 10, 14, 10, 0); // Sat 14 Nov 2026, 10:00
-  const at = (d: number, h = 9, m = 5, month = 10, y = 2026) => new Date(y, month, d, h, m).toISOString();
+  const at = (d: number, h = 9, m = 5, month = 10, y = 2026) =>
+    new Date(y, month, d, h, m).toISOString();
 
   it('groups by calendar day, not by 24 h', () => {
     expect(notificationDayGroup(at(14, 0, 1), now)).toBe('Today');
@@ -73,7 +96,9 @@ describe('day groups + times (local time)', () => {
   });
 
   it('keeps each heading once for a newest-first list', () => {
-    const items = [at(14, 9), at(14, 8), at(13), at(10), at(9), at(1)].map(createdAt => ({ createdAt }));
+    const items = [at(14, 9), at(14, 8), at(13), at(10), at(9), at(1)].map(createdAt => ({
+      createdAt,
+    }));
     expect(groupNotificationsByDay(items, now).map(g => [g.label, g.items.length])).toEqual([
       ['Today', 2],
       ['Yesterday', 1],

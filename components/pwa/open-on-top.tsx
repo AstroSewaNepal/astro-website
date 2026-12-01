@@ -9,30 +9,32 @@ import { openOnTopTarget, THEN_PARAM } from '@/lib/push/open';
 const MAX_COVER_MS = 8000;
 
 /**
- * Account home opened by a push tap in a NEW window (/notification-open adds ?then=<page>): opens that page on top of
- * home, so the window's history is home -> page and Back goes home instead of closing the window (and dropping a
- * call, which goes small on home like after any Back). Home stays covered meanwhile, so it reads as one page load.
+ * A base page (account home, or a client's My Consultations) opened by a push tap with ?then=<page>
+ * (/notification-open adds it): opens that page on top of the base, so the window's history is base -> page and Back
+ * goes to the base instead of closing a new window (and dropping a call, which goes small like after any Back). The
+ * base stays covered meanwhile, so it reads as one page load.
  */
-export function OpenOnTop({ home }: { home: string }) {
+export function OpenOnTop({ bases }: { bases: string[] }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const params = useSearchParams();
-  const target = pathname === home ? openOnTopTarget(params.get(THEN_PARAM)) : null;
+  const onBase = bases.includes(pathname);
+  const target = onBase ? openOnTopTarget(params.get(THEN_PARAM)) : null;
   const [cover, setCover] = useState(target !== null);
   const started = useRef(false);
 
-  // The page has arrived: uncover (home stays uncovered when Back returns to it).
-  if (cover && pathname !== home) setCover(false);
+  // The page has arrived: uncover (the base stays uncovered when Back returns to it).
+  if (cover && !onBase) setCover(false);
 
   useEffect(() => {
     if (!target || started.current) return;
     started.current = true;
-    // Home's own entry drops ?then first, so Back to it doesn't open the page again.
-    window.history.replaceState(window.history.state, '', home);
+    // The base's own entry drops ?then first, so Back to it doesn't open the page again.
+    window.history.replaceState(window.history.state, '', pathname);
     router.push(target);
     const timer = window.setTimeout(() => setCover(false), MAX_COVER_MS);
     return () => window.clearTimeout(timer);
-  }, [target, home, router]);
+  }, [target, pathname, router]);
 
   if (!cover) return null;
   return <div aria-hidden className="fixed inset-0 z-[70] bg-[#fbf7ee]" />;
