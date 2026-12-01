@@ -5,13 +5,12 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { AccountShell } from '@/components/account/account-shell';
 import { ClientHome } from '@/components/account/client-home';
+import { AstrologerHome } from '@/components/astrologer/astrologer-home';
 import { ComingSoon } from '@/components/account/coming-soon';
 import { LoginRedirect } from '@/components/account/login-redirect';
 import { AstrologerGate } from '@/components/account/onboarding/astrologer-gate';
 import { SessionResync } from '@/components/account/session-resync';
-import { HomeScreenBanner } from '@/components/pwa/home-screen-banner';
 import { OpenOnTop } from '@/components/pwa/open-on-top';
-import { PushBanner } from '@/components/pwa/push-banner';
 import { accountPageTitle, type PrivateKind } from '@/lib/account/nav';
 import { ACCOUNT_HOME, accountHome, accountKind } from '@/lib/auth/account';
 import { QueryProvider } from '@/providers/query-provider';
@@ -79,16 +78,7 @@ export function accountPlaceholder(kind: PrivateKind) {
       const session = await auth();
       const firstName = session?.user?.name?.split(' ')[0];
       if (kind === 'client') return <ClientHome firstName={firstName} />;
-      return (
-        <div className="flex flex-col gap-4">
-          <HomeScreenBanner kind="astrologer" />
-          <PushBanner kind="astrologer" />
-          <ComingSoon
-            title={firstName ? `Namaste, ${firstName}` : 'Namaste'}
-            note="Your bookings, earnings and availability will show here."
-          />
-        </div>
-      );
+      return <AstrologerHome firstName={firstName} />;
     }
     return <ComingSoon title={title} />;
   }
