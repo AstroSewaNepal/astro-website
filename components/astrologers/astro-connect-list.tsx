@@ -146,7 +146,7 @@ export function AstroConnectList() {
               setSearchText(e.target.value);
             }}
             placeholder="Search Astrologers"
-            className="h-[48px] w-full rounded-full border border-[#c9837a] bg-transparent pl-5 pr-11 font-app text-[16px] text-[#4a1a1a] outline-none focus:border-primary"
+            className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-11 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary"
           />
           {searchText ? (
             <button
@@ -186,7 +186,7 @@ export function AstroConnectList() {
               'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
               filters.tag === chip.id
                 ? 'border-primary bg-primary text-white'
-                : 'border-[#c9837a] text-primary hover:bg-primary/[0.06]',
+                : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
             )}
           >
             {chip.label}
@@ -201,7 +201,7 @@ export function AstroConnectList() {
               <li
                 key={i}
                 aria-hidden
-                className="h-[188px] animate-pulse rounded-[20px] border border-[#e3c9b5] bg-[#efe6da]"
+                className="h-[188px] animate-pulse rounded-[20px] border border-app-primary-100 bg-app-neutral-200"
               />
             ))
           : astrologers.map(astrologer => (
@@ -221,7 +221,7 @@ export function AstroConnectList() {
               <li
                 key={i}
                 aria-hidden
-                className="h-[268px] animate-pulse rounded-[22px] border border-[#e3c9b5] bg-[#efe6da]"
+                className="h-[268px] animate-pulse rounded-[22px] border border-app-primary-100 bg-app-neutral-200"
               />
             ))
           : astrologers.map(astrologer => (
@@ -237,7 +237,7 @@ export function AstroConnectList() {
       </ul>
 
       {list.isError && !astrologers.length ? (
-        <div className="py-12 text-center font-app text-[17px] text-[#4a1a1a]">
+        <div className="py-12 text-center font-app text-[17px] text-app-primary-900">
           <p>We could not load astrologers.</p>
           <button
             type="button"
@@ -249,7 +249,7 @@ export function AstroConnectList() {
         </div>
       ) : null}
       {!loadingFirstPage && !list.isError && !astrologers.length ? (
-        <p className="py-12 text-center font-app text-[17px] text-[#4a1a1a]">No astrologer found</p>
+        <p className="py-12 text-center font-app text-[17px] text-app-primary-900">No astrologer found</p>
       ) : null}
 
       <div ref={end} aria-hidden />

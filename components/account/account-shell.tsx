@@ -21,7 +21,7 @@ function BackLink({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="mb-3 inline-flex items-center gap-1 font-app text-[15px] text-[#4a1a1a] lg:text-[17px]"
+      className="mb-3 inline-flex items-center gap-1 font-app text-[15px] text-app-primary-900 lg:text-[17px]"
     >
       <ChevronLeft className="h-5 w-5" aria-hidden />
       back
@@ -49,14 +49,14 @@ function SidebarItem({ item, active }: { item: AccountNavItem; active: boolean }
     <>
       <Icon className="h-[19px] w-[19px] shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden />
       <span className="flex-1">{item.label}</span>
-      {item.soon ? <span className="text-xs text-[#8a7a6a]">Soon</span> : null}
+      {item.soon ? <span className="text-xs text-app-neutral-500">Soon</span> : null}
     </>
   );
   const base =
     'flex items-center gap-3.5 rounded-xl px-4 py-2.5 font-app text-[15.5px] transition-colors';
   if (item.soon) {
     return (
-      <span aria-disabled className={clsx(base, 'cursor-default text-[#611508]/45')}>
+      <span aria-disabled className={clsx(base, 'cursor-default text-app-primary-800/45')}>
         {body}
       </span>
     );
@@ -69,7 +69,7 @@ function SidebarItem({ item, active }: { item: AccountNavItem; active: boolean }
         base,
         active
           ? 'bg-primary font-semibold text-white shadow-[0_8px_18px_-10px_rgba(114,10,11,0.7)]'
-          : 'text-[#4a1a1a] hover:bg-[#611508]/[0.07] hover:text-primary',
+          : 'text-app-primary-900 hover:bg-app-primary-800/[0.07] hover:text-primary',
       )}
     >
       {body}
@@ -82,11 +82,11 @@ function SidebarPromo() {
   return (
     <Link
       href="/astrologers"
-      className="group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-[#8c1517] via-[#720A0B] to-[#4a0607] p-4 text-white shadow-[0_12px_28px_-14px_rgba(74,6,7,0.8)]"
+      className="group relative block overflow-hidden rounded-2xl bg-gradient-to-br from-[#8c1517] via-app-primary-800 to-[#4a0607] p-4 text-white shadow-[0_12px_28px_-14px_rgba(74,6,7,0.8)]"
     >
       <span
         aria-hidden
-        className="absolute -right-8 -top-8 h-32 w-32 bg-[#f3c46b] opacity-25 transition-transform duration-700 [mask-repeat:no-repeat] [mask-size:contain] group-hover:rotate-45"
+        className="absolute -right-8 -top-8 h-32 w-32 bg-app-accent-400 opacity-25 transition-transform duration-700 [mask-repeat:no-repeat] [mask-size:contain] group-hover:rotate-45"
         style={{ maskImage: `url(${AstroChakraImage.src})` }}
       />
       <span className="relative block font-app text-[16px] font-bold leading-snug">
@@ -95,7 +95,7 @@ function SidebarPromo() {
       <span className="relative mt-1 block font-app text-[13px] leading-snug text-white/75">
         Chat or call verified astrologers, any time.
       </span>
-      <span className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#f3c46b] px-3 py-1 font-app text-[13px] font-bold text-[#4a0607]">
+      <span className="relative mt-3 inline-flex items-center gap-1.5 rounded-full bg-app-accent-400 px-3 py-1 font-app text-[13px] font-bold text-app-primary-900">
         Connect now
         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
@@ -112,7 +112,7 @@ function TabItem({ item, active }: { item: AccountNavItem; active: boolean }) {
       <span
         className={clsx(
           'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-          active && 'bg-[#720A0B]/10',
+          active && 'bg-app-primary-800/10',
         )}
       >
         {TabIcon ? (
@@ -129,7 +129,7 @@ function TabItem({ item, active }: { item: AccountNavItem; active: boolean }) {
   const base = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 font-app';
   if (item.soon) {
     return (
-      <span aria-disabled className={clsx(base, 'text-[#BE7B71]/50')}>
+      <span aria-disabled className={clsx(base, 'text-app-primary-400/50')}>
         {body}
       </span>
     );
@@ -139,7 +139,7 @@ function TabItem({ item, active }: { item: AccountNavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? 'page' : undefined}
       // The app's tab colours (primary800 / primary400).
-      className={clsx(base, active ? 'text-[#720A0B]' : 'text-[#BE7B71]')}
+      className={clsx(base, active ? 'text-app-primary-800' : 'text-app-primary-400')}
     >
       {body}
     </Link>
@@ -164,12 +164,12 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
       {/* Desktop: fixed full-height sidebar with its own scroll; the page scrolls beside it. SiteChrome pads by
           --account-sidebar-w and the header turns into the top bar (the `shell` variant, globals.css). */}
       <aside
-        className="fixed inset-y-0 left-0 z-40 hidden w-[var(--account-sidebar-w)] flex-col border-r border-[#e3c9b5] bg-[#fbf6ee]/90 shadow-[6px_0_30px_-18px_rgba(92,56,23,0.35)] backdrop-blur-sm lg:flex"
+        className="fixed inset-y-0 left-0 z-40 hidden w-[var(--account-sidebar-w)] flex-col border-r border-app-primary-100 bg-app-secondary/90 shadow-[6px_0_30px_-18px_rgba(92,56,23,0.35)] backdrop-blur-sm lg:flex"
         aria-label="Account menu"
       >
         {/* The logo goes to the public landing page, like everywhere on the site (Home is the first menu item). */}
         <Link href="/" className="block px-7 pb-4 pt-7" aria-label="Astro Sewa landing page">
-          <AstroSewaLogo className="h-auto w-[150px] text-[#611508]" />
+          <AstroSewaLogo className="h-auto w-[150px] text-app-primary-800" />
         </Link>
         <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 [scrollbar-width:thin]">
           {nav.sidebar.map((group, i) => (
@@ -177,7 +177,7 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
               key={i}
               className={clsx(
                 'flex flex-col gap-0.5 py-3',
-                i > 0 && 'border-t border-dashed border-[#611508]/20',
+                i > 0 && 'border-t border-dashed border-app-primary-800/20',
               )}
             >
               {group.map(item => (
@@ -210,7 +210,7 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
 
       <nav
         aria-label="Account tabs"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e8ddd0] bg-[#fbf7ee]/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(92,56,23,0.08)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-app-neutral-300 bg-app-secondary/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(92,56,23,0.08)] backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto flex max-w-xl px-1">
           {nav.tabs.map(item => (

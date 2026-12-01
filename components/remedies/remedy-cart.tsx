@@ -46,11 +46,11 @@ import { AttributionPicker } from './attribution-picker';
 import { EmptyState } from '@/components/shared/empty-state';
 
 const section =
-  'rounded-2xl border border-[#E5E5E5] bg-[#FFFAE6] p-4 shadow-[0_2px_4px_rgba(0,0,0,0.04)]';
-const sectionTitle = 'font-raleway text-[18px] font-semibold text-[#1C1C1C]';
+  'rounded-2xl border border-app-neutral-200 bg-app-secondary p-4 shadow-[0_2px_4px_rgba(0,0,0,0.04)]';
+const sectionTitle = 'font-raleway text-[18px] font-semibold text-app-dark';
 const field =
-  'w-full rounded-xl border border-[#c9837a] bg-white/60 px-4 font-app text-[16px] text-[#4a1a1a] outline-none focus:border-primary';
-const label = 'mb-1.5 block text-[15px] font-medium text-[#1C1C1C]';
+  'w-full rounded-xl border border-app-primary-400 bg-white/60 px-4 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary';
+const label = 'mb-1.5 block text-[15px] font-medium text-app-dark';
 
 const errorText = (error: unknown) =>
   error instanceof Error && error.message
@@ -186,7 +186,7 @@ export function RemedyCart() {
   }
   if (cart.isError) {
     return (
-      <div className="py-16 text-center text-[17px] text-[#4a1a1a]">
+      <div className="py-16 text-center text-[17px] text-app-primary-900">
         <p>We could not load your cart.</p>
         <button
           type="button"
@@ -221,7 +221,7 @@ export function RemedyCart() {
       type="button"
       onClick={() => void pay()}
       disabled={preparing || changingZone || blocked}
-      className="flex h-[56px] w-full items-center justify-center gap-2 rounded-full bg-primary text-[18px] text-[#F8F3DF] shadow-lg disabled:opacity-60"
+      className="flex h-[56px] w-full items-center justify-center gap-2 rounded-full bg-primary text-[18px] text-app-secondary shadow-lg disabled:opacity-60"
     >
       {preparing ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
       Pay <span className="text-[22px] font-semibold">{totalLabel}</span>
@@ -236,7 +236,7 @@ export function RemedyCart() {
         <div className="flex min-w-0 flex-col gap-4">
           <section className={section}>
             <h2 className={clsx(sectionTitle, 'mb-3')}>Items</h2>
-            <ul className="flex flex-col divide-y divide-dashed divide-[#E5E5E5]">
+            <ul className="flex flex-col divide-y divide-dashed divide-app-neutral-200">
               {items.map(item => (
                 <CartRow
                   key={item.id}
@@ -279,7 +279,7 @@ export function RemedyCart() {
                         onChange={() => void changeZone(option.value)}
                         className="h-[18px] w-[18px] accent-primary"
                       />
-                      <span className={zone === option.value ? 'text-primary' : 'text-[#1C1C1C]'}>
+                      <span className={zone === option.value ? 'text-primary' : 'text-app-dark'}>
                         {option.label}
                       </span>
                     </label>
@@ -306,13 +306,13 @@ export function RemedyCart() {
                 <FieldError text={errors.shippingAddress} />
               </div>
               <div className="flex items-center justify-between text-[15px]">
-                <span className="font-medium text-[#1C1C1C]">Delivery Charge</span>
+                <span className="font-medium text-app-dark">Delivery Charge</span>
                 {totals.delivery > 0 ? (
                   <span className="font-semibold text-primary">
                     {moneyLabel(totals.currency, totals.delivery)}
                   </span>
                 ) : (
-                  <span className="font-semibold text-[#15B763]">FREE</span>
+                  <span className="font-semibold text-app-green">FREE</span>
                 )}
               </div>
             </section>
@@ -322,10 +322,10 @@ export function RemedyCart() {
             <section className={clsx(section, 'flex flex-col gap-2')}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className={sectionTitle}>Online Delivery</h2>
-                <span className="text-[13px] text-[#79787A]">No delivery charge</span>
+                <span className="text-[13px] text-app-neutral-500">No delivery charge</span>
               </div>
               <ItemNames items={groups.online} />
-              <p className="text-[14px] text-[#79787A]">
+              <p className="text-[14px] text-app-neutral-500">
                 We will provide updates to your email once your order is placed.
               </p>
             </section>
@@ -335,7 +335,7 @@ export function RemedyCart() {
             <section className={clsx(section, 'flex flex-col gap-3')}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className={sectionTitle}>Onsite Delivery</h2>
-                <span className="text-[13px] text-[#79787A]">No delivery charge</span>
+                <span className="text-[13px] text-app-neutral-500">No delivery charge</span>
               </div>
               <ItemNames items={groups.onsite} />
               <div>
@@ -386,7 +386,7 @@ export function RemedyCart() {
 
           <section className={clsx(section, 'flex flex-col gap-2')}>
             <h2 className={sectionTitle}>Contact Info</h2>
-            <p className="text-[14px] text-[#79787A]">
+            <p className="text-[14px] text-app-neutral-500">
               We&apos;ll call this number about your order.
             </p>
             <div className="flex gap-2">
@@ -429,7 +429,7 @@ export function RemedyCart() {
             {items.map(item => (
               <div key={item.id} className="flex items-center gap-2 text-[15px]">
                 <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                <span className="text-[13px] text-[#79787A]">x{item.quantity}</span>
+                <span className="text-[13px] text-app-neutral-500">x{item.quantity}</span>
                 <span className="font-medium text-primary">
                   {moneyLabel(itemCurrency(item), unitPrice(item) * item.quantity)}
                 </span>
@@ -443,11 +443,11 @@ export function RemedyCart() {
                     {moneyLabel(totals.currency, totals.delivery)}
                   </span>
                 ) : (
-                  <span className="font-medium text-[#15B763]">FREE</span>
+                  <span className="font-medium text-app-green">FREE</span>
                 )}
               </div>
             ) : null}
-            <div className="mt-1 flex items-center justify-between border-t border-[#E5E5E5] pt-2.5 text-[16px] font-semibold">
+            <div className="mt-1 flex items-center justify-between border-t border-app-neutral-200 pt-2.5 text-[16px] font-semibold">
               <span>Total</span>
               <span className="text-primary">{totalLabel}</span>
             </div>
@@ -456,7 +456,7 @@ export function RemedyCart() {
           {blocked ? (
             <p
               role="alert"
-              className="rounded-xl bg-[#fdecea] px-3 py-2 text-[14px] text-[#4a1a1a]"
+              className="rounded-xl bg-app-primary-50 px-3 py-2 text-[14px] text-app-primary-900"
             >
               {totals.mixedCurrency
                 ? 'Your cart has prices in different currencies. Remove the items and add them again to pay.'
@@ -466,7 +466,7 @@ export function RemedyCart() {
           {notice ? (
             <p
               role="alert"
-              className="rounded-xl bg-[#fdecea] px-3 py-2 text-[14px] text-[#4a1a1a]"
+              className="rounded-xl bg-app-primary-50 px-3 py-2 text-[14px] text-app-primary-900"
             >
               {notice}
             </p>
@@ -477,7 +477,7 @@ export function RemedyCart() {
       </div>
 
       {/* Phones: Pay pinned above the tabs, as the app's footer. */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 bg-gradient-to-b from-transparent to-[#F8F3DF] px-4 pb-3 pt-6 lg:hidden">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 bg-gradient-to-b from-transparent to-app-secondary px-4 pb-3 pt-6 lg:hidden">
         {payButton}
       </div>
 
@@ -508,7 +508,7 @@ function CartRow({
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
       <Link
         href={remedyPath(item.remedyId)}
-        className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[10px] bg-[#F1DBD7]"
+        className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[10px] bg-app-primary-100"
       >
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
@@ -522,7 +522,7 @@ function CartRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Link
           href={remedyPath(item.remedyId)}
-          className="line-clamp-2 text-[15px] font-semibold leading-5 text-[#1C1C1C] hover:underline"
+          className="line-clamp-2 text-[15px] font-semibold leading-5 text-app-dark hover:underline"
         >
           {item.name}
         </Link>
@@ -530,7 +530,7 @@ function CartRow({
           {moneyLabel(itemCurrency(item), unitPrice(item))}
         </span>
         <div className="mt-1 flex items-center justify-between gap-2">
-          <div className="flex h-[34px] items-center gap-1 rounded-lg border border-[#BE7B71] px-1">
+          <div className="flex h-[34px] items-center gap-1 rounded-lg border border-app-primary-400 px-1">
             <button
               type="button"
               onClick={() => onQuantity(item.quantity - 1)}
@@ -564,7 +564,7 @@ function CartRow({
             type="button"
             onClick={onRemove}
             disabled={busy}
-            className="flex items-center gap-1 text-[14px] text-[#FF3B3B] disabled:opacity-50"
+            className="flex items-center gap-1 text-[14px] text-app-angry-500 disabled:opacity-50"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
             Remove
@@ -577,7 +577,7 @@ function CartRow({
 
 function ItemNames({ items }: { items: CartItem[] }) {
   return (
-    <ul className="flex flex-col gap-0.5 text-[14px] text-[#79787A]">
+    <ul className="flex flex-col gap-0.5 text-[14px] text-app-neutral-500">
       {items.map(item => (
         <li key={item.id} className="truncate">
           • {item.name}
@@ -589,7 +589,7 @@ function ItemNames({ items }: { items: CartItem[] }) {
 
 function FieldError({ text }: { text?: string }) {
   return text ? (
-    <p role="alert" className="mt-1 text-[13px] text-[#b3261e]">
+    <p role="alert" className="mt-1 text-[13px] text-app-angry-500">
       {text}
     </p>
   ) : null;

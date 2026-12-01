@@ -83,7 +83,7 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
       <label className="relative mb-4 block">
         <span className="sr-only">Search by name</span>
         <Search
-          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#4a1a1a]"
+          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-app-primary-900"
           aria-hidden
         />
         <input
@@ -91,14 +91,14 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder={tab === 'match' ? 'Search match by name' : 'Search Kundali by name'}
-          className="h-[48px] w-full rounded-full border border-[#720A0B] bg-transparent pl-12 pr-5 font-app text-[16px] text-[#4a1a1a] outline-none"
+          className="h-[48px] w-full rounded-full border border-app-primary-800 bg-transparent pl-12 pr-5 font-app text-[16px] text-app-primary-900 outline-none"
         />
       </label>
 
       <div
         role="tablist"
         aria-label="Report type"
-        className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-[#720A0B]/50 p-1.5"
+        className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-app-primary-800/50 p-1.5"
       >
         {TABS.map(t => (
           <button
@@ -188,7 +188,7 @@ function ReportList({ tab, query }: { tab: ReportTab; query: string }) {
 
   if (list.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
+      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
         <p>We could not load your reports.</p>
         <button
           type="button"
@@ -270,11 +270,11 @@ function ReportList({ tab, query }: { tab: ReportTab; query: string }) {
 }
 
 const cardClass =
-  'relative flex min-w-0 items-center gap-4 rounded-[10px] border border-[#720A0B]/45 bg-[#FBF3DF] p-3 pr-11 transition-colors hover:border-[#720A0B]';
+  'relative flex min-w-0 items-center gap-4 rounded-[10px] border border-app-primary-800/45 bg-app-secondary p-3 pr-11 transition-colors hover:border-app-primary-800';
 
 function Avatar({ gender }: { gender: 'male' | 'female' }) {
   return (
-    <span className="relative block h-[56px] w-[56px] shrink-0 overflow-hidden rounded-full bg-[#FFEBCC]">
+    <span className="relative block h-[56px] w-[56px] shrink-0 overflow-hidden rounded-full bg-app-accent-100">
       <Image src={AVATAR[gender]} alt="" fill sizes="56px" className="object-cover" />
     </span>
   );
@@ -304,8 +304,8 @@ function KundaliCard({
         <span className="block truncate font-app text-[17px] text-primary">
           {row.name || 'Unnamed report'}
         </span>
-        <span className="block truncate font-app text-[14px] text-[#B5655F]">{details}</span>
-        <span className="block truncate font-app text-[14px] text-[#2f2f2f]">
+        <span className="block truncate font-app text-[14px] text-app-primary-500">{details}</span>
+        <span className="block truncate font-app text-[14px] text-app-neutral-700">
           {row.place || '-'}
         </span>
       </Link>
@@ -342,10 +342,10 @@ function MatchCard({
         className="min-w-0 flex-1 after:absolute after:inset-0 after:rounded-[10px] after:content-['']"
       >
         <span className="block truncate font-app text-[17px] text-primary">{names}</span>
-        <span className="block truncate font-app text-[14px] text-[#B5655F]">
+        <span className="block truncate font-app text-[14px] text-app-primary-500">
           {score || fallback}
         </span>
-        <span className="block truncate font-app text-[14px] text-[#2f2f2f]">
+        <span className="block truncate font-app text-[14px] text-app-neutral-700">
           {row.place || '-'}
         </span>
       </Link>
@@ -370,7 +370,7 @@ function RowMenu({ editHref, onDelete }: { editHref: string; onDelete: () => voi
         <DropdownMenu.Content
           align="end"
           sideOffset={4}
-          className="z-[70] min-w-[140px] rounded-xl border border-[#720A0B]/30 bg-[#FAF6E3] p-1.5 shadow-lg"
+          className="z-[70] min-w-[140px] rounded-xl border border-app-primary-800/30 bg-app-secondary p-1.5 shadow-lg"
         >
           <DropdownMenu.Item asChild>
             <Link
@@ -381,10 +381,10 @@ function RowMenu({ editHref, onDelete }: { editHref: string; onDelete: () => voi
               Edit
             </Link>
           </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 border-t border-dashed border-[#720A0B]/30" />
+          <DropdownMenu.Separator className="my-1 border-t border-dashed border-app-primary-800/30" />
           <DropdownMenu.Item
             onSelect={onDelete}
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 font-app text-[15px] text-[#B5655F] outline-none data-[highlighted]:bg-primary/10"
+            className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 font-app text-[15px] text-app-primary-500 outline-none data-[highlighted]:bg-primary/10"
           >
             <Trash2 className="h-4 w-4" aria-hidden />
             Delete

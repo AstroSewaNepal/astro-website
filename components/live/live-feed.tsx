@@ -56,7 +56,7 @@ export function LiveFeed() {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : rooms.isError && !shown.length ? (
-        <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
+        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
           <p>Could not load live streams.</p>
           <button
             type="button"
@@ -95,7 +95,7 @@ function LiveRoomCard({ room }: { room: LiveRoomSummary }) {
     <li>
       <Link
         href={livePath(room.astrologerId)}
-        className="flex items-center gap-3 rounded-lg border border-[#BE7B71] bg-[#FFFAE6] p-2 transition-colors hover:bg-[#fff5d6] md:gap-4 md:p-3"
+        className="flex items-center gap-3 rounded-lg border border-app-primary-400 bg-app-secondary p-2 transition-colors hover:bg-app-accent-100 md:gap-4 md:p-3"
         aria-label={`Watch ${name} live`}
       >
         <span className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-primary md:h-20 md:w-20">
@@ -108,7 +108,7 @@ function LiveRoomCard({ room }: { room: LiveRoomSummary }) {
               className="h-14 w-14 rounded-full object-cover md:h-[70px] md:w-[70px]"
             />
           ) : (
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F1DBD7] font-app text-[18px] font-semibold text-primary md:h-[70px] md:w-[70px]">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-app-primary-100 font-app text-[18px] font-semibold text-primary md:h-[70px] md:w-[70px]">
               {name.charAt(0).toUpperCase()}
             </span>
           )}
@@ -121,9 +121,9 @@ function LiveRoomCard({ room }: { room: LiveRoomSummary }) {
             {name}
           </span>
           {label ? (
-            <span className="truncate font-app text-[14px] text-[#1C1C1C]">{label}</span>
+            <span className="truncate font-app text-[14px] text-app-dark">{label}</span>
           ) : (
-            <span className="truncate font-app text-[14px] text-[#1C1C1C]">
+            <span className="truncate font-app text-[14px] text-app-dark">
               {services.join(', ')}
             </span>
           )}

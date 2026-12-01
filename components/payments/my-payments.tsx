@@ -23,20 +23,20 @@ import { EmptyState } from '@/components/shared/empty-state';
 const SEARCH_DELAY_MS = 400;
 
 const KIND_STYLE: Record<TransactionKind, string> = {
-  consultation: 'bg-[#e8f1fd] text-[#1e5bb8]',
-  remedy: 'bg-[#fdeedd] text-[#b35a00]',
-  gift: 'bg-[#f6dcd7] text-primary',
-  live: 'bg-[#e3f4e6] text-[#1d7a35]',
+  consultation: 'bg-app-secondary-100 text-app-secondary-500',
+  remedy: 'bg-app-accent-100 text-app-primary-700',
+  gift: 'bg-app-primary-100 text-primary',
+  live: 'bg-app-green/10 text-app-green',
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: 'bg-[#fdeedd] text-[#b35a00]',
-  CONFIRMED: 'bg-[#e8f1fd] text-[#1e5bb8]',
-  COMPLETED: 'bg-[#e3f4e6] text-[#1d7a35]',
-  CANCELLED: 'bg-[#fdecea] text-[#b3261e]',
+  PENDING: 'bg-app-accent-100 text-app-primary-700',
+  CONFIRMED: 'bg-app-secondary-100 text-app-secondary-500',
+  COMPLETED: 'bg-app-green/10 text-app-green',
+  CANCELLED: 'bg-app-primary-50 text-app-angry-500',
   placed: 'bg-primary text-white',
-  in_transit: 'bg-[#e8f1fd] text-[#1e5bb8]',
-  delivered: 'bg-[#e3f4e6] text-[#1d7a35]',
+  in_transit: 'bg-app-secondary-100 text-app-secondary-500',
+  delivered: 'bg-app-green/10 text-app-green',
 };
 
 /** The app's My Payments: every payment (consultations, remedies, gifts, live calls), searchable and filterable. */
@@ -95,7 +95,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
     <div className="flex w-full flex-col">
       <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Payments</h1>
 
-      <div className="mb-5 flex items-center gap-2 lg:justify-end lg:border-b lg:border-[#BE7B71]/50 lg:pb-5">
+      <div className="mb-5 flex items-center gap-2 lg:justify-end lg:border-b lg:border-app-primary-400/50 lg:pb-5">
         <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
           <span className="sr-only">Search</span>
           <input
@@ -104,7 +104,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
             onChange={e => setSearchText(e.target.value)}
             placeholder="Search"
             enterKeyHint="search"
-            className="h-[48px] w-full rounded-full border border-[#c9837a] bg-transparent pl-5 pr-12 font-app text-[16px] text-[#4a1a1a] outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-[#F8F3DF]"
+            className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
           />
           {searchText ? (
             <button
@@ -135,7 +135,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : list.isError ? (
-        <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
+        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
           <p>We could not load your payments.</p>
           <button
             type="button"
@@ -184,7 +184,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
 
 function PaymentCard({ view }: { view: TransactionView }) {
   return (
-    <article className="flex h-full flex-col gap-3 rounded-2xl bg-[#F8F3DF] p-4 font-app">
+    <article className="flex h-full flex-col gap-3 rounded-2xl bg-app-secondary p-4 font-app">
       <div className="flex items-center gap-2">
         <span
           className={clsx(
@@ -194,7 +194,7 @@ function PaymentCard({ view }: { view: TransactionView }) {
         >
           {view.kindLabel}
         </span>
-        <span className="flex items-center gap-1 rounded-full border border-[#BE7B71] px-2.5 py-0.5 text-[12px] font-semibold text-[#1C1C1C]">
+        <span className="flex items-center gap-1 rounded-full border border-app-primary-400 px-2.5 py-0.5 text-[12px] font-semibold text-app-dark">
           {view.method === 'esewa' ? (
             // eslint-disable-next-line @next/next/no-img-element -- static logo
             <img src="/images/payments/esewa.webp" alt="" width={14} height={14} />
@@ -203,8 +203,8 @@ function PaymentCard({ view }: { view: TransactionView }) {
           ) : null}
           {view.method === 'fonepay' ? (
             <span>
-              <span className="text-[#0a0d12]">fone</span>
-              <span className="text-[#ce2027]">pay</span>
+              <span className="text-app-neutral-800">fone</span>
+              <span className="text-app-angry-500">pay</span>
             </span>
           ) : (
             view.methodLabel
@@ -214,17 +214,17 @@ function PaymentCard({ view }: { view: TransactionView }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="line-clamp-2 text-[17px] font-semibold text-primary">{view.title}</p>
-          {view.subtitle ? <p className="text-[14px] text-[#4a4a4a]">{view.subtitle}</p> : null}
+          {view.subtitle ? <p className="text-[14px] text-app-neutral-600">{view.subtitle}</p> : null}
         </div>
         <p className="shrink-0 text-[17px] font-bold text-primary">{view.amount}</p>
       </div>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-[#BE7B71] pt-3">
-        <span className="text-[13px] text-[#6d6d6d]">{transactionTime(view.at)}</span>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-app-primary-400 pt-3">
+        <span className="text-[13px] text-app-neutral-600">{transactionTime(view.at)}</span>
         {view.status ? (
           <span
             className={clsx(
               'rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
-              STATUS_STYLE[view.status.key] ?? 'bg-[#eee] text-[#333]',
+              STATUS_STYLE[view.status.key] ?? 'bg-app-neutral-200 text-app-neutral-700',
             )}
           >
             {view.status.label}

@@ -162,7 +162,7 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
     <div className="flex w-full flex-col">
       <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
 
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:border-b lg:border-[#BE7B71]/50 lg:pb-5">
+      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:border-b lg:border-app-primary-400/50 lg:pb-5">
         {tab !== 'subscription' ? (
           <div className="flex items-center gap-2 lg:order-2 lg:ml-auto">
             <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
@@ -173,7 +173,7 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
                 onChange={e => setSearchText(e.target.value)}
                 placeholder="Search"
                 enterKeyHint="search"
-                className="h-[48px] w-full rounded-full border border-[#c9837a] bg-transparent pl-5 pr-12 font-app text-[16px] text-[#4a1a1a] outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-[#F8F3DF]"
+                className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
               />
               {searchText ? (
                 <button
@@ -213,7 +213,7 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : failed ? (
-        <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
+        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
           <p>We could not load your consultations.</p>
           <button
             type="button"
@@ -286,18 +286,18 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
 // Phones: the app's card (SuccessCard / SubscriptionEntitlementCard sizes: 8px padding, 12px lines, 14px icons,
 // dashed divider, 40px buttons). Desktop: Figma's row, buttons on the right.
 const cardClass =
-  'relative h-full rounded-lg border border-[#BE7B71] bg-[#F8F3DF] p-2 lg:flex lg:flex-wrap lg:items-center lg:gap-4 lg:rounded-2xl lg:px-3 lg:py-2.5';
+  'relative h-full rounded-lg border border-app-primary-400 bg-app-secondary p-2 lg:flex lg:flex-wrap lg:items-center lg:gap-4 lg:rounded-2xl lg:px-3 lg:py-2.5';
 const detailsClass =
-  'flex gap-2 lg:min-w-0 lg:flex-1 lg:items-center lg:gap-3 lg:self-stretch lg:border-r lg:border-dashed lg:border-[#BE7B71] lg:pr-4';
+  'flex gap-2 lg:min-w-0 lg:flex-1 lg:items-center lg:gap-3 lg:self-stretch lg:border-r lg:border-dashed lg:border-app-primary-400 lg:pr-4';
 const linesClass = 'flex flex-col gap-1 lg:flex-row lg:flex-wrap lg:gap-x-4';
 const actionsClass =
-  'mt-2 flex gap-2 border-t border-dashed border-[#BE7B71] pt-2 lg:mt-0 lg:w-[290px] lg:shrink-0 xl:w-[340px] lg:border-0 lg:pt-0';
+  'mt-2 flex gap-2 border-t border-dashed border-app-primary-400 pt-2 lg:mt-0 lg:w-[290px] lg:shrink-0 xl:w-[340px] lg:border-0 lg:pt-0';
 const chipClass =
-  'whitespace-nowrap rounded-full bg-primary px-2.5 py-1 font-app font-semibold text-[#F8F3DF]';
+  'whitespace-nowrap rounded-full bg-primary px-2.5 py-1 font-app font-semibold text-app-secondary';
 const outlineButton =
   'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-primary font-raleway text-[14px] font-medium text-primary disabled:opacity-50 lg:h-9';
 const solidButton =
-  'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary font-raleway text-[14px] font-medium text-[#F8F3DF] disabled:opacity-50 lg:h-9';
+  'flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary font-raleway text-[14px] font-medium text-app-secondary disabled:opacity-50 lg:h-9';
 
 function Avatar({
   name,
@@ -310,7 +310,7 @@ function Avatar({
 }) {
   // 64px under 375px wide (360px Androids): at 80px "30 minutes consultation" wraps onto two lines.
   const body = (
-    <span className="flex h-16 w-16 min-[375px]:h-20 min-[375px]:w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary">
+    <span className="flex h-16 w-16 min-[375px]:h-20 min-[375px]:w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary">
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
         <img src={photo} alt="" className="h-full w-full object-cover" />
@@ -330,7 +330,7 @@ function Avatar({
 
 function Line({ icon: Icon, children }: { icon: typeof Video; children: React.ReactNode }) {
   return (
-    <span className="flex items-center gap-1 font-app text-[12px] font-bold leading-4 text-[#1C1C1C] lg:gap-1.5 lg:whitespace-nowrap lg:text-[13px] lg:leading-normal">
+    <span className="flex items-center gap-1 font-app text-[12px] font-bold leading-4 text-app-dark lg:gap-1.5 lg:whitespace-nowrap lg:text-[13px] lg:leading-normal">
       <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
       {children}
     </span>
@@ -584,7 +584,7 @@ function ConsultationCard({
       {rescheduleNotice ? (
         <p
           role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl lg:mt-0 lg:basis-full bg-[#fdecea] px-3 py-2 font-app text-[14px] text-[#4a1a1a]"
+          className="mt-3 flex items-start gap-2 rounded-xl lg:mt-0 lg:basis-full bg-app-primary-50 px-3 py-2 font-app text-[14px] text-app-primary-900"
         >
           <span className="flex-1">
             {free ? (
@@ -606,7 +606,7 @@ function ConsultationCard({
       {reviewed ? (
         <p
           role="status"
-          className="mt-3 flex items-start gap-2 rounded-xl lg:mt-0 lg:basis-full bg-[#e7f3e8] px-3 py-2 font-app text-[14px] text-[#1f4d23]"
+          className="mt-3 flex items-start gap-2 rounded-xl lg:mt-0 lg:basis-full bg-app-green/10 px-3 py-2 font-app text-[14px] text-app-neutral-800"
         >
           <span className="flex-1">
             <b>Thank you!</b> Your rating has been submitted successfully.

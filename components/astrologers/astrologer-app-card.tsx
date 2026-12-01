@@ -56,11 +56,11 @@ export function AstrologerAppCard({
   const years = astrologer.yearsOfExperience;
 
   return (
-    <article className="rounded-[20px] border border-[#e3c9b5] bg-[#fbf6ee] p-3">
+    <article className="rounded-[20px] border border-app-primary-100 bg-app-secondary p-3">
       <div className="flex gap-3">
         <MaybeLink href={href} className="flex shrink-0 flex-col items-center gap-3">
           <span className="relative block h-[80px] w-[80px]">
-            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary">
+            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
                 <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -70,7 +70,7 @@ export function AstrologerAppCard({
             </span>
             {isAstrologerOnline(astrologer.status) ? (
               <span
-                className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-[#fbf6ee] bg-[#34C759]"
+                className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-app-secondary bg-app-green"
                 aria-label="Online"
               />
             ) : null}
@@ -87,10 +87,10 @@ export function AstrologerAppCard({
           <Stars rating={astrologer.averageRating ?? 0} size={12} />
         </MaybeLink>
 
-        <div className="min-w-0 flex-1 space-y-1 font-app text-[14px] font-semibold text-[#2b2b2b]">
+        <div className="min-w-0 flex-1 space-y-1 font-app text-[14px] font-semibold text-app-neutral-700">
           <MaybeLink href={href} className="flex min-w-0 items-center gap-1">
             {astrologer.isAstrologerActive ? <VerifiedBadge size={13} /> : null}
-            <span className={`${slideRow} text-[16px] text-[#720A0B]`}>{name}</span>
+            <span className={`${slideRow} text-[16px] text-app-primary-800`}>{name}</span>
           </MaybeLink>
           <Row icon={Languages}>
             <span className="min-w-0 flex-1 truncate">
@@ -108,7 +108,7 @@ export function AstrologerAppCard({
               <span className="truncate">{years ? `${years} years` : '-'}</span>
             </Row>
             {cheapest ? (
-              <span className="shrink-0 rounded-full bg-[#720A0B] px-2.5 py-0.5 text-[14px] text-[#F8F0DC]">
+              <span className="shrink-0 rounded-full bg-app-primary-800 px-2.5 py-0.5 text-[14px] text-app-secondary">
                 {free
                   ? 'Free'
                   : formatCurrency(
@@ -125,7 +125,7 @@ export function AstrologerAppCard({
       </div>
 
       {/* Both open the packages, like the app's card. */}
-      <div className="mt-2 flex gap-2 border-t border-[#e3c9b5] pt-2">
+      <div className="mt-2 flex gap-2 border-t border-app-primary-100 pt-2">
         <Action href={bookHref} primary label={`Schedule session with ${name}`}>
           <CalendarDays className="h-4 w-4" aria-hidden />
           Schedule
@@ -172,7 +172,7 @@ function Row({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <Icon className="h-3.5 w-3.5 shrink-0 text-[#720A0B]" aria-hidden />
+      <Icon className="h-3.5 w-3.5 shrink-0 text-app-primary-800" aria-hidden />
       {children}
     </div>
   );
@@ -191,7 +191,7 @@ function Action({
 }) {
   const className = clsx(
     'flex h-[38px] flex-1 items-center justify-center gap-2 rounded-full font-app text-[14px] font-medium',
-    primary ? 'bg-[#720A0B] text-[#F8F0DC]' : 'border border-[#720A0B] text-[#720A0B]',
+    primary ? 'bg-app-primary-800 text-app-secondary' : 'border border-app-primary-800 text-app-primary-800',
   );
   if (!href) {
     return (

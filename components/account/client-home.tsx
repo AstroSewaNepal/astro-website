@@ -71,12 +71,12 @@ const WHY = [
 ];
 
 const sectionTitle =
-  'font-app text-[20px] font-semibold text-[#4a1a1a] lg:text-[24px] lg:font-bold';
+  'font-app text-[20px] font-semibold text-app-primary-900 lg:text-[24px] lg:font-bold';
 const viewAll =
   'shrink-0 whitespace-nowrap font-app text-[15px] text-primary underline-offset-2 hover:underline';
 /** The app's cream card with a soft shadow; on desktop it lifts on hover. */
 const card =
-  'rounded-[20px] border border-[#e3c9b5] bg-[#fffaf2] shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:bg-[#fffaf2]/90 lg:transition lg:duration-200 lg:hover:-translate-y-0.5 lg:hover:border-[#d9ad98] lg:hover:shadow-[0_14px_30px_-18px_rgba(92,56,23,0.55)]';
+  'rounded-[20px] border border-app-primary-100 bg-app-secondary shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:bg-app-secondary/90 lg:transition lg:duration-200 lg:hover:-translate-y-0.5 lg:hover:border-app-primary-200 lg:hover:shadow-[0_14px_30px_-18px_rgba(92,56,23,0.55)]';
 
 /**
  * Client home, as the app's HomeContent: online astrologers, free services, recommended astrologers, why us.
@@ -102,7 +102,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
     <div className="flex w-full flex-col gap-8 lg:gap-11">
       {/* No search bar under the greeting: it took too much room; Astro Connect has the search (desktop: top bar). */}
       <div className="lg:hidden">
-        <p className="font-app text-[14px] font-semibold text-[#a0675e]">Welcome back</p>
+        <p className="font-app text-[14px] font-semibold text-app-primary-500">Welcome back</p>
         <h1 className="font-app text-[27px] font-bold leading-tight text-primary">
           {firstName ? `Namaste, ${firstName}` : 'Namaste'}
         </h1>
@@ -119,7 +119,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
           <h2 className={`${sectionTitle} flex items-center gap-2`}>
             Online Astrologers
             {online.data ? (
-              <span className="flex items-center gap-1 rounded-full bg-[#720A0B]/10 px-2 py-0.5 text-sm text-primary">
+              <span className="flex items-center gap-1 rounded-full bg-app-primary-800/10 px-2 py-0.5 text-sm text-primary">
                 <UsersRound className="h-3.5 w-3.5" aria-hidden />
                 {online.data.length}
               </span>
@@ -140,7 +140,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                   className="flex flex-col items-center gap-2 text-center"
                 >
                   <Avatar astrologer={a} size={72} online={isAstrologerOnline(a.status)} />
-                  <span className="line-clamp-1 w-full font-app text-[14px] text-[#4a1a1a]">
+                  <span className="line-clamp-1 w-full font-app text-[14px] text-app-primary-900">
                     {name(a)}
                   </span>
                 </AstrologerLink>
@@ -148,14 +148,14 @@ export function ClientHome({ firstName }: { firstName?: string }) {
             ))}
           </ul>
         ) : (
-          <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[#c9837a] bg-[#fffaf2]/70 px-4 py-5 font-app lg:gap-4 lg:px-6">
-            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#720A0B]/10 text-primary lg:flex">
+          <div className="flex items-center gap-2 rounded-2xl border border-dashed border-app-primary-400 bg-app-secondary/70 px-4 py-5 font-app lg:gap-4 lg:px-6">
+            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-primary-800/10 text-primary lg:flex">
               <UsersRound className="h-6 w-6" aria-hidden />
             </span>
-            <UsersRound className="h-5 w-5 shrink-0 text-[#8a5a52] lg:hidden" aria-hidden />
-            <p className="flex-1 text-[15px] text-[#8a5a52] lg:font-semibold lg:text-[#6b3a33]">
+            <UsersRound className="h-5 w-5 shrink-0 text-app-primary-600 lg:hidden" aria-hidden />
+            <p className="flex-1 text-[15px] text-app-primary-600 lg:font-semibold lg:text-app-primary-700">
               No one&apos;s online right now
-              <span className="hidden text-[14px] font-normal text-[#a0675e] lg:block">
+              <span className="hidden text-[14px] font-normal text-app-primary-500 lg:block">
                 You can still book a time with any astrologer.
               </span>
             </p>
@@ -178,9 +178,9 @@ export function ClientHome({ firstName }: { firstName?: string }) {
             <li key={s.href} className="shrink-0">
               <Link
                 href={s.href}
-                className={`${card} group flex h-[130px] w-[110px] flex-col items-center justify-center gap-2 px-2 text-center transition-colors hover:bg-[#f6ecdc] lg:h-full lg:w-full lg:flex-row lg:justify-start lg:gap-4 lg:p-4 lg:text-left lg:hover:bg-[#fffaf2]`}
+                className={`${card} group flex h-[130px] w-[110px] flex-col items-center justify-center gap-2 px-2 text-center transition-colors hover:bg-app-accent-100 lg:h-full lg:w-full lg:flex-row lg:justify-start lg:gap-4 lg:p-4 lg:text-left lg:hover:bg-app-secondary`}
               >
-                <span className="flex shrink-0 items-center justify-center lg:h-[76px] lg:w-[76px] lg:rounded-2xl lg:bg-[#f6e9da]">
+                <span className="flex shrink-0 items-center justify-center lg:h-[76px] lg:w-[76px] lg:rounded-2xl lg:bg-app-secondary">
                   <Image
                     src={s.icon}
                     alt=""
@@ -195,7 +195,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                   <span className="block font-app text-[12px] text-primary lg:text-[16px] lg:font-bold">
                     {s.label}
                   </span>
-                  <span className="hidden font-app text-[13px] leading-snug text-[#8a5a52] lg:block">
+                  <span className="hidden font-app text-[13px] leading-snug text-app-primary-600 lg:block">
                     {s.note}
                   </span>
                 </span>
@@ -233,15 +233,15 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                     className={`${card} flex h-full flex-col items-center gap-2 px-3 pb-4 pt-5 text-center lg:pb-5 lg:pt-6`}
                   >
                     <Avatar astrologer={a} size={84} online={isAstrologerOnline(a.status)} />
-                    <span className="line-clamp-1 w-full font-app text-[15px] font-semibold text-[#4a1a1a] lg:text-[16px]">
+                    <span className="line-clamp-1 w-full font-app text-[15px] font-semibold text-app-primary-900 lg:text-[16px]">
                       {name(a)}
                     </span>
                     {rating || years ? (
-                      <span className="flex items-center gap-1 font-app text-[12px] text-[#8a5a52] lg:gap-1.5 lg:text-[13px]">
+                      <span className="flex items-center gap-1 font-app text-[12px] text-app-primary-600 lg:gap-1.5 lg:text-[13px]">
                         {rating ? (
                           <span className="inline-flex items-center gap-0.5">
                             <Star
-                              className="h-3.5 w-3.5 fill-[#e8a33d] text-[#e8a33d]"
+                              className="h-3.5 w-3.5 fill-app-accent-500 text-app-accent-500"
                               aria-hidden
                             />
                             {rating}
@@ -266,7 +266,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
             })}
           </ChipRow>
         ) : (
-          <p className="rounded-2xl border border-dashed border-[#c9837a] px-4 py-5 font-app text-[15px] text-[#8a5a52]">
+          <p className="rounded-2xl border border-dashed border-app-primary-400 px-4 py-5 font-app text-[15px] text-app-primary-600">
             No astrologers recommended right now
           </p>
         )}
@@ -278,7 +278,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
           {WHY.map(w => (
             <li
               key={w.label}
-              className="flex flex-col items-center gap-3 rounded-[20px] border border-[#e3c9b5] bg-[#fffaf2] px-2 py-5 text-center shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:flex-row lg:items-start lg:gap-4 lg:bg-[#fffaf2]/90 lg:px-6 lg:py-6 lg:text-left"
+              className="flex flex-col items-center gap-3 rounded-[20px] border border-app-primary-100 bg-app-secondary px-2 py-5 text-center shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:flex-row lg:items-start lg:gap-4 lg:bg-app-secondary/90 lg:px-6 lg:py-6 lg:text-left"
             >
               <Image
                 src={w.icon}
@@ -292,7 +292,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                 <span className="block font-app text-[14px] font-semibold leading-tight text-primary sm:text-[16px] lg:text-[17px] lg:font-bold">
                   {w.label}
                 </span>
-                <span className="mt-1 hidden font-app text-[14px] leading-snug text-[#8a5a52] lg:block">
+                <span className="mt-1 hidden font-app text-[14px] leading-snug text-app-primary-600 lg:block">
                   {w.note}
                 </span>
               </span>
@@ -307,19 +307,19 @@ export function ClientHome({ firstName }: { firstName?: string }) {
 /** Desktop greeting: the brand's maroon banner with the zodiac wheel, and the two main ways in. */
 function WelcomeHero({ firstName }: { firstName?: string }) {
   return (
-    <section className="relative hidden overflow-hidden rounded-[28px] bg-gradient-to-br from-[#8c1517] via-[#720A0B] to-[#3f0506] px-10 py-10 text-white shadow-[0_24px_50px_-28px_rgba(63,5,6,0.9)] lg:block xl:px-12">
+    <section className="relative hidden overflow-hidden rounded-[28px] bg-gradient-to-br from-[#8c1517] via-app-primary-800 to-[#3f0506] px-10 py-10 text-white shadow-[0_24px_50px_-28px_rgba(63,5,6,0.9)] lg:block xl:px-12">
       {/* Zodiac wheel in gold, slowly turning (still for reduced motion). */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-16 top-1/2 h-[380px] w-[380px] -translate-y-1/2 bg-[#f3c46b] opacity-20 [mask-repeat:no-repeat] [mask-size:contain] motion-safe:animate-[spin_120s_linear_infinite]"
+        className="pointer-events-none absolute -right-16 top-1/2 h-[380px] w-[380px] -translate-y-1/2 bg-app-accent-400 opacity-20 [mask-repeat:no-repeat] [mask-size:contain] motion-safe:animate-[spin_120s_linear_infinite]"
         style={{ maskImage: `url(${AstroChakraImage.src})` }}
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-[#f3c46b]/10 blur-3xl"
+        className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-app-accent-400/10 blur-3xl"
       />
       <div className="relative max-w-[560px]">
-        <p className="inline-flex rounded-full bg-white/10 px-3 py-1 font-app text-[13px] font-semibold tracking-wide text-[#f3c46b]">
+        <p className="inline-flex rounded-full bg-white/10 px-3 py-1 font-app text-[13px] font-semibold tracking-wide text-app-accent-400">
           Welcome back
         </p>
         <h1 className="mt-4 font-app text-[40px] font-bold leading-tight">
@@ -331,7 +331,7 @@ function WelcomeHero({ firstName }: { firstName?: string }) {
         <div className="mt-7 flex flex-wrap gap-3">
           <Link
             href="/astrologers"
-            className="inline-flex items-center gap-2 rounded-full bg-[#f3c46b] px-6 py-3 font-app text-[15px] font-bold text-[#4a0607] shadow-[0_10px_24px_-12px_rgba(243,196,107,0.9)] transition-transform hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-full bg-app-accent-400 px-6 py-3 font-app text-[15px] font-bold text-app-primary-900 shadow-[0_10px_24px_-12px_rgba(243,196,107,0.9)] transition-transform hover:-translate-y-0.5"
           >
             Talk to an astrologer
             <ArrowRight className="h-4 w-4" aria-hidden />
@@ -381,7 +381,7 @@ function Avatar({
     astrologer.user?.profilePicture?.thumbnail?.url || astrologer.user?.profilePicture?.url;
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary ring-2 ring-[#e8dcc8]">
+      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary ring-2 ring-app-neutral-300">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
           <img src={photo} alt="" className="h-full w-full object-cover" />
@@ -391,7 +391,7 @@ function Avatar({
       </span>
       {online ? (
         <span
-          className="absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-[#fbf6ee] bg-[#34C759]"
+          className="absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-app-secondary bg-app-green"
           aria-label="Online"
         />
       ) : null}
@@ -407,8 +407,8 @@ function AvatarRowSkeleton({ cards = false }: { cards?: boolean }) {
           key={i}
           className={
             cards
-              ? 'h-[170px] w-[132px] shrink-0 animate-pulse rounded-[20px] bg-[#efe6da]'
-              : 'h-[72px] w-[72px] shrink-0 animate-pulse rounded-full bg-[#efe6da]'
+              ? 'h-[170px] w-[132px] shrink-0 animate-pulse rounded-[20px] bg-app-neutral-200'
+              : 'h-[72px] w-[72px] shrink-0 animate-pulse rounded-full bg-app-neutral-200'
           }
         />
       ))}

@@ -39,7 +39,7 @@ export function BlockedUsers() {
       {done ? (
         <p
           role="status"
-          className="mb-4 rounded-xl bg-[#e7f6ec] px-4 py-2.5 text-[15px] text-[#1f4d23]"
+          className="mb-4 rounded-xl bg-app-green/10 px-4 py-2.5 text-[15px] text-app-neutral-800"
         >
           {done}
         </p>
@@ -47,7 +47,7 @@ export function BlockedUsers() {
       {unblock.isError ? (
         <p
           role="alert"
-          className="mb-4 rounded-xl bg-[#fdecea] px-4 py-2.5 text-[15px] text-[#4a1a1a]"
+          className="mb-4 rounded-xl bg-app-primary-50 px-4 py-2.5 text-[15px] text-app-primary-900"
         >
           <b>Could not unblock this user.</b> {unblock.error.message}
         </p>
@@ -57,7 +57,7 @@ export function BlockedUsers() {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : list.isError ? (
-        <div className="py-16 text-center text-[17px] text-[#4a1a1a]">
+        <div className="py-16 text-center text-[17px] text-app-primary-900">
           <p>Could not load blocked users.</p>
           <button
             type="button"
@@ -73,7 +73,7 @@ export function BlockedUsers() {
           description="People you block will appear here."
         />
       ) : (
-        <ul className="divide-y divide-[#e8ddd0] rounded-2xl border border-[#e8ddd0] bg-[#f8f0dc]">
+        <ul className="divide-y divide-app-neutral-300 rounded-2xl border border-app-neutral-300 bg-app-secondary">
           {users.map(u => {
             const name = u.fullName?.trim() || 'Anonymous';
             const photo = safeImageUrl(u.profilePicture);
@@ -89,7 +89,7 @@ export function BlockedUsers() {
                     className="h-10 w-10 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e8ddd0] text-primary">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-neutral-300 text-primary">
                     <UserRound className="h-5 w-5" aria-hidden />
                   </span>
                 )}

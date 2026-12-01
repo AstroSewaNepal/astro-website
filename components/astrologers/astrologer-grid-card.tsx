@@ -61,10 +61,10 @@ export function AstrologerGridCard({
   const discounted = (cheapest?.discountPercent ?? 0) > 0;
 
   return (
-    <article className="group flex h-full flex-col rounded-[22px] border border-[#e3c9b5] bg-[#fffaf2] p-5 shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d9ad98] hover:shadow-[0_18px_36px_-22px_rgba(92,56,23,0.7)]">
+    <article className="group flex h-full flex-col rounded-[22px] border border-app-primary-100 bg-app-secondary p-5 shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)] transition duration-200 hover:-translate-y-0.5 hover:border-app-primary-200 hover:shadow-[0_18px_36px_-22px_rgba(92,56,23,0.7)]">
       <MaybeLink href={href} className="flex items-start gap-4">
         <span className="relative block h-[84px] w-[84px] shrink-0">
-          <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#f1d9d2] font-app text-2xl font-semibold text-primary ring-2 ring-[#ead9c6]">
+          <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary ring-2 ring-app-neutral-300">
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
               <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -74,7 +74,7 @@ export function AstrologerGridCard({
           </span>
           {online ? (
             <span
-              className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-[#fffaf2] bg-[#34C759]"
+              className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-app-secondary bg-app-green"
               aria-label="Online"
             />
           ) : null}
@@ -91,17 +91,17 @@ export function AstrologerGridCard({
 
         <span className="min-w-0 flex-1 pt-1 font-app">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[17px] font-bold text-[#720A0B]">{name}</span>
+            <span className="truncate text-[17px] font-bold text-app-primary-800">{name}</span>
             {astrologer.isAstrologerActive ? <VerifiedBadge size={15} /> : null}
           </span>
-          <span className="mt-1 flex items-center gap-2 text-[13px] text-[#6b3a33]">
+          <span className="mt-1 flex items-center gap-2 text-[13px] text-app-primary-700">
             <span className="inline-flex items-center gap-1 font-semibold">
-              <Star className="h-3.5 w-3.5 fill-[#e8a33d] text-[#e8a33d]" aria-hidden />
+              <Star className="h-3.5 w-3.5 fill-app-accent-500 text-app-accent-500" aria-hidden />
               {rating ? rating.toFixed(1) : 'New'}
             </span>
             {years ? (
               <>
-                <span aria-hidden className="text-[#c9a99a]">
+                <span aria-hidden className="text-app-primary-200">
                   •
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -111,14 +111,14 @@ export function AstrologerGridCard({
               </>
             ) : null}
           </span>
-          <span className="mt-1.5 flex min-w-0 items-center gap-1 text-[13px] text-[#8a5a52]">
+          <span className="mt-1.5 flex min-w-0 items-center gap-1 text-[13px] text-app-primary-600">
             <Languages className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
             <span className="truncate">
               {getDisplayLanguages(astrologer.tags, astrologer.language)}
             </span>
           </span>
           {skills.length ? (
-            <span className="mt-1 flex min-w-0 items-center gap-1 text-[13px] text-[#8a5a52]">
+            <span className="mt-1 flex min-w-0 items-center gap-1 text-[13px] text-app-primary-600">
               <Award className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
               <span className="truncate">{skills.join(', ')}</span>
             </span>
@@ -131,13 +131,13 @@ export function AstrologerGridCard({
           {chips.map(chip => (
             <li
               key={chip}
-              className="rounded-full bg-[#720A0B]/[0.07] px-2.5 py-1 font-app text-[12px] font-semibold text-[#720A0B]"
+              className="rounded-full bg-app-primary-800/[0.07] px-2.5 py-1 font-app text-[12px] font-semibold text-app-primary-800"
             >
               {chip}
             </li>
           ))}
           {moreChips > 0 ? (
-            <li className="rounded-full px-1.5 py-1 font-app text-[12px] text-[#8a5a52]">
+            <li className="rounded-full px-1.5 py-1 font-app text-[12px] text-app-primary-600">
               +{moreChips}
             </li>
           ) : null}
@@ -145,15 +145,15 @@ export function AstrologerGridCard({
       ) : null}
 
       <div className="mt-auto pt-4">
-        <div className="flex items-end justify-between gap-3 border-t border-dashed border-[#e3c9b5] pt-3 font-app">
+        <div className="flex items-end justify-between gap-3 border-t border-dashed border-app-primary-100 pt-3 font-app">
           {cheapest ? (
             <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
               {discounted && !free ? (
-                <span className="text-[12px] text-[#8a8583] line-through">
+                <span className="text-[12px] text-app-neutral-500 line-through">
                   {formatCurrency(cheapest.cost?.currency, cheapest.cost?.value)}
                 </span>
               ) : null}
-              <span className="text-[20px] font-extrabold leading-none text-[#720A0B]">
+              <span className="text-[20px] font-extrabold leading-none text-app-primary-800">
                 {free
                   ? 'Free'
                   : formatCurrency(
@@ -162,16 +162,16 @@ export function AstrologerGridCard({
                     )}
               </span>
               {!free && cheapest.consultationMinutes ? (
-                <span className="text-[12px] text-[#8a5a52]">
+                <span className="text-[12px] text-app-primary-600">
                   / {cheapest.consultationMinutes} min
                 </span>
               ) : null}
             </p>
           ) : (
-            <p className="text-[13px] text-[#8a5a52]">No packages yet</p>
+            <p className="text-[13px] text-app-primary-600">No packages yet</p>
           )}
           {discounted && !free ? (
-            <span className="shrink-0 rounded-full bg-[#34C759]/15 px-2 py-0.5 text-[11px] font-bold text-[#1e7d3a]">
+            <span className="shrink-0 rounded-full bg-app-green/15 px-2 py-0.5 text-[11px] font-bold text-app-green">
               {Math.round(cheapest?.discountPercent ?? 0)}% off
             </span>
           ) : null}
@@ -231,7 +231,7 @@ function Action({
   const className = clsx(
     'flex h-10 flex-1 items-center justify-center gap-2 rounded-full font-app text-[14px] font-semibold transition-colors',
     primary
-      ? 'bg-primary text-white hover:bg-[#5e0809]'
+      ? 'bg-primary text-white hover:bg-app-primary-900'
       : 'border border-primary/50 text-primary hover:bg-primary/[0.06]',
   );
   if (!href) {

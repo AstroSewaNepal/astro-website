@@ -19,19 +19,19 @@ export function ShellSearch({ className }: { className?: string }) {
         router.push(q ? `/astrologers?q=${encodeURIComponent(q)}` : '/astrologers');
       }}
       className={clsx(
-        'h-11 w-full max-w-[420px] items-center gap-2.5 rounded-full border border-[#e3c9b5] bg-white/70 px-4',
+        'h-11 w-full max-w-[420px] items-center gap-2.5 rounded-full border border-app-primary-100 bg-white/70 px-4',
         'transition-colors focus-within:border-primary/50 focus-within:bg-white',
         className,
       )}
     >
-      <Search className="h-[18px] w-[18px] shrink-0 text-[#a0675e]" aria-hidden />
+      <Search className="h-[18px] w-[18px] shrink-0 text-app-primary-500" aria-hidden />
       <input
         type="search"
         value={query}
         onChange={e => setQuery(e.target.value)}
         placeholder="Search astrologers"
         aria-label="Search astrologers"
-        className="min-w-0 flex-1 bg-transparent font-app text-[15px] text-[#4a1a1a] outline-none placeholder:text-[#a0675e]/80"
+        className="min-w-0 flex-1 bg-transparent font-app text-[15px] text-app-primary-900 outline-none placeholder:text-app-primary-500/80"
       />
     </form>
   );

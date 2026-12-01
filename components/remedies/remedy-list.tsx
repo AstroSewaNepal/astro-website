@@ -118,7 +118,7 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
               'shrink-0 rounded-full border px-4 py-1.5 text-[15px] transition-colors',
               tag === chip.id
                 ? 'border-primary bg-primary text-white'
-                : 'border-[#c9837a] text-primary hover:bg-primary/[0.06]',
+                : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
             )}
           >
             {chip.label}
@@ -127,7 +127,7 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
       </ChipRow>
 
       {list.isError && !all.length ? (
-        <div className="py-16 text-center text-[17px] text-[#4a1a1a]">
+        <div className="py-16 text-center text-[17px] text-app-primary-900">
           <p>We could not load the remedies.</p>
           <button
             type="button"

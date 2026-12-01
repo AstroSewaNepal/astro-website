@@ -360,7 +360,7 @@ function LandingHeaderClient() {
           scrolled ? 'before:opacity-100' : 'before:opacity-0',
           'acct:before:hidden',
           // Account pages: a slim frosted app bar that stays pinned; on desktop the logo and menu live in the sidebar.
-          'acct:border-b acct:border-[#e3c9b5]/70 acct:bg-[#fbf7ee]/80 acct:px-4 acct:py-2.5 acct:backdrop-blur-md',
+          'acct:border-b acct:border-app-primary-100/70 acct:bg-app-secondary/80 acct:px-4 acct:py-2.5 acct:backdrop-blur-md',
           'shell:max-w-none shell:px-10 shell:py-3',
         )}
       >
@@ -383,7 +383,8 @@ function LandingHeaderClient() {
             </Link>
           </div>
           <div className="flex gap-2 sm:gap-4 shell:ml-auto">
-            <div className="hidden lg:block acct:block">{languageControl}</div>
+            {/* Desktop only: on phones the web app bar is crowded enough with Profile + bell. */}
+            <div className="hidden lg:block">{languageControl}</div>
             {status === 'authenticated' &&
             session?.user &&
             (signedInKind === 'client' || signedInKind === 'astrologer') ? (
@@ -539,19 +540,19 @@ function LandingHeaderClient() {
         style={{ pointerEvents: isMobileMenuOpen ? 'auto' : 'none' }}
       >
         <div
-          className="absolute inset-0 bg-black/20 transition-opacity duration-300"
+          className="absolute inset-0 bg-app-primary-950/30 transition-opacity duration-300"
           onClick={closeMobileMenu}
           aria-hidden="true"
         />
 
         <div
-          className={`absolute left-0 top-0 h-full w-[377px] max-w-full bg-white shadow-[0px_1px_4px_0px_rgba(0,0,0,0.25)] overflow-y-auto transition-transform duration-300 ease-out ${
+          className={`absolute left-0 top-0 h-full w-[86vw] max-w-[340px] overflow-y-auto rounded-r-[28px] bg-app-secondary shadow-[0_20px_60px_-20px_rgba(42,10,5,0.55)] transition-transform duration-300 ease-out ${
             isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
           <div className="flex flex-col gap-[29px] px-[33px] py-[19px]">
             <div className="flex items-center justify-between w-full">
-              <AstroSewaLogo className="max-w-[64px] text-[#611508] w-full" />
+              <AstroSewaLogo className="max-w-[64px] text-app-primary-800 w-full" />
               <CloseIcon onClick={closeMobileMenu} />
             </div>
 
@@ -562,12 +563,12 @@ function LandingHeaderClient() {
                 const isExpanded = openMobileDropdown === item.title;
                 const content = (
                   <div className="flex items-center justify-between w-full">
-                    <p className="font-tiro-devanagari text-[22px] leading-[32px] text-[#691709]">
+                    <p className="font-tiro-devanagari text-[22px] leading-[32px] text-app-primary-800">
                       {item.title}
                     </p>
                     {hasChildren && !isZodiacSigns && (
                       <ChevronDownIcon
-                        className={`text-[#691709] w-[18px] h-[18px] transition-transform duration-200 ${
+                        className={`text-app-primary-800 w-[18px] h-[18px] transition-transform duration-200 ${
                           isExpanded ? 'rotate-180' : ''
                         }`}
                       />
@@ -593,12 +594,12 @@ function LandingHeaderClient() {
                             onClick={closeMobileMenu}
                             className="flex-1 min-w-0"
                           >
-                            <p className="font-tiro-devanagari text-[22px] leading-[32px] text-[#691709]">
+                            <p className="font-tiro-devanagari text-[22px] leading-[32px] text-app-primary-800">
                               {item.title}
                             </p>
                           </Link>
                         ) : (
-                          <p className="font-tiro-devanagari text-[22px] leading-[32px] text-[#691709] flex-1">
+                          <p className="font-tiro-devanagari text-[22px] leading-[32px] text-app-primary-800 flex-1">
                             {item.title}
                           </p>
                         )}
@@ -610,7 +611,7 @@ function LandingHeaderClient() {
                             onClick={() => setOpenMobileDropdown(isExpanded ? null : item.title)}
                           >
                             <ChevronDownIcon
-                              className={`text-[#691709] w-[18px] h-[18px] transition-transform duration-200 ${
+                              className={`text-app-primary-800 w-[18px] h-[18px] transition-transform duration-200 ${
                                 isExpanded ? 'rotate-180' : ''
                               }`}
                             />
@@ -636,11 +637,11 @@ function LandingHeaderClient() {
                                       )
                                     }
                                   >
-                                    <span className="font-mukta text-[18px] leading-[28px] text-[#691709]">
+                                    <span className="font-mukta text-[18px] leading-[28px] text-app-primary-800">
                                       {child.title}
                                     </span>
                                     <ChevronDownIcon
-                                      className={`text-[#691709] w-[16px] h-[16px] transition-transform duration-200 ${
+                                      className={`text-app-primary-800 w-[16px] h-[16px] transition-transform duration-200 ${
                                         isNestedExpanded ? 'rotate-180' : ''
                                       }`}
                                     />
@@ -652,7 +653,7 @@ function LandingHeaderClient() {
                                           key={grandchild.title}
                                           href={grandchild.link}
                                           onClick={closeMobileMenu}
-                                          className="font-mukta text-[16px] leading-[24px] text-[#691709]"
+                                          className="font-mukta text-[16px] leading-[24px] text-app-primary-800"
                                         >
                                           {grandchild.title}
                                         </Link>
@@ -668,7 +669,7 @@ function LandingHeaderClient() {
                                 key={`${child.title}-${childIndex}`}
                                 href={child.link ?? '#'}
                                 onClick={closeMobileMenu}
-                                className="font-mukta text-[18px] leading-[28px] text-[#691709]"
+                                className="font-mukta text-[18px] leading-[28px] text-app-primary-800"
                               >
                                 {child.title}
                               </Link>

@@ -47,7 +47,7 @@ import { packagesPath } from '@/lib/booking/packages';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
 import { TierIcon } from '@/components/astrologers/tier-icon';
 
-const card = 'rounded-[20px] border border-[#e3c9b5] bg-[#fbf6ee] p-5';
+const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-5';
 
 /** The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile). Logged-in clients only. */
 export function AstrologerProfile({ astrologerId }: { astrologerId: string }) {
@@ -76,10 +76,10 @@ export function AstrologerProfile({ astrologerId }: { astrologerId: string }) {
     return (
       <div className="flex flex-col items-center gap-3 py-20 text-center">
         <UserRoundX className="h-16 w-16 text-primary" aria-hidden />
-        <h1 className="font-app text-[22px] font-semibold text-[#4a1a1a]">
+        <h1 className="font-app text-[22px] font-semibold text-app-primary-900">
           This user is no longer available
         </h1>
-        <p className="font-app text-[16px] text-[#6d6d6d]">
+        <p className="font-app text-[16px] text-app-neutral-600">
           The astrologer profile you&apos;re looking for has been removed.
         </p>
       </div>
@@ -87,7 +87,7 @@ export function AstrologerProfile({ astrologerId }: { astrologerId: string }) {
   }
   if (profile.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
+      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
         <p>We could not load this profile.</p>
         <button
           type="button"
@@ -189,7 +189,7 @@ function HeaderCard({
       {/* The app's card: photo on the left, the details beside it (also on phones). */}
       <div className="flex items-start gap-4">
         <div className="relative shrink-0">
-          <div className="relative h-[88px] w-[88px] overflow-hidden rounded-full ring-2 ring-[#e8dcc8] sm:h-[120px] sm:w-[120px]">
+          <div className="relative h-[88px] w-[88px] overflow-hidden rounded-full ring-2 ring-app-neutral-300 sm:h-[120px] sm:w-[120px]">
             <Image
               src={photo || AstrologerImage}
               alt={name}
@@ -202,8 +202,8 @@ function HeaderCard({
           </div>
           <span
             className={clsx(
-              'absolute right-1 top-1 h-4 w-4 rounded-full border-2 border-[#fbf6ee] sm:right-2 sm:top-2',
-              online ? 'bg-[#34C759]' : 'bg-[#9CA3AF]',
+              'absolute right-1 top-1 h-4 w-4 rounded-full border-2 border-app-secondary sm:right-2 sm:top-2',
+              online ? 'bg-app-green' : 'bg-app-neutral-400',
             )}
             aria-label={online ? 'Online' : 'Offline'}
           />
@@ -225,7 +225,7 @@ function HeaderCard({
               withMenu ? 'sm:pr-[225px]' : 'sm:pr-[170px]',
             )}
           >
-            <h1 className="min-w-0 overflow-x-auto whitespace-nowrap font-app text-[20px] font-semibold leading-tight text-[#4a1a1a] [scrollbar-width:none] sm:text-[24px] lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
+            <h1 className="min-w-0 overflow-x-auto whitespace-nowrap font-app text-[20px] font-semibold leading-tight text-app-primary-900 [scrollbar-width:none] sm:text-[24px] lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
               {name}
             </h1>
             {astrologer.isAstrologerActive ? <VerifiedBadge size={20} /> : null}
@@ -234,7 +234,7 @@ function HeaderCard({
             {rows.map(row => (
               <li
                 key={row.key}
-                className="flex min-w-0 items-center gap-2 font-app text-[14px] text-[#4a1a1a] sm:text-[15px]"
+                className="flex min-w-0 items-center gap-2 font-app text-[14px] text-app-primary-900 sm:text-[15px]"
               >
                 <row.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
                 <span
@@ -269,7 +269,7 @@ function HeaderCard({
           }}
           block={{ userId: astrologerId, name, onBlocked: () => router.push('/astrologers') }}
           label="More options"
-          triggerClassName="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[#BE7B71] text-primary"
+          triggerClassName="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-primary"
         />
       </div>
     </section>
@@ -305,7 +305,7 @@ function FollowButton({ astrologerId }: { astrologerId: string }) {
       aria-pressed={following}
       className={clsx(
         'flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-6 font-app text-[16px] disabled:opacity-60 sm:flex-none',
-        following ? 'border border-[#BE7B71] text-primary' : 'bg-primary text-white',
+        following ? 'border border-app-primary-400 text-primary' : 'bg-primary text-white',
       )}
     >
       {toggle.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
@@ -340,13 +340,13 @@ function ShareButton({ astrologerId, name }: { astrologerId: string; name: strin
       type="button"
       onClick={() => void share()}
       aria-label={copied ? 'Link copied' : 'Share profile'}
-      className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[#BE7B71] text-primary"
+      className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-primary"
     >
       <Share2 className="h-5 w-5" aria-hidden />
       {copied ? (
         <span
           role="status"
-          className="absolute -bottom-8 right-0 whitespace-nowrap rounded-md bg-[#4a1a1a] px-2 py-1 font-app text-xs text-white"
+          className="absolute -bottom-8 right-0 whitespace-nowrap rounded-md bg-app-primary-900 px-2 py-1 font-app text-xs text-white"
         >
           Link copied
         </span>
@@ -364,9 +364,9 @@ function PriceCard({ astrologer, astrologerId }: { astrologer: Astrologer; astro
   return (
     <section className={clsx(card, 'text-center')}>
       {cheapest ? (
-        <p className="font-app text-[#4a1a1a]">
+        <p className="font-app text-app-primary-900">
           {discounted ? (
-            <span className="mr-2 text-[16px] text-[#8a8583] line-through">
+            <span className="mr-2 text-[16px] text-app-neutral-500 line-through">
               {formatCurrency(cheapest.cost?.currency, cheapest.cost?.value)}
             </span>
           ) : null}
@@ -386,14 +386,14 @@ function PriceCard({ astrologer, astrologerId }: { astrologer: Astrologer; astro
           ) : null}
         </p>
       ) : (
-        <p className="font-app text-[16px] text-[#6d6d6d]">No packages yet</p>
+        <p className="font-app text-[16px] text-app-neutral-600">No packages yet</p>
       )}
       {/* Both open the packages, like the app's card (Connect Now has no instant call of its own). Connect Now reads
           Free chat while the client's free chat is open with this astrologer. */}
       <div className="mt-4 flex gap-3">
         <Link
           href={packagesPath(astrologerId)}
-          className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-[#611508] font-app text-[16px] text-white"
+          className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-app text-[16px] text-white"
         >
           <CalendarDays className="h-5 w-5" aria-hidden />
           Schedule
@@ -401,7 +401,7 @@ function PriceCard({ astrologer, astrologerId }: { astrologer: Astrologer; astro
         {freeChatHref ? (
           <Link
             href={freeChatHref}
-            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-[#611508] font-app text-[16px] text-[#611508]"
+            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
           >
             <MessageCircle className="h-5 w-5" aria-hidden />
             Free chat
@@ -409,7 +409,7 @@ function PriceCard({ astrologer, astrologerId }: { astrologer: Astrologer; astro
         ) : (
           <Link
             href={packagesPath(astrologerId)}
-            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-[#611508] font-app text-[16px] text-[#611508]"
+            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
           >
             <Phone className="h-5 w-5" aria-hidden />
             Connect Now
@@ -426,10 +426,10 @@ function About({ bio }: { bio?: string | null }) {
   const long = text.length > 280;
   return (
     <section className={card}>
-      <h2 className="font-app text-[18px] font-semibold text-[#4a1a1a]">About me</h2>
+      <h2 className="font-app text-[18px] font-semibold text-app-primary-900">About me</h2>
       <p
         className={clsx(
-          'mt-2 whitespace-pre-line break-words font-app text-[16px] leading-relaxed text-[#2b2b2b]',
+          'mt-2 whitespace-pre-line break-words font-app text-[16px] leading-relaxed text-app-neutral-700',
           long && !open && 'line-clamp-4',
         )}
       >

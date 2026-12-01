@@ -51,19 +51,19 @@ function DrawerItem({
       <span
         className={clsx(
           'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-          active ? 'bg-white/15' : 'bg-[#611508]/[0.07]',
+          active ? 'bg-white/15' : 'bg-app-primary-800/[0.07]',
         )}
       >
         <Icon className="h-[19px] w-[19px]" strokeWidth={1.75} aria-hidden />
       </span>
       <span className="flex-1">{item.label}</span>
       {item.soon ? (
-        <span className="text-xs text-[#8a7a6a]">Soon</span>
+        <span className="text-xs text-app-neutral-500">Soon</span>
       ) : (
         <ChevronRight
           className={clsx(
             'h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5',
-            active ? 'text-white/80' : 'text-[#611508]/40',
+            active ? 'text-white/80' : 'text-app-primary-800/40',
           )}
           aria-hidden
         />
@@ -72,7 +72,7 @@ function DrawerItem({
   );
   if (item.soon) {
     return (
-      <span aria-disabled className={clsx(base, 'text-[#611508]/45')}>
+      <span aria-disabled className={clsx(base, 'text-app-primary-800/45')}>
         {body}
       </span>
     );
@@ -84,7 +84,7 @@ function DrawerItem({
       aria-current={active ? 'page' : undefined}
       className={clsx(
         base,
-        active ? 'bg-primary font-semibold text-white' : 'text-[#4a1a1a] hover:bg-[#611508]/[0.06]',
+        active ? 'bg-primary font-semibold text-white' : 'text-app-primary-900 hover:bg-app-primary-800/[0.06]',
       )}
     >
       {body}
@@ -119,22 +119,22 @@ export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUs
 
       <DialogPrimitive.Portal>
         {/* Same motion as the header's hamburger menu: light dim, 300 ms slide (globals.css). */}
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[70] bg-[#2a0a05]/30 data-[state=closed]:animate-[drawer-fade-out_300ms_ease-out] data-[state=open]:animate-[drawer-fade-in_300ms_ease-out] motion-reduce:animate-none" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[70] bg-app-primary-950/30 data-[state=closed]:animate-[drawer-fade-out_300ms_ease-out] data-[state=open]:animate-[drawer-fade-in_300ms_ease-out] motion-reduce:animate-none" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           className={clsx(
-            'fixed inset-y-0 left-0 z-[71] flex w-[86vw] max-w-[340px] flex-col overflow-y-auto rounded-r-[28px] bg-[#fbf6ee] px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_20px_60px_-20px_rgba(42,10,5,0.55)] outline-none',
+            'fixed inset-y-0 left-0 z-[71] flex w-[86vw] max-w-[340px] flex-col overflow-y-auto rounded-r-[28px] bg-app-secondary px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_20px_60px_-20px_rgba(42,10,5,0.55)] outline-none',
             'data-[state=closed]:animate-[drawer-out_300ms_ease-out] data-[state=open]:animate-[drawer-in_300ms_ease-out] motion-reduce:animate-none',
             'lg:left-auto lg:right-0 lg:max-w-[360px] lg:rounded-l-[28px] lg:rounded-r-none lg:[--drawer-from:100%]',
           )}
         >
           <div className="flex shrink-0 items-center justify-between px-1">
-            <DialogPrimitive.Title className="font-app text-[22px] font-bold text-[#611508]">
+            <DialogPrimitive.Title className="font-app text-[22px] font-bold text-app-primary-800">
               Profile
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
               aria-label="Close"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#611508]/10 text-[#611508] outline-none transition-colors hover:bg-[#611508]/15 focus-visible:ring-2 focus-visible:ring-[#611508]"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-app-primary-800/10 text-app-primary-800 outline-none transition-colors hover:bg-app-primary-800/15 focus-visible:ring-2 focus-visible:ring-app-primary-800"
             >
               <X className="h-[18px] w-[18px]" />
             </DialogPrimitive.Close>
@@ -144,20 +144,20 @@ export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUs
           <div className="relative mt-4 shrink-0 overflow-hidden rounded-[24px] bg-primary px-5 pb-5 pt-6 text-center text-white shadow-[0_16px_32px_-20px_rgba(63,5,6,0.9)]">
             <span
               aria-hidden
-              className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 bg-[#f3c46b] opacity-[0.16] [mask-repeat:no-repeat] [mask-size:contain]"
+              className="pointer-events-none absolute -right-14 -top-14 h-48 w-48 bg-app-accent-400 opacity-[0.16] [mask-repeat:no-repeat] [mask-size:contain]"
               style={{ maskImage: `url(${AstroChakraImage.src})` }}
             />
             <UserAvatar
               user={user}
               className="relative mx-auto h-[80px] w-[80px] ring-4 ring-white/25"
-              fallbackClassName="bg-[#f6e9da] text-[28px]"
+              fallbackClassName="bg-app-secondary text-[28px]"
             />
             <p className="relative mt-3 truncate font-app text-[18px] font-bold">{user.name}</p>
             <p className="relative truncate font-app text-[13px] text-white/70">{user.email}</p>
             <Link
               href={nav.profile.href}
               onClick={close}
-              className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 font-app text-[14px] font-semibold text-primary transition-colors hover:bg-[#fbf0e6]"
+              className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 font-app text-[14px] font-semibold text-primary transition-colors hover:bg-app-secondary"
             >
               {nav.profile.label}
               <Pencil className="h-3.5 w-3.5" aria-hidden />
@@ -170,7 +170,7 @@ export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUs
                 key={i}
                 className={clsx(
                   'flex flex-col gap-0.5 py-2',
-                  i > 0 && 'border-t border-dashed border-[#611508]/20',
+                  i > 0 && 'border-t border-dashed border-app-primary-800/20',
                 )}
               >
                 {group.map(item => (
@@ -185,7 +185,7 @@ export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUs
           {/* Sign out lives in Settings (both kinds), like the app. */}
 
           <div className="mt-auto shrink-0 px-1 pt-5">
-            <p className="font-app text-[15px] font-bold text-[#611508]">Find us at</p>
+            <p className="font-app text-[15px] font-bold text-app-primary-800">Find us at</p>
             <ul className="mt-2.5 flex flex-wrap gap-2.5">
               {SOCIALS.map(s => (
                 <li key={s.href}>

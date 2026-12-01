@@ -113,7 +113,7 @@ export function PackagesScreen({
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : active.isError ? (
-        <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
+        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
           <p>We could not load the {tab === 'perSession' ? 'packages' : 'plans'}.</p>
           <button
             type="button"
@@ -217,7 +217,7 @@ const bottomButton =
 // Desktop's per-card button; white on the selected (maroon) card, as Figma.
 const actionClass = clsx(
   'flex h-[52px] w-full items-center justify-center rounded-full bg-primary font-app text-[17px] text-white disabled:opacity-60',
-  'lg:group-data-[selected=true]:bg-[#F8F3DF] lg:group-data-[selected=true]:text-primary',
+  'lg:group-data-[selected=true]:bg-app-secondary lg:group-data-[selected=true]:text-primary',
 );
 
 function SubscribeButton({
@@ -240,7 +240,7 @@ function SubscribeButton({
 function Footer({ actionLabel, children }: { actionLabel: string; children: React.ReactNode }) {
   return (
     <div className="mt-5 flex flex-col gap-4">
-      <p className="font-app text-[14px] leading-[22px] text-[#1C1C1C] lg:text-center">
+      <p className="font-app text-[14px] leading-[22px] text-app-dark lg:text-center">
         By clicking <b className="text-primary">{actionLabel}</b>, you agree to our{' '}
         <Link href="/terms-and-conditions" target="_blank" className="font-bold text-primary">
           Terms and Conditions
@@ -279,7 +279,7 @@ function OfferCard({
   return (
     <div
       data-selected={selected}
-      className="group flex h-full flex-col rounded-2xl bg-[#F8F3DF] p-4 lg:border lg:border-[#BE7B71] lg:data-[selected=true]:border-primary lg:data-[selected=true]:bg-[#611508]"
+      className="group flex h-full flex-col rounded-2xl bg-app-secondary p-4 lg:border lg:border-app-primary-400 lg:data-[selected=true]:border-primary lg:data-[selected=true]:bg-app-primary-800"
     >
       <button
         type="button"
@@ -287,7 +287,7 @@ function OfferCard({
         aria-pressed={selected}
         className="flex w-full items-center gap-4 text-left"
       >
-        <span className="flex w-1/2 items-center gap-3 border-r border-dashed border-[#BE7B71] pr-2.5">
+        <span className="flex w-1/2 items-center gap-3 border-r border-dashed border-app-primary-400 pr-2.5">
           <Radio selected={selected} />
           <span className="flex min-w-0 flex-col gap-1">
             <span
@@ -302,7 +302,7 @@ function OfferCard({
               <span
                 key={line}
                 className={clsx(
-                  'font-app text-[#1C1C1C]',
+                  'font-app text-app-dark',
                   i === 0 ? 'text-[16px] leading-[22px]' : 'text-[13px] leading-4',
                   'lg:group-data-[selected=true]:text-white/80',
                 )}
@@ -317,7 +317,7 @@ function OfferCard({
             {struck && full ? (
               <span
                 className={clsx(
-                  'font-app text-[14px] leading-[18px] text-[#1C1C1C] line-through',
+                  'font-app text-[14px] leading-[18px] text-app-dark line-through',
                   'lg:group-data-[selected=true]:text-white/70',
                 )}
               >
@@ -368,7 +368,7 @@ function Features({
 }) {
   const Icon = icon === 'check' ? Check : X;
   return (
-    <div className="mt-4 border-t border-dashed border-[#BE7B71] pt-4 lg:group-data-[selected=true]:border-white/40">
+    <div className="mt-4 border-t border-dashed border-app-primary-400 pt-4 lg:group-data-[selected=true]:border-white/40">
       <p className={clsx('mb-2 font-app text-[16px] font-semibold text-primary', onSelected)}>
         {title}
       </p>

@@ -847,6 +847,52 @@ a *,
    Appended below existing tokens — DO NOT remove content above
    ================================================================ */
 
+/* The AstroSewa colour family = the native app's palette (ap/src/theme/colors.ts), names kept. Web app pages use only
+   these (boss's rule, 2026-12-01): bg-app-primary-800, text-app-neutral-600, border-app-neutral-300, ... */
+@theme {
+  --color-app-neutral-100: #ffffff;
+  --color-app-neutral-200: #f4f2f1;
+  --color-app-neutral-300: #d7cec9;
+  --color-app-neutral-400: #b6aca6;
+  --color-app-neutral-500: #978f8a;
+  --color-app-neutral-600: #564e4a;
+  --color-app-neutral-700: #3c3836;
+  --color-app-neutral-800: #191015;
+  --color-app-neutral-900: #000000;
+  --color-app-dark: #1c1c1c;
+
+  --color-app-primary-50: #fde8e8;
+  --color-app-primary-100: #eeccc9;
+  --color-app-primary-200: #dfb1ab;
+  --color-app-primary-300: #cf968d;
+  --color-app-primary-400: #be7b71;
+  --color-app-primary-500: #ac6156;
+  --color-app-primary-600: #9a473c;
+  --color-app-primary-700: #862c23;
+  --color-app-primary-800: #720a0b;
+  --color-app-primary-900: #420e08;
+  --color-app-primary-950: #170202;
+
+  --color-app-secondary: #f8f3df;
+  --color-app-secondary-100: #dcdde9;
+  --color-app-secondary-200: #bcc0d6;
+  --color-app-secondary-300: #9196b9;
+  --color-app-secondary-400: #626894;
+  --color-app-secondary-500: #41476e;
+
+  --color-app-accent-100: #ffeed4;
+  --color-app-accent-200: #ffe1b2;
+  --color-app-accent-300: #fdd495;
+  --color-app-accent-400: #fbc878;
+  --color-app-accent-500: #ffbb50;
+
+  --color-app-angry-100: #f2d6cd;
+  --color-app-angry-500: #c00303;
+
+  --color-app-purple-50: #ece1f4;
+  --color-app-green: #15b763;
+}
+
 /* Map shadcn HSL vars to Tailwind v4 --color-* tokens */
 @theme inline {
   --color-background: hsl(var(--background));
