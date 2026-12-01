@@ -34,7 +34,11 @@ export type OnboardingStatus = {
 export type AstrologerMe = {
   user: { _id: string; email: string; fullName?: string; phoneNumber?: string | null };
   profilePicture?: { _id: string; url: string } | null;
-  astrologerDetails?: { isAstrologerActive?: boolean } | null;
+  astrologerDetails?: {
+    isAstrologerActive?: boolean;
+    /** An admin lets this astrologer sell remedies (Settings shows Manage Remedies). */
+    isRemedyManagementEnabled?: boolean;
+  } | null;
 };
 
 export type AstrologerTag = { _id: string; name: string; type?: string | null };

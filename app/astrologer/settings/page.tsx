@@ -4,7 +4,7 @@ import { SettingsMenu } from '@/components/account/settings/settings-menu';
 
 export const metadata: Metadata = { title: 'Settings' };
 
-/** For now Add to Home Screen + Sign out; the rest of the astrologer's Settings comes with doc 17. */
+/** The app's astrologer Settings (packages, schedule, remedies, free chat, Security) + the shared rows. */
 export default function AstrologerSettingsMenuPage() {
   return <SettingsMenu kind="astrologer" />;
 }
