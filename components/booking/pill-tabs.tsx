@@ -24,7 +24,7 @@ export function PillTabs<T extends string>({
       role="tablist"
       aria-label={label}
       className={clsx(
-        'flex gap-1.5 rounded-full border border-[#BE7B71] bg-[#F8F3DF] p-2',
+        'flex gap-1.5 rounded-full border border-app-primary-400 bg-app-secondary p-2',
         splitOnDesktop && 'lg:gap-2 lg:border-0 lg:bg-transparent lg:p-0',
         className,
       )}
@@ -38,11 +38,11 @@ export function PillTabs<T extends string>({
           onClick={() => onChange(t.id)}
           className={clsx(
             'h-10 min-w-0 flex-1 truncate rounded-full px-1 font-raleway text-[14px] font-semibold transition-colors sm:text-[15px]',
-            active === t.id ? 'bg-primary text-[#F8F3DF]' : 'text-primary',
+            active === t.id ? 'bg-primary text-app-secondary' : 'text-primary',
             splitOnDesktop &&
-              'lg:h-11 lg:flex-none lg:border lg:border-[#BE7B71] lg:px-6 lg:text-[17px] lg:font-medium',
+              'lg:h-11 lg:flex-none lg:border lg:border-app-primary-400 lg:px-6 lg:text-[17px] lg:font-medium',
             splitOnDesktop && active === t.id && 'lg:border-primary',
-            splitOnDesktop && active !== t.id && 'lg:bg-transparent lg:hover:bg-[#F8F3DF]',
+            splitOnDesktop && active !== t.id && 'lg:bg-transparent lg:hover:bg-app-secondary',
           )}
         >
           {t.label}
