@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { AstrologerAppCard } from '@/components/astrologers/astrologer-app-card';
 import { FilterSheet } from '@/components/astrologers/filter-sheet';
 import { AstrologerGridCard } from '@/components/astrologers/astrologer-grid-card';
+import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { ChipRow } from '@/components/shared/chip-row';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -211,6 +212,11 @@ export function AstroConnectList() {
           </button>
         ))}
       </ChipRow>
+
+      {/* Hidden while the Free chat chip is on (that list is what it offers); a click turns the chip on. */}
+      {filters.freeChat ? null : (
+        <FreeChatBanner className="mt-5" onSelect={() => setFilters({ freeChat: true })} />
+      )}
 
       {/* Phones: the app's one-per-row card. Tablet and desktop: a grid of the wider card. */}
       <ul className="mt-5 flex flex-col gap-3 md:hidden">

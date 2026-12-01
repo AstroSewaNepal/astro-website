@@ -46,6 +46,7 @@ import {
   type Consultation,
   type ConsultationTab,
 } from '@/lib/booking/consultations';
+import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { FREE_CHAT_STATUS_KEY } from '@/lib/booking/free-chat';
 import { packagesPath, planLabel, planSchedulePath } from '@/lib/booking/packages';
 import { reschedulePath } from '@/lib/booking/reschedule';
@@ -218,6 +219,7 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
         />
       </div>
 
+      <FreeChatBanner className="mb-5" />
       <WaitingPackages />
       {loading ? (
         <div className="flex justify-center py-20" role="status" aria-label="Loading">
