@@ -48,13 +48,16 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             'flex min-h-screen min-w-0 flex-col',
             // desktop account shell: header, page and footer sit right of the fixed sidebar (account-shell.tsx)
             'lg:has-[[data-account-shell]]:pl-[var(--account-sidebar-w)]',
-            // room for the fixed bottom tabs of the logged-in pages on phones (the footer pads the home bar)
-            hasTabs && 'pb-16 lg:pb-0',
+            // room for the fixed bottom tabs (64px + the iPhone home bar) of the logged-in pages on phones/tablets
+            hasTabs && 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0',
           )}
         >
           <LandingHeader />
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-          <Footer />
+          {/* Logged-in pages: no footer on phones and tablets, the bottom tabs end the page (boss, 2026-12-01) */}
+          <div className={clsx(hasTabs && 'hidden lg:block')}>
+            <Footer />
+          </div>
         </div>
       </HoroscopeLocaleProvider>
     </Suspense>

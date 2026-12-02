@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Gem, Loader2 } from 'lucide-react';
 
+import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { categoryPath, matchesCategory, type RemedyCategory } from '@/lib/remedies/catalogue';
 
@@ -37,6 +38,7 @@ export function RemedyCategories() {
         label="Search remedies"
         placeholder="Search remedies..."
       />
+      <FreeChatBanner className="mt-5" />
 
       {categories.isPending ? (
         <div className="flex justify-center py-20" role="status" aria-label="Loading">

@@ -12,6 +12,7 @@ import {
   Languages,
   Loader2,
   MessageCircle,
+  PencilLine,
   Phone,
   Share2,
   Trophy,
@@ -49,8 +50,18 @@ import { TierIcon } from '@/components/astrologers/tier-icon';
 
 const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-5';
 
-/** The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile). Logged-in clients only. */
-export function AstrologerProfile({ astrologerId }: { astrologerId: string }) {
+/**
+ * The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile), for logged-in clients.
+ * `own`: the astrologer's own profile (the app's Profile/Astrologer screen): Edit Profile + Share instead of
+ * Follow / Report, the price without booking buttons, no gifts.
+ */
+export function AstrologerProfile({
+  astrologerId,
+  own = false,
+}: {
+  astrologerId: string;
+  own?: boolean;
+}) {
   const backend = useBackendClient();
   const { countryCode, isResolved } = useBuyerCountry();
 
@@ -115,17 +126,23 @@ export function AstrologerProfile({ astrologerId }: { astrologerId: string }) {
   return (
     <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="lg:col-start-1 lg:row-start-1">
-        <HeaderCard astrologer={astrologer} astrologerId={astrologerId} name={name} />
+        <HeaderCard astrologer={astrologer} astrologerId={astrologerId} name={name} own={own} />
       </div>
       <div className="lg:col-start-2 lg:row-start-1">
-        <PriceCard astrologer={astrologer} astrologerId={astrologerId} />
+        <PriceCard astrologer={astrologer} astrologerId={astrologerId} own={own} />
       </div>
       <div className="lg:col-start-1 lg:row-start-2">
         <About bio={astrologer.bio} />
       </div>
       {/* The app's order: about, gifts, photos. `empty:hidden` drops the gap when there are no gifts. */}
       <div className="min-w-0 empty:hidden lg:col-start-1 lg:row-start-3">
-        <GiftsSection astrologerId={astrologerId} astrologerName={name} countryCode={countryCode} />
+        {own ? null : (
+          <GiftsSection
+            astrologerId={astrologerId}
+            astrologerName={name}
+            countryCode={countryCode}
+          />
+        )}
       </div>
       {astrologer.media?.length ? (
         <div className="min-w-0 lg:col-start-1 lg:row-start-4">
@@ -146,14 +163,16 @@ function HeaderCard({
   astrologer,
   astrologerId,
   name,
+  own,
 }: {
   astrologer: Astrologer;
   astrologerId: string;
   name: string;
+  own: boolean;
 }) {
   const router = useRouter();
   // The ⋮ menu adds a third button to the top-right group: keep the name clear of it.
-  const withMenu = useCanModerate(astrologerId);
+  const withMenu = useCanModerate(astrologerId) && !own;
   const photo =
     astrologer.user?.profilePicture?.url || astrologer.user?.profilePicture?.thumbnail?.url;
   const tier = tierLabel(astrologer.tier?.name);
@@ -255,22 +274,37 @@ function HeaderCard({
       </div>
 
       <div className="mt-5 flex gap-3 sm:absolute sm:right-5 sm:top-5 sm:mt-0">
-        <FollowButton astrologerId={astrologerId} />
-        <ShareButton astrologerId={astrologerId} name={name} />
-        {/* The app's header ⋮: Report / Block (logged in, not on your own profile). */}
-        <ModerationMenu
-          report={{
-            title: 'Report astrologer',
-            target: {
-              targetType: 'ASTROLOGER',
-              targetId: astrologerId,
-              reportedUserId: astrologerId,
-            },
-          }}
-          block={{ userId: astrologerId, name, onBlocked: () => router.push('/astrologers') }}
-          label="More options"
-          triggerClassName="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-primary"
-        />
+        {own ? (
+          <>
+            <Link
+              href="/astrologer/profile/edit"
+              className="flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 font-app text-[16px] text-white sm:flex-none"
+            >
+              <PencilLine className="h-4 w-4" aria-hidden />
+              Edit Profile
+            </Link>
+            <ShareButton astrologerId={astrologerId} name={name} />
+          </>
+        ) : (
+          <>
+            <FollowButton astrologerId={astrologerId} />
+            <ShareButton astrologerId={astrologerId} name={name} />
+            {/* The app's header ⋮: Report / Block (logged in, not on your own profile). */}
+            <ModerationMenu
+              report={{
+                title: 'Report astrologer',
+                target: {
+                  targetType: 'ASTROLOGER',
+                  targetId: astrologerId,
+                  reportedUserId: astrologerId,
+                },
+              }}
+              block={{ userId: astrologerId, name, onBlocked: () => router.push('/astrologers') }}
+              label="More options"
+              triggerClassName="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-primary"
+            />
+          </>
+        )}
       </div>
     </section>
   );
@@ -355,14 +389,27 @@ function ShareButton({ astrologerId, name }: { astrologerId: string; name: strin
   );
 }
 
-/** Cheapest package, as the app's card; Schedule / Connect Now open the packages. */
-function PriceCard({ astrologer, astrologerId }: { astrologer: Astrologer; astrologerId: string }) {
+/** Cheapest package, as the app's card; Schedule / Connect Now open the packages (not on your own profile). */
+function PriceCard({
+  astrologer,
+  astrologerId,
+  own,
+}: {
+  astrologer: Astrologer;
+  astrologerId: string;
+  own: boolean;
+}) {
   const cheapest = getLowestPackage(astrologer.packages);
   const free = cheapest?.discountedPrice?.value === 0;
   const discounted = (cheapest?.discountPercent ?? 0) > 0 && !free;
   const freeChatHref = useFreeChatLink()(astrologer);
   return (
     <section className={clsx(card, 'text-center')}>
+      {own ? (
+        <p className="mb-1 font-app text-[14px] font-semibold text-app-neutral-600">
+          Your starting price
+        </p>
+      ) : null}
       {cheapest ? (
         <p className="font-app text-app-primary-900">
           {discounted ? (
@@ -390,32 +437,34 @@ function PriceCard({ astrologer, astrologerId }: { astrologer: Astrologer; astro
       )}
       {/* Both open the packages, like the app's card (Connect Now has no instant call of its own). Connect Now reads
           Free chat while the client's free chat is open with this astrologer. */}
-      <div className="mt-4 flex gap-3">
-        <Link
-          href={packagesPath(astrologerId)}
-          className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-app text-[16px] text-white"
-        >
-          <CalendarDays className="h-5 w-5" aria-hidden />
-          Schedule
-        </Link>
-        {freeChatHref ? (
-          <Link
-            href={freeChatHref}
-            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
-          >
-            <MessageCircle className="h-5 w-5" aria-hidden />
-            Free chat
-          </Link>
-        ) : (
+      {own ? null : (
+        <div className="mt-4 flex gap-3">
           <Link
             href={packagesPath(astrologerId)}
-            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
+            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-app text-[16px] text-white"
           >
-            <Phone className="h-5 w-5" aria-hidden />
-            Connect Now
+            <CalendarDays className="h-5 w-5" aria-hidden />
+            Schedule
           </Link>
-        )}
-      </div>
+          {freeChatHref ? (
+            <Link
+              href={freeChatHref}
+              className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden />
+              Free chat
+            </Link>
+          ) : (
+            <Link
+              href={packagesPath(astrologerId)}
+              className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
+            >
+              <Phone className="h-5 w-5" aria-hidden />
+              Connect Now
+            </Link>
+          )}
+        </div>
+      )}
     </section>
   );
 }

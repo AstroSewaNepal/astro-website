@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
@@ -35,19 +36,31 @@ type NewImage = { id: string; file: File; preview: string };
 type TagType = 'skill' | 'expertise' | 'language';
 
 const fieldClass =
-  'h-[52px] w-full rounded-full border border-[#c9837a] bg-transparent px-5 font-app text-[17px] text-[#4a1a1a] outline-none focus:border-primary';
+  'h-[52px] w-full rounded-full border border-app-primary-400 bg-transparent px-5 font-app text-[17px] text-app-primary-900 outline-none focus:border-primary';
 const labelClass = 'mb-2 block text-lg font-semibold text-primary';
 
-const errorText = (error: unknown) =>
-  error instanceof BackendError ? error.message : 'Could not submit profile. Please try again.';
+const errorText = (error: unknown, editing = false) =>
+  error instanceof BackendError
+    ? error.message
+    : editing
+      ? 'Could not update profile. Please try again.'
+      : 'Could not submit profile. Please try again.';
 
-/** Astrologer sign-up (the app's AccountCreate screen, Figma Astrologers-Registration). */
+/** `signup`: the onboarding form (sends the profile for review). `edit`: an approved astrologer's Edit Profile. */
+export type ProfileFormMode = 'signup' | 'edit';
+
+/**
+ * Astrologer sign-up (the app's AccountCreate screen, Figma Astrologers-Registration). The same form is the
+ * approved astrologer's Edit Profile (the app's EditProfile/Astrologer: same fields and rules).
+ */
 export function AstrologerSignupForm({
   me,
   status,
+  mode = 'signup',
 }: {
   me: AstrologerMe;
   status: OnboardingStatus | null;
+  mode?: ProfileFormMode;
 }) {
   const backend = useBackendClient();
   const id = me.user._id;
@@ -86,8 +99,8 @@ export function AstrologerSignupForm({
   }
   if (details.isError || tags.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
-        <p>We could not load the sign-up form.</p>
+      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
+        <p>We could not load {mode === 'edit' ? 'your profile' : 'the sign-up form'}.</p>
         <button
           type="button"
           onClick={() => (details.isError ? details.refetch() : tags.refetch())}
@@ -98,7 +111,9 @@ export function AstrologerSignupForm({
       </div>
     );
   }
-  return <SignupEditor me={me} status={status} details={details.data} tags={tags.data} />;
+  return (
+    <SignupEditor me={me} status={status} details={details.data} tags={tags.data} mode={mode} />
+  );
 }
 
 function SignupEditor({
@@ -106,18 +121,24 @@ function SignupEditor({
   status,
   details,
   tags,
+  mode,
 }: {
   me: AstrologerMe;
   status: OnboardingStatus | null;
   details: AstrologerDetails | null;
   tags: Record<TagType, AstrologerTag[]>;
+  mode: ProfileFormMode;
 }) {
   const backend = useBackendClient();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { update } = useSession();
   const id = me.user._id;
+  const editing = mode === 'edit';
   const rejection =
-    status?.finalDecision?.decision === STAGE_STATE.rejected ? status.finalDecision : null;
+    !editing && status?.finalDecision?.decision === STAGE_STATE.rejected
+      ? status.finalDecision
+      : null;
 
   // A rejected astrologer gets their saved answers back to fix and resubmit, like the app.
   const saved = splitPhone(me.user.phoneNumber);
@@ -201,7 +222,7 @@ function SignupEditor({
       await backend.delete(path, body);
       await queryClient.invalidateQueries({ queryKey: refresh });
     } catch (error) {
-      setNotice(errorText(error));
+      setNotice(errorText(error, editing));
     } finally {
       setBusy(null);
     }
@@ -217,7 +238,8 @@ function SignupEditor({
   };
 
   const checkPicture = () => {
-    if (pictureUrl) return true;
+    // The app's Edit Profile leaves the picture optional; sign-up requires one.
+    if (pictureUrl || editing) return true;
     setPictureError('Profile image is required');
     // The picture sits at the top; the submit button at the bottom.
     pictureBlock.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -234,9 +256,9 @@ function SignupEditor({
           tags: [...form.expertise, ...form.skill, ...form.language],
         });
         // submitProfile moves onboarding to review; for a rejected profile the backend resubmits it itself (and
-        // only after the details pass, so a failure here leaves the form usable to try again).
+        // only after the details pass, so a failure here leaves the form usable to try again). Edit Profile just saves.
         await backend.put(
-          `/astrologer-details/user/${id}?submitProfile=true`,
+          `/astrologer-details/user/${id}${editing ? '' : '?submitProfile=true'}`,
           signupFormData(
             form,
             tags.expertise,
@@ -252,10 +274,16 @@ function SignupEditor({
           profile: { name: fresh.user.fullName, image: fresh.profilePicture?.url ?? null },
         } satisfies ProfileUpdate);
         await queryClient.invalidateQueries({ queryKey: astrologerDetailsKey(id) });
+        if (editing) {
+          // The profile page shows the saved details (its query is keyed by the country too).
+          await queryClient.invalidateQueries({ queryKey: ['astrologers', 'profile', id] });
+          router.push('/astrologer/profile');
+          return;
+        }
         // The gate now shows the status page.
         await queryClient.invalidateQueries({ queryKey: onboardingStatusKey(id) });
       } catch (error) {
-        setNotice(errorText(error));
+        setNotice(errorText(error, editing));
         setBusy(null);
       }
     },
@@ -285,11 +313,11 @@ function SignupEditor({
   return (
     <form onSubmit={submit} noValidate className="mx-auto w-full max-w-[620px]">
       <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">
-        Astrologer Sign Up
+        {editing ? 'Edit Profile' : 'Astrologer Sign Up'}
       </h1>
 
       {rejection ? (
-        <div className="mb-6 rounded-2xl border border-red-300 bg-red-50 px-5 py-4 font-app text-[15px] text-red-800">
+        <div className="mb-6 rounded-2xl border border-app-angry-500/40 bg-app-angry-100 px-5 py-4 font-app text-[15px] text-app-angry-500">
           <p className="font-semibold">Your application was not approved.</p>
           {rejection.reason ? <p className="mt-1">Reason: {rejection.reason}</p> : null}
           <p className="mt-1">Update your details below and submit again.</p>
@@ -300,7 +328,7 @@ function SignupEditor({
         <button
           type="button"
           onClick={() => pictureInput.current?.click()}
-          className="relative h-[120px] w-[120px] overflow-hidden rounded-full border border-[#c9837a] bg-[#f7f1df] text-primary"
+          className="relative h-[120px] w-[120px] overflow-hidden rounded-full border border-app-primary-400 bg-app-secondary text-primary"
           aria-label="Upload profile picture"
         >
           {pictureUrl ? (
@@ -325,7 +353,13 @@ function SignupEditor({
           }}
         />
         <p className="mt-2 text-lg font-semibold text-primary">
-          Profile image (<span className="text-[#c9837a]">Required</span>)
+          Profile image
+          {editing ? null : (
+            <>
+              {' '}
+              (<span className="text-app-primary-400">Required</span>)
+            </>
+          )}
         </p>
         {pictureUrl ? (
           <button
@@ -392,10 +426,10 @@ function SignupEditor({
               id="signup-email"
               value={me.user.email}
               readOnly
-              className={cn(fieldClass, 'border-[#b9b0a8] pr-12 text-[#8a8580]')}
+              className={cn(fieldClass, 'border-app-neutral-400 pr-12 text-app-neutral-500')}
             />
             <Mail
-              className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#8a8580]"
+              className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-app-neutral-500"
               aria-hidden
             />
           </div>
@@ -432,7 +466,7 @@ function SignupEditor({
             id="signup-years"
             inputMode="decimal"
             placeholder="Enter years of experience"
-            className={cn(fieldClass, 'placeholder:text-[#c9837a]')}
+            className={cn(fieldClass, 'placeholder:text-app-primary-400')}
             {...register('experienceYears')}
           />
           <FieldError text={errors.experienceYears?.message} />
@@ -446,7 +480,7 @@ function SignupEditor({
             id="signup-bio"
             rows={4}
             placeholder="Bio"
-            className="w-full resize-y rounded-3xl border border-[#c9837a] bg-transparent px-5 py-3 font-app text-[17px] text-[#4a1a1a] outline-none placeholder:text-[#c9837a] focus:border-primary"
+            className="w-full resize-y rounded-3xl border border-app-primary-400 bg-transparent px-5 py-3 font-app text-[17px] text-app-primary-900 outline-none placeholder:text-app-primary-400 focus:border-primary"
             {...register('bio')}
           />
           <FieldError text={errors.bio?.message} />
@@ -455,7 +489,7 @@ function SignupEditor({
         <div>
           <p className={labelClass}>
             Add photos{' '}
-            <span className="ml-1 rounded-full bg-[#ffe8b1] px-2.5 py-0.5 align-middle text-sm font-semibold text-[#c46a1b]">
+            <span className="ml-1 rounded-full bg-app-accent-200 px-2.5 py-0.5 align-middle text-sm font-semibold text-app-primary-700">
               optional
             </span>
           </p>
@@ -464,7 +498,7 @@ function SignupEditor({
               <button
                 type="button"
                 onClick={() => photosInput.current?.click()}
-                className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-[#c9837a] text-[#c9837a]"
+                className="flex aspect-square items-center justify-center rounded-xl border border-dashed border-app-primary-400 text-app-primary-400"
                 aria-label="Add photos"
               >
                 <Plus className="h-6 w-6" />
@@ -509,7 +543,7 @@ function SignupEditor({
       {notice ? (
         <p
           role="alert"
-          className="mt-6 rounded-2xl border border-red-300 bg-red-50 px-5 py-3 text-center font-app text-[15px] text-red-800"
+          className="mt-6 rounded-2xl border border-app-angry-500/40 bg-app-angry-100 px-5 py-3 text-center font-app text-[15px] text-app-angry-500"
         >
           {notice}
         </p>
@@ -521,9 +555,9 @@ function SignupEditor({
         className="mt-6 flex h-[56px] w-full items-center justify-center gap-2 rounded-full bg-primary font-app text-lg text-white disabled:opacity-60"
       >
         {busy === 'saving' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-        Submit
+        {editing ? 'Update Profile' : 'Submit'}
       </button>
-      <SignOutButton className="mt-3" label="Sign out" />
+      {editing ? null : <SignOutButton className="mt-3" label="Sign out" />}
     </form>
   );
 }
@@ -564,7 +598,7 @@ function TagPicker({
         onClick={() => setOpen(o => !o)}
         className={cn(fieldClass, 'flex items-center gap-3 text-left')}
       >
-        <span className={cn('min-w-0 flex-1 truncate', !chosen.length && 'text-[#c9837a]')}>
+        <span className={cn('min-w-0 flex-1 truncate', !chosen.length && 'text-app-primary-400')}>
           {chosen.length ? chosen.join(', ') : placeholder}
         </span>
         <ChevronDown
@@ -577,7 +611,7 @@ function TagPicker({
           id={`${id}-list`}
           role="group"
           aria-labelledby={`${id}-label`}
-          className="mt-2 flex flex-wrap gap-2 rounded-3xl border border-[#e3cfc5] bg-[#fbf7ee] p-3"
+          className="mt-2 flex flex-wrap gap-2 rounded-3xl border border-app-primary-100 bg-app-secondary p-3"
         >
           {options.length ? (
             options.map(o => {
@@ -592,7 +626,7 @@ function TagPicker({
                     'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-app text-[15px]',
                     on
                       ? 'border-primary bg-primary text-white'
-                      : 'border-[#c9837a] text-[#4a1a1a] hover:bg-[#611508]/[0.06]',
+                      : 'border-app-primary-400 text-app-primary-900 hover:bg-app-primary-800/[0.06]',
                   )}
                 >
                   {on ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
@@ -601,7 +635,9 @@ function TagPicker({
               );
             })
           ) : (
-            <p className="px-2 py-1 font-app text-[15px] text-[#8a7a6a]">Nothing to choose yet.</p>
+            <p className="px-2 py-1 font-app text-[15px] text-app-neutral-500">
+              Nothing to choose yet.
+            </p>
           )}
         </div>
       ) : null}
@@ -620,7 +656,7 @@ function Photo({
   onRemove: () => void;
 }) {
   return (
-    <div className="relative aspect-square overflow-hidden rounded-xl bg-[#efe6da]">
+    <div className="relative aspect-square overflow-hidden rounded-xl bg-app-neutral-200">
       {/* eslint-disable-next-line @next/next/no-img-element -- backend URLs and blob previews */}
       <img src={src} alt="" className="h-full w-full object-cover" />
       <button
@@ -637,5 +673,5 @@ function Photo({
 }
 
 function FieldError({ text }: { text?: string }) {
-  return text ? <p className="mt-1.5 px-2 font-app text-sm text-red-700">{text}</p> : null;
+  return text ? <p className="mt-1.5 px-2 font-app text-sm text-app-angry-500">{text}</p> : null;
 }

@@ -12,6 +12,7 @@ export function CancelFreeChatDialog({
   busy,
   when,
   error,
+  message,
   onClose,
   onConfirm,
 }: {
@@ -20,6 +21,8 @@ export function CancelFreeChatDialog({
   /** "27 Nov 2026, 10:00 AM" */
   when: string;
   error: string | null;
+  /** Replaces the client's text (the astrologer's side names the client). */
+  message?: string;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -29,7 +32,7 @@ export function CancelFreeChatDialog({
         <DialogPrimitive.Overlay className="fixed inset-0 z-[70] bg-black/40 data-[state=open]:animate-[drawer-fade-in_200ms_ease-out] motion-reduce:animate-none" />
         <DialogPrimitive.Content
           aria-describedby="cancel-free-chat-text"
-          className="fixed left-1/2 top-1/2 z-[71] w-[calc(100%-32px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-[20px] bg-[#FFFAE6] px-5 pb-6 pt-11 shadow-xl outline-none data-[state=open]:animate-[drawer-fade-in_250ms_ease-out] motion-reduce:animate-none"
+          className="fixed left-1/2 top-1/2 z-[71] w-[calc(100%-32px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-[20px] bg-app-secondary px-5 pb-6 pt-11 shadow-xl outline-none data-[state=open]:animate-[drawer-fade-in_250ms_ease-out] motion-reduce:animate-none"
         >
           <DialogPrimitive.Close
             aria-label="Close"
@@ -43,13 +46,13 @@ export function CancelFreeChatDialog({
           </DialogPrimitive.Title>
           <p
             id="cancel-free-chat-text"
-            className="mt-2 text-center font-app text-[15px] font-medium text-[#6d6d6d]"
+            className="mt-2 text-center font-app text-[15px] font-medium text-app-neutral-600"
           >
-            Your free chat{when ? ` on ${when}` : ''} will be cancelled. You can book a new time for
-            it afterwards.
+            {message ??
+              `Your free chat${when ? ` on ${when}` : ''} will be cancelled. You can book a new time for it afterwards.`}
           </p>
           {error ? (
-            <p role="alert" className="mt-3 text-center font-app text-[14px] text-[#b3261e]">
+            <p role="alert" className="mt-3 text-center font-app text-[14px] text-app-angry-500">
               {error}
             </p>
           ) : null}

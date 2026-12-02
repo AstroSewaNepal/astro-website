@@ -9,11 +9,12 @@ import clsx from 'clsx';
 import { AstrologerAppCard } from '@/components/astrologers/astrologer-app-card';
 import { FilterSheet } from '@/components/astrologers/filter-sheet';
 import { AstrologerGridCard } from '@/components/astrologers/astrologer-grid-card';
+import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { ChipRow } from '@/components/shared/chip-row';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
-import { useFreeChatLink } from '@/hooks/use-free-chat';
+import { useFreeChatLink, useFreeChatStatus } from '@/hooks/use-free-chat';
 import {
   ALL_TAGS,
   filtersFromSearch,
@@ -35,6 +36,7 @@ const SEARCH_DELAY_MS = 400;
 export function AstroConnectList() {
   const backend = useBackendClient();
   const freeChatLink = useFreeChatLink();
+  const freeChatStatus = useFreeChatStatus();
   const router = useRouter();
   const pathname = usePathname() ?? '/astrologers';
   const searchParams = useSearchParams();
@@ -127,6 +129,8 @@ export function AstroConnectList() {
       .filter((t): t is Required<Tag> => Boolean(t._id && t.name))
       .map(t => ({ id: t._id, label: t.name })),
   ];
+  // The "Free chat" chip shows while the client's free chat is available, or while it's on (so it can go off).
+  const showFreeChatChip = freeChatStatus.data?.state === 'available' || filters.freeChat;
   const loadingFirstPage = !isResolved || (list.isPending && !list.data);
 
   return (
@@ -176,6 +180,21 @@ export function AstroConnectList() {
       </div>
 
       <ChipRow>
+        {showFreeChatChip ? (
+          <button
+            type="button"
+            aria-pressed={filters.freeChat}
+            onClick={() => setFilters({ freeChat: !filters.freeChat })}
+            className={clsx(
+              'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
+              filters.freeChat
+                ? 'border-primary bg-primary text-white'
+                : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
+            )}
+          >
+            Free chat
+          </button>
+        ) : null}
         {chips.map(chip => (
           <button
             key={chip.id}
@@ -193,6 +212,11 @@ export function AstroConnectList() {
           </button>
         ))}
       </ChipRow>
+
+      {/* Hidden while the Free chat chip is on (that list is what it offers); a click turns the chip on. */}
+      {filters.freeChat ? null : (
+        <FreeChatBanner className="mt-5" onSelect={() => setFilters({ freeChat: true })} />
+      )}
 
       {/* Phones: the app's one-per-row card. Tablet and desktop: a grid of the wider card. */}
       <ul className="mt-5 flex flex-col gap-3 md:hidden">
@@ -249,7 +273,9 @@ export function AstroConnectList() {
         </div>
       ) : null}
       {!loadingFirstPage && !list.isError && !astrologers.length ? (
-        <p className="py-12 text-center font-app text-[17px] text-app-primary-900">No astrologer found</p>
+        <p className="py-12 text-center font-app text-[17px] text-app-primary-900">
+          No astrologer found
+        </p>
       ) : null}
 
       <div ref={end} aria-hidden />

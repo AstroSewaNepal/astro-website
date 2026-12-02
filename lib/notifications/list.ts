@@ -47,12 +47,20 @@ const id = (value: string | undefined) => (value && ID.test(value) ? value : nul
  * pages yet (doc 17), so those go to the astrologer home like the app's booking taps. Live + queue open that
  * astrologer's stream (`/live/<id>`); guests hit login first via /notification-open.
  */
-export function notificationHref(n: Pick<UserNotification, 'type' | 'data'>, kind: PrivateKind): string {
+export function notificationHref(
+  n: Pick<UserNotification, 'type' | 'data'>,
+  kind: PrivateKind,
+): string {
   const data = n.data ?? {};
   const home = ACCOUNT_HOME[kind];
   switch (n.type) {
-    case 'connection_schedule':
-      return kind === 'client' ? '/client/consultations' : home;
+    case 'connection_schedule': {
+      if (kind !== 'client') return home;
+      // Reminder pushes ("starts in 15 minutes", "has started") open that consultation's chat; other booking news
+      // (and saved list rows, which carry no reminderMinutes) the list.
+      const booking = data.reminderMinutes !== undefined ? id(data.connectionScheduleId) : null;
+      return booking ? `/client/consultations/${booking}` : '/client/consultations';
+    }
     case 'video_call_participant_joined':
     case 'chat_message': {
       if (kind !== 'client') return home;
@@ -123,7 +131,8 @@ export function notificationTime(createdAt: string, now: Date = new Date()): str
   const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   const group = notificationDayGroup(createdAt, now);
   if (group === 'Today' || group === 'Yesterday') return time;
-  if (group === 'This Week') return `${at.toLocaleDateString('en-US', { weekday: 'short' })}, ${time}`;
+  if (group === 'This Week')
+    return `${at.toLocaleDateString('en-US', { weekday: 'short' })}, ${time}`;
   const sameYear = at.getFullYear() === now.getFullYear();
   return at.toLocaleDateString('en-GB', {
     day: 'numeric',

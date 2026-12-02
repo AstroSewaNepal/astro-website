@@ -1,0 +1,573 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useSession } from 'next-auth/react';
+import * as SwitchPrimitives from '@radix-ui/react-switch';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  CalendarDays,
+  Clock3,
+  MessageCircle,
+  MessageSquareText,
+  RefreshCw,
+  Video,
+  X,
+} from 'lucide-react';
+import clsx from 'clsx';
+
+import { AstroChakraImage } from '@/components/images';
+import { CancelFreeChatDialog } from '@/components/booking/cancel-free-chat-dialog';
+import {
+  actionsClass,
+  CardAvatar,
+  CardLine,
+  cardClass,
+  chipClass,
+  detailsClass,
+  linesClass,
+  outlineButton,
+  solidButton,
+} from '@/components/booking/consultation-card-parts';
+import { HomeScreenBanner } from '@/components/pwa/home-screen-banner';
+import { PushBanner } from '@/components/pwa/push-banner';
+import { EmptyState } from '@/components/shared/empty-state';
+import { useBackendClient } from '@/hooks/use-backend-client';
+import {
+  ASTROLOGER_FREE_CHAT_NOTICE_SEEN_PATH,
+  ASTROLOGER_FREE_CHAT_PATH,
+  astrologerFreeChatKey,
+  availabilityKey,
+  availabilityPath,
+  BOOKING_REQUIREMENTS_MESSAGE,
+  bookingChip,
+  bookingLines,
+  canTurnOnBooking,
+  clientShown,
+  COMING_SOON,
+  ownPackagesPath,
+  ownWorkingHoursPath,
+  TOGGLE_BOOKING_PATH,
+  upcomingBookingsKey,
+  upcomingBookingsPath,
+  type AstrologerBooking,
+  type AstrologerFreeChat,
+  type BookingAvailability,
+} from '@/lib/astrologer/home';
+import { clockTime, isInProgress } from '@/lib/booking/consultations';
+import { shortDate } from '@/lib/booking/subscriptions';
+
+import { BroadcastIcon, CalendarDuotoneIcon, CallIcon, PlayIcon } from './home-icons';
+
+type Notice = { tone: 'ok' | 'error' | 'info'; title?: string; text: string };
+
+const sectionTitle =
+  'font-raleway text-[20px] font-semibold text-primary lg:font-app lg:text-[24px] lg:font-bold lg:text-app-primary-900';
+
+/**
+ * Astrologer Home, as the app's AstrologerHomeScreen: free chat notice, the Schedule / Connect Now / Live cards, and
+ * the upcoming consultations. Phones copy the app; desktop adds a welcome banner and roomier cards.
+ */
+export function AstrologerHome({ firstName }: { firstName?: string }) {
+  const backend = useBackendClient();
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const userId = session?.user?.id ?? '';
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  // Success notes go away on their own, like the app's toasts; problems stay until closed.
+  useEffect(() => {
+    if (notice?.tone !== 'ok') return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const availability = useQuery({
+    queryKey: availabilityKey(userId),
+    queryFn: () => backend.get<BookingAvailability>(availabilityPath(userId)),
+    enabled: !!userId,
+  });
+  const packages = useQuery({
+    queryKey: ['astrologer', 'own-packages', userId],
+    queryFn: () => backend.get<{ packages?: unknown[] }>(ownPackagesPath(userId)),
+    enabled: !!userId,
+  });
+  const workingHours = useQuery({
+    queryKey: ['astrologer', 'own-working-hours', userId],
+    queryFn: () => backend.get<{ schedule?: unknown[] }>(ownWorkingHoursPath(userId)),
+    enabled: !!userId,
+  });
+  const bookings = useQuery({
+    queryKey: upcomingBookingsKey(userId),
+    queryFn: () => backend.get<AstrologerBooking[]>(upcomingBookingsPath(userId)),
+    enabled: !!userId,
+    // The app re-reads the list whenever the screen comes back into view.
+    refetchOnWindowFocus: true,
+  });
+
+  const toggle = useMutation({
+    mutationFn: (isBookingEnabled: boolean) =>
+      backend.patch(TOGGLE_BOOKING_PATH, { isBookingEnabled }),
+    onMutate: async isBookingEnabled => {
+      const key = availabilityKey(userId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<BookingAvailability>(key);
+      queryClient.setQueryData<BookingAvailability>(key, old => ({
+        ...(old ?? {}),
+        isBookingEnabled,
+      }));
+      return { before };
+    },
+    onError: (error, _on, context) => {
+      queryClient.setQueryData(availabilityKey(userId), context?.before);
+      setNotice({
+        tone: 'error',
+        title: 'Error',
+        text: error.message || 'Could not update booking availability. Please try again.',
+      });
+    },
+    onSuccess: () => {
+      setNotice({ tone: 'ok', text: 'Booking availability updated successfully' });
+      void queryClient.invalidateQueries({ queryKey: availabilityKey(userId) });
+    },
+  });
+
+  const bookingOn = !!availability.data?.isBookingEnabled;
+  const setupKnown = packages.isSuccess && workingHours.isSuccess;
+  const onBookingSwitch = (next: boolean) => {
+    // Turning bookings on needs a package and working hours (the app's overlay toast).
+    if (next && !canTurnOnBooking(packages.data, workingHours.data)) {
+      setNotice({ tone: 'error', title: 'Error', text: BOOKING_REQUIREMENTS_MESSAGE });
+      return;
+    }
+    toggle.mutate(next);
+  };
+
+  const upcoming = bookings.data ?? [];
+  const next = upcoming[0];
+
+  return (
+    <div className="flex w-full flex-col gap-6 lg:gap-9">
+      <AstrologerHero firstName={firstName} next={next} bookingOn={bookingOn} />
+
+      <div className="flex flex-col gap-4 empty:hidden">
+        <FreeChatOnBanner userId={userId} />
+        <HomeScreenBanner kind="astrologer" />
+        <PushBanner kind="astrologer" />
+      </div>
+
+      <section aria-label="Availability">
+        <div className="flex gap-[5px] lg:grid lg:grid-cols-3 lg:gap-5">
+          <ControlCard
+            icon={<CalendarDuotoneIcon className="h-3.5 w-3.5 lg:h-6 lg:w-6" />}
+            title="Schedule"
+            note={bookingOn ? 'Clients can book your packages.' : 'New bookings are paused.'}
+          >
+            <OnOffSwitch
+              label="Bookings"
+              checked={bookingOn}
+              disabled={!userId || availability.isPending || toggle.isPending || !setupKnown}
+              onChange={onBookingSwitch}
+            />
+          </ControlCard>
+          {/* As in the app: no feature behind Connect Now yet, so it stays off and greyed out. */}
+          <ControlCard
+            icon={<CallIcon className="h-3.5 w-3.5 lg:h-6 lg:w-6" />}
+            title="Connect Now"
+            note="Instant calls without a booking are not available yet."
+            disabled
+          >
+            <OnOffSwitch label="Connect Now" checked={false} disabled onChange={() => {}} />
+          </ControlCard>
+          <ControlCard
+            icon={<BroadcastIcon className="h-3.5 w-3.5 lg:h-6 lg:w-6" />}
+            title="Live"
+            note="Go live and take paid calls from viewers."
+            live
+          >
+            <button
+              type="button"
+              aria-disabled
+              onClick={() => setNotice({ tone: 'info', text: COMING_SOON.live })}
+              className="flex items-center gap-1 rounded-full bg-app-primary-400 px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary lg:px-6 lg:py-2 lg:text-[15px]"
+            >
+              Start
+              <PlayIcon className="h-[11px] w-[11px]" />
+            </button>
+          </ControlCard>
+        </div>
+        {notice ? <NoticeBar notice={notice} onClose={() => setNotice(null)} /> : null}
+      </section>
+
+      <section>
+        <h2 className={clsx(sectionTitle, 'mb-4')}>Upcoming Consultations</h2>
+        {bookings.isPending ? (
+          <BookingSkeleton />
+        ) : bookings.isError ? (
+          <div className="py-10 text-center font-app text-[16px] text-app-primary-900">
+            <p>We could not load your consultations.</p>
+            <button
+              type="button"
+              onClick={() => void bookings.refetch()}
+              className="mt-2 text-primary underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : upcoming.length ? (
+          <ul className="flex flex-col gap-2 lg:gap-3">
+            {upcoming.map(b => (
+              <li key={b._id}>
+                <BookingCard
+                  booking={b}
+                  onNotice={setNotice}
+                  onCancelled={() => {
+                    setNotice({ tone: 'ok', text: 'Free chat cancelled' });
+                    void queryClient.invalidateQueries({ queryKey: upcomingBookingsKey(userId) });
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title="No upcoming consultations"
+            description="Confirmed upcoming consultations will appear here."
+          />
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** Desktop greeting: the brand banner, with the next consultation and whether bookings are open. */
+function AstrologerHero({
+  firstName,
+  next,
+  bookingOn,
+}: {
+  firstName?: string;
+  next: AstrologerBooking | undefined;
+  bookingOn: boolean;
+}) {
+  return (
+    <section className="relative hidden overflow-hidden rounded-[28px] bg-gradient-to-br from-[#8c1517] via-app-primary-800 to-[#3f0506] px-10 py-9 text-white shadow-[0_24px_50px_-28px_rgba(63,5,6,0.9)] lg:block xl:px-12">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-16 top-1/2 h-[340px] w-[340px] -translate-y-1/2 bg-app-accent-400 opacity-20 [mask-repeat:no-repeat] [mask-size:contain] motion-safe:animate-[spin_120s_linear_infinite]"
+        style={{ maskImage: `url(${AstroChakraImage.src})` }}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-app-accent-400/10 blur-3xl"
+      />
+      <div className="relative flex max-w-[620px] flex-col gap-4">
+        <p className="inline-flex self-start rounded-full bg-white/10 px-3 py-1 font-app text-[13px] font-semibold tracking-wide text-app-accent-400">
+          Welcome back
+        </p>
+        <h1 className="font-app text-[38px] font-bold leading-tight">
+          {firstName ? `Namaste, ${firstName}` : 'Namaste'}
+        </h1>
+        <div className="flex flex-wrap gap-3 font-app text-[15px]">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+            <span
+              className={clsx(
+                'h-2.5 w-2.5 rounded-full',
+                bookingOn ? 'bg-app-green' : 'bg-app-neutral-400',
+              )}
+              aria-hidden
+            />
+            {bookingOn ? 'Taking bookings' : 'Bookings paused'}
+          </span>
+          {next ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+              <CalendarDays className="h-4 w-4 text-app-accent-400" aria-hidden />
+              Next: {clientShown(next).name}, {shortDate(next.scheduledStartAt)} at{' '}
+              {clockTime(next.scheduledStartAt)}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+              <CalendarDays className="h-4 w-4 text-app-accent-400" aria-hidden />
+              No consultations booked yet
+            </span>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The app's FilterCard: icon + title, divider, then the control. Desktop: a roomier card with a short note. */
+function ControlCard({
+  icon,
+  title,
+  note,
+  live,
+  disabled,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  note: string;
+  live?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={clsx(
+        'flex min-w-0 flex-1 flex-col items-center gap-4 rounded-[20px] border border-app-primary-400 bg-app-secondary px-1 py-3',
+        'lg:items-stretch lg:gap-3 lg:rounded-[22px] lg:border-app-primary-100 lg:p-5 lg:shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)]',
+        disabled && 'opacity-45',
+      )}
+    >
+      <div
+        className={clsx(
+          'flex items-center gap-2 lg:gap-3',
+          live ? 'text-app-angry-500' : 'text-primary',
+        )}
+      >
+        <span className="contents lg:flex lg:h-11 lg:w-11 lg:shrink-0 lg:items-center lg:justify-center lg:rounded-full lg:bg-current/10">
+          {icon}
+        </span>
+        <span className="truncate font-raleway text-[12px] font-bold lg:font-app lg:text-[19px]">
+          {title}
+        </span>
+      </div>
+      <hr className="w-full border-app-neutral-300 lg:hidden" />
+      <p className="hidden font-app text-[14px] leading-snug text-app-neutral-600 lg:block">
+        {note}
+      </p>
+      <div className="lg:mt-auto">{children}</div>
+    </div>
+  );
+}
+
+/** The app's Switch with its ON / OFF label. */
+function OnOffSwitch({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center gap-1 lg:gap-2">
+      <SwitchPrimitives.Root
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onChange}
+        className="inline-flex h-7 w-[50px] shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed data-[state=checked]:bg-primary data-[state=unchecked]:bg-app-neutral-300"
+      >
+        <SwitchPrimitives.Thumb className="block h-[22px] w-[22px] rounded-full bg-app-secondary shadow transition-transform data-[state=checked]:translate-x-[22px]" />
+      </SwitchPrimitives.Root>
+      <span className="font-app text-[12px] text-app-primary-400 lg:text-[14px] lg:font-semibold lg:text-app-primary-600">
+        {checked ? 'ON' : 'OFF'}
+      </span>
+    </div>
+  );
+}
+
+function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void }) {
+  return (
+    <p
+      role={notice.tone === 'error' ? 'alert' : 'status'}
+      className={clsx(
+        'mt-3 flex items-start gap-2 rounded-xl px-3 py-2 font-app text-[14px] lg:text-[15px]',
+        notice.tone === 'ok' && 'bg-app-green/10 text-app-neutral-800',
+        notice.tone === 'error' && 'bg-app-primary-50 text-app-primary-900',
+        notice.tone === 'info' && 'bg-app-accent-100 text-app-primary-900',
+      )}
+    >
+      <span className="flex-1">
+        {notice.title ? <b>{notice.title}. </b> : null}
+        {notice.text}
+      </span>
+      <button type="button" aria-label="Dismiss" onClick={onClose} className="px-1">
+        ×
+      </button>
+    </p>
+  );
+}
+
+/** The app's SuccessCard on astrologer Home: the client, length, day, time; Reschedule (Cancel for a free chat) + Chat. */
+function BookingCard({
+  booking: b,
+  onNotice,
+  onCancelled,
+}: {
+  booking: AstrologerBooking;
+  onNotice: (notice: Notice) => void;
+  onCancelled: () => void;
+}) {
+  const backend = useBackendClient();
+  const { name, photo } = clientShown(b);
+  const free = !!b.isFreeConsultation;
+  const chip = bookingChip(b);
+  const lines = bookingLines(b);
+  const icons = { video: Video, chat: MessageCircle, date: CalendarDays, time: Clock3 } as const;
+  const [cancelling, setCancelling] = useState(false);
+  const cancel = useMutation({
+    mutationFn: () => backend.patch(`/connection-schedule/${encodeURIComponent(b._id)}/cancel`, {}),
+    onSuccess: () => {
+      setCancelling(false);
+      onCancelled();
+    },
+  });
+
+  const greyed = clsx(outlineButton, 'opacity-50');
+  return (
+    <article className={cardClass}>
+      <div className={detailsClass}>
+        <CardAvatar name={name} photo={photo} href={null} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="mb-1 truncate font-app text-[16px] font-semibold leading-[22px] text-primary">
+            {name}
+          </span>
+          <div className={linesClass}>
+            {lines.map((line, i) =>
+              i === lines.length - 1 && chip ? (
+                <div
+                  key={line.icon}
+                  className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:contents"
+                >
+                  <CardLine icon={icons[line.icon]}>{line.text}</CardLine>
+                  <span className={clsx(chipClass, '-my-1 text-[12px] lg:hidden')}>{chip}</span>
+                </div>
+              ) : (
+                <CardLine key={line.icon} icon={icons[line.icon]}>
+                  {line.text}
+                </CardLine>
+              ),
+            )}
+          </div>
+          {chip ? (
+            <span className={clsx(chipClass, 'mt-1 hidden self-start text-[13px] lg:inline-flex')}>
+              {chip}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className={actionsClass}>
+        {free ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (isInProgress(b, new Date()) || new Date() >= new Date(b.scheduledStartAt)) {
+                onNotice({
+                  tone: 'error',
+                  title: 'Could not cancel the free chat',
+                  text: "A free chat can't be cancelled once it has started.",
+                });
+                return;
+              }
+              cancel.reset();
+              setCancelling(true);
+            }}
+            className={outlineButton}
+          >
+            <X className="h-4 w-4" aria-hidden />
+            Cancel
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-disabled
+            onClick={() => onNotice({ tone: 'info', text: COMING_SOON.reschedule })}
+            className={greyed}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            Reschedule
+          </button>
+        )}
+        <button
+          type="button"
+          aria-disabled
+          onClick={() => onNotice({ tone: 'info', text: COMING_SOON.chat })}
+          className={clsx(solidButton, 'opacity-50')}
+        >
+          <MessageSquareText className="h-4 w-4" aria-hidden />
+          Chat
+        </button>
+      </div>
+
+      {free ? (
+        <CancelFreeChatDialog
+          open={cancelling}
+          busy={cancel.isPending}
+          when={`${shortDate(b.scheduledStartAt)}, ${clockTime(b.scheduledStartAt)}`}
+          message={`The free chat with ${name} on ${shortDate(b.scheduledStartAt)}, ${clockTime(b.scheduledStartAt)} will be cancelled. They will be told.`}
+          error={cancel.error ? cancel.error.message || 'Please try again.' : null}
+          onClose={() => setCancelling(false)}
+          onConfirm={() => cancel.mutate()}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+/**
+ * The app's FreeChatEnabledBanner: shown once after an admin turns free chat on for this astrologer. The text opens
+ * Settings (where the switch is), X just closes it; either way the server forgets it, so it stays gone in the app too.
+ */
+function FreeChatOnBanner({ userId }: { userId: string }) {
+  const backend = useBackendClient();
+  const queryClient = useQueryClient();
+  const freeChat = useQuery({
+    queryKey: astrologerFreeChatKey(userId),
+    queryFn: () => backend.get<AstrologerFreeChat>(ASTROLOGER_FREE_CHAT_PATH),
+    enabled: !!userId,
+    refetchOnWindowFocus: true,
+  });
+  if (!freeChat.data?.noticePending) return null;
+
+  const dismiss = () => {
+    queryClient.setQueryData<AstrologerFreeChat>(astrologerFreeChatKey(userId), old =>
+      old ? { ...old, noticePending: false } : old,
+    );
+    backend.post(ASTROLOGER_FREE_CHAT_NOTICE_SEEN_PATH).catch(() => {
+      // Shows again on the next visit; harmless.
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-primary py-2.5 pl-4 pr-2 text-app-neutral-100">
+      <MessageCircle className="h-[22px] w-[22px] shrink-0" strokeWidth={1.75} aria-hidden />
+      <Link
+        href="/astrologer/settings"
+        onClick={dismiss}
+        className="min-w-0 flex-1 font-app text-[15px] leading-snug"
+      >
+        Free {freeChat.data.minutes}-min chat is now on for your account. You can turn it off in{' '}
+        <span className="underline underline-offset-2">Settings</span>.
+      </Link>
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={dismiss}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+      >
+        <X className="h-4 w-4" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
+function BookingSkeleton() {
+  return (
+    <div className="flex flex-col gap-2 lg:gap-3" role="status" aria-label="Loading">
+      {[0, 1].map(i => (
+        <div
+          key={i}
+          className="h-[150px] animate-pulse rounded-lg border border-app-primary-100 bg-app-neutral-200 lg:h-[88px] lg:rounded-2xl"
+        />
+      ))}
+    </div>
+  );
+}

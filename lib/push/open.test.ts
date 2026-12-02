@@ -9,7 +9,12 @@ describe('readOpenParams', () => {
   it('keeps only the known keys with plain values', () => {
     expect(
       readOpenParams(
-        params({ type: 'chat_message', connectionScheduleId: ID, evil: 'x', astrologerId: '../../x' }),
+        params({
+          type: 'chat_message',
+          connectionScheduleId: ID,
+          evil: 'x',
+          astrologerId: '../../x',
+        }),
       ),
     ).toEqual({ type: 'chat_message', connectionScheduleId: ID });
   });
@@ -22,14 +27,16 @@ describe('notificationOpenTarget', () => {
     ).toBe(`/client/consultations/${ID}`);
   });
 
-  it('sends a live push to that astrologer\'s stream', () => {
-    expect(notificationOpenTarget(params({ type: 'astro_went_live', astrologerId: ID }), ['USER'])).toBe(
-      `/live/${ID}`,
-    );
+  it("sends a live push to that astrologer's stream", () => {
+    expect(
+      notificationOpenTarget(params({ type: 'astro_went_live', astrologerId: ID }), ['USER']),
+    ).toBe(`/live/${ID}`);
   });
 
   it('sends an astrologer booking to the astrologer home', () => {
-    expect(notificationOpenTarget(params({ type: 'connection_schedule' }), ['ASTROLOGER'])).toBe('/astrologer');
+    expect(notificationOpenTarget(params({ type: 'connection_schedule' }), ['ASTROLOGER'])).toBe(
+      '/astrologer',
+    );
   });
 
   it('unknown type goes home', () => {
@@ -49,20 +56,38 @@ describe('notificationOpenTarget', () => {
     );
   });
 
+  it('reminder: the chat on top of My Consultations, in a new window or not', () => {
+    const reminder = {
+      type: 'connection_schedule',
+      connectionScheduleId: ID,
+      reminderMinutes: '0',
+    };
+    const expected = `/client/consultations?then=${encodeURIComponent(`/client/consultations/${ID}`)}`;
+    expect(notificationOpenTarget(params(reminder), ['USER'])).toBe(expected);
+    expect(notificationOpenTarget(params({ ...reminder, fresh: '1' }), ['USER'])).toBe(expected);
+    // Astrologers have no consultation pages on the web yet: home.
+    expect(notificationOpenTarget(params(reminder), ['ASTROLOGER'])).toBe('/astrologer');
+  });
+
   it('new window: lands on home, which opens the page on top', () => {
     expect(
-      notificationOpenTarget(params({ type: 'chat_message', connectionScheduleId: ID, fresh: '1' }), ['USER']),
+      notificationOpenTarget(
+        params({ type: 'chat_message', connectionScheduleId: ID, fresh: '1' }),
+        ['USER'],
+      ),
     ).toBe(`/client?then=${encodeURIComponent(`/client/consultations/${ID}`)}`);
   });
 
   it('new window whose page is home: just home', () => {
-    expect(notificationOpenTarget(params({ type: 'connection_schedule', fresh: '1' }), ['ASTROLOGER'])).toBe(
-      '/astrologer',
-    );
+    expect(
+      notificationOpenTarget(params({ type: 'connection_schedule', fresh: '1' }), ['ASTROLOGER']),
+    ).toBe('/astrologer');
   });
 
   it('admin login is treated as logged out', () => {
-    expect(notificationOpenTarget(params({ type: 'chat_message' }), ['SUPER_ADMIN'])).toMatch(/^\/login\?/);
+    expect(notificationOpenTarget(params({ type: 'chat_message' }), ['SUPER_ADMIN'])).toMatch(
+      /^\/login\?/,
+    );
   });
 });
 

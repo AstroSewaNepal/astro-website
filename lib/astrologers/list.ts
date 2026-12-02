@@ -36,6 +36,8 @@ export type ListFilters = {
   languages: string[];
   /** MALE / FEMALE / OTHER, or '' for any. */
   gender: string;
+  /** Only astrologers who give a free chat now (the "Free chat" chip; the Home banner links here with it on). */
+  freeChat: boolean;
 };
 
 export const DEFAULT_FILTERS: ListFilters = {
@@ -44,12 +46,13 @@ export const DEFAULT_FILTERS: ListFilters = {
   sort: DEFAULT_SORT,
   languages: [],
   gender: '',
+  freeChat: false,
 };
 
 const isSortId = (value: string | null): value is SortId =>
   SORT_OPTIONS.some(option => option.id === value);
 
-/** Filters from the page URL (?tag=&q=&sort=&lang=&lang=&gender=); anything unknown falls back to the default. */
+/** Filters from the page URL (?tag=&q=&sort=&lang=&lang=&gender=&free=1); anything unknown falls back to the default. */
 export function filtersFromSearch(params: URLSearchParams): ListFilters {
   const sort = params.get('sort');
   return {
@@ -58,6 +61,7 @@ export function filtersFromSearch(params: URLSearchParams): ListFilters {
     sort: isSortId(sort) ? sort : DEFAULT_SORT,
     languages: params.getAll('lang').filter(Boolean),
     gender: params.get('gender')?.toUpperCase() ?? '',
+    freeChat: params.get('free') === '1',
   };
 }
 
@@ -69,6 +73,7 @@ export function searchFromFilters(filters: ListFilters): string {
   if (filters.sort !== DEFAULT_SORT) params.set('sort', filters.sort);
   for (const language of filters.languages) params.append('lang', language);
   if (filters.gender) params.set('gender', filters.gender);
+  if (filters.freeChat) params.set('free', '1');
   const query = params.toString();
   return query ? `?${query}` : '';
 }
@@ -88,11 +93,15 @@ export function listQuery(filters: ListFilters, page: number, countryCode: strin
   if (filters.tag !== ALL_TAGS) params.append('tags', filters.tag);
   for (const language of filters.languages) params.append('language', language);
   if (filters.gender) params.set('gender', filters.gender);
+  if (filters.freeChat) params.set('offersFreeChat', 'true');
   params.set('sortField', sort.field);
   params.set('sortOrder', sort.order);
   if (filters.search.trim()) params.set('search', filters.search.trim());
   return `/astrologer-details?${params.toString()}`;
 }
+
+/** The list with the "Free chat" chip on (the Home banner's link). */
+export const FREE_CHAT_LIST_PATH = '/astrologers?free=1';
 
 export type ListPagination = { page?: number; limit?: number; total?: number };
 

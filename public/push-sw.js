@@ -3,10 +3,18 @@
 // Registered by lib/push/browser.ts after the person taps "Turn on notifications".
 
 // The data keys the tap link carries; keep in sync with OPEN_KEYS in lib/push/open.ts.
-const OPEN_KEYS = ['type', 'connectionScheduleId', 'astrologerId', 'notificationUserRole'];
+const OPEN_KEYS = [
+  'type',
+  'connectionScheduleId',
+  'astrologerId',
+  'notificationUserRole',
+  'reminderMinutes',
+];
 
 // Safari (iPhone/iPad/Mac) revokes push for a site that gets a push and shows nothing, so there every push shows.
-const IS_SAFARI = /AppleWebKit/.test(self.navigator.userAgent) && !/Chrome|Chromium|Edg\//.test(self.navigator.userAgent);
+const IS_SAFARI =
+  /AppleWebKit/.test(self.navigator.userAgent) &&
+  !/Chrome|Chromium|Edg\//.test(self.navigator.userAgent);
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
@@ -36,7 +44,8 @@ self.addEventListener('push', event => {
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       // Open pages re-check the bell at once (the row is saved before the push leaves) and show the toast.
-      for (const client of windows) client.postMessage({ type: 'astrosewa:push', notificationType: data.type || '' });
+      for (const client of windows)
+        client.postMessage({ type: 'astrosewa:push', notificationType: data.type || '' });
       const pageVisible = windows.some(client => client.visibilityState === 'visible');
       // While the site is on screen the toast is enough. Chat pushes have no list row (no toast), so they always show.
       if (pageVisible && !IS_SAFARI && data.type !== 'chat_message') return;
@@ -46,7 +55,9 @@ self.addEventListener('push', event => {
         icon: '/icons/icon-192.png',
         data: { url: openPath(data) },
         // A caller who rings again replaces the old call alert instead of stacking.
-        ...(isCall ? { tag: 'call:' + (data.connectionScheduleId || data.roomName || ''), renotify: true } : {}),
+        ...(isCall
+          ? { tag: 'call:' + (data.connectionScheduleId || data.roomName || ''), renotify: true }
+          : {}),
       });
     })(),
   );
@@ -54,7 +65,10 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || '/start', self.location.origin);
+  const url = new URL(
+    (event.notification.data && event.notification.data.url) || '/start',
+    self.location.origin,
+  );
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

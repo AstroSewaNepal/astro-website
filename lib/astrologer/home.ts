@@ -1,0 +1,104 @@
+// Astrologer Home, as the app's AstrologerHomeScreen (ap src/screens/AstrologerRole/Home).
+
+import { clockTime, formatMinutes, type Consultation } from '@/lib/booking/consultations';
+import { shortDate } from '@/lib/booking/subscriptions';
+import { freeChatLabel } from '@/lib/booking/free-chat';
+
+/** GET /astrologer-details/availability/:userId. Only isBookingEnabled is used (the app's "Schedule" switch). */
+export type BookingAvailability = {
+  chatAvailable?: boolean;
+  callAvailable?: boolean;
+  isBookingEnabled: boolean;
+};
+
+export const availabilityPath = (userId: string) =>
+  `/astrologer-details/availability/${encodeURIComponent(userId)}`;
+export const availabilityKey = (userId: string) => ['astrologer', 'availability', userId] as const;
+
+/** PATCH { isBookingEnabled }: clients can (or can't) book this astrologer's packages. */
+export const TOGGLE_BOOKING_PATH = '/astrologer-details/toggle-booking-availability';
+
+/** The switch can only be turned on with at least one package and one working day (the app's overlay toast). */
+export const BOOKING_REQUIREMENTS_MESSAGE =
+  'You need to create at least 1 package, and set schedule for at least one day of the week';
+
+export function canTurnOnBooking(
+  packages: { packages?: unknown[] | null } | undefined,
+  workingHours: { schedule?: unknown[] | null } | undefined,
+): boolean {
+  return (packages?.packages?.length ?? 0) > 0 && (workingHours?.schedule?.length ?? 0) > 0;
+}
+
+export const ownPackagesPath = (userId: string) =>
+  `/astrologers/${encodeURIComponent(userId)}/packages`;
+export const ownWorkingHoursPath = (userId: string) =>
+  `/astrologers/${encodeURIComponent(userId)}/working-hours`;
+
+/** GET /connection-schedule-search/:astrologerUserId items: the same booking, seen from the astrologer's side. */
+export type AstrologerBooking = Consultation & {
+  user?: {
+    _id?: string;
+    fullName?: string | null;
+    profilePicture?: { url?: string | null; thumbnail?: { url?: string | null } | null } | null;
+  } | null;
+};
+
+/** The app's Home list: the first page (10) of upcoming bookings, soonest first. */
+export const upcomingBookingsPath = (userId: string) =>
+  `/connection-schedule-search/${encodeURIComponent(userId)}?status=Upcoming&sortBy=scheduledStartAt&sortOrder=ASC`;
+export const upcomingBookingsKey = (userId: string) =>
+  ['astrologer', 'upcoming-bookings', userId] as const;
+
+export function clientShown(b: AstrologerBooking): { name: string; photo: string | null } {
+  return {
+    name: b.user?.fullName?.trim() || 'Client',
+    photo: b.user?.profilePicture?.thumbnail?.url || b.user?.profilePicture?.url || null,
+  };
+}
+
+/** The card's lines, as the app: "30 minutes consultation" ("5 minutes chat" for a free chat), day, time. */
+export function bookingLines(
+  b: AstrologerBooking,
+): { icon: 'video' | 'chat' | 'date' | 'time'; text: string }[] {
+  const free = !!b.isFreeConsultation;
+  return [
+    {
+      icon: free ? 'chat' : 'video',
+      text: `${formatMinutes(b.package?.consultationMinutes ?? 0)} ${free ? 'chat' : 'consultation'}`,
+    },
+    { icon: 'date', text: shortDate(b.scheduledStartAt) },
+    { icon: 'time', text: `${clockTime(b.scheduledStartAt)}-${clockTime(b.scheduledEndAt)}` },
+  ];
+}
+
+/** "Free · 5 min" for a free chat, else nothing (the app shows no price on the astrologer's cards). */
+export function bookingChip(b: AstrologerBooking): string | null {
+  return b.isFreeConsultation ? freeChatLabel(b.package?.consultationMinutes) : null;
+}
+
+/** GET /free-consultation/astrologer/me. */
+export type AstrologerFreeChat = {
+  /** The feature is on for the server; false = hide all free chat UI. */
+  featureEnabled: boolean;
+  /** An admin allows this astrologer to give free chats right now. */
+  allowed: boolean;
+  /** An admin allowed it at some point: Settings shows the switch (greyed out while not allowed). */
+  everAllowed: boolean;
+  /** The astrologer's own switch. */
+  enabled: boolean;
+  /** Show the one-time "free chat is on for you" banner on Home. */
+  noticePending: boolean;
+  minutes: number;
+};
+
+export const ASTROLOGER_FREE_CHAT_PATH = '/free-consultation/astrologer/me';
+export const ASTROLOGER_FREE_CHAT_NOTICE_SEEN_PATH = '/free-consultation/astrologer/me/notice-seen';
+export const astrologerFreeChatKey = (userId: string) =>
+  ['astrologer', 'free-chat', userId] as const;
+
+/** Buttons whose screens come with later docs: greyed, and this note when pressed. */
+export const COMING_SOON = {
+  chat: 'Chatting with clients from the web is coming soon. For now, please use the AstroSewa app.',
+  reschedule: 'Rescheduling from the web is coming soon. For now, please use the AstroSewa app.',
+  live: 'Going live from the web is coming soon. For now, please use the AstroSewa app.',
+} as const;

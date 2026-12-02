@@ -16,12 +16,9 @@ export type FreeChatStatus = {
   };
   /** When the next free chat opens (state 'waiting'). */
   availableFrom?: string;
-  /** Show the one-time "you have a free chat" banner on the client home (state 'available' only). */
+  /** Show the "you have a free chat" banner on the client home (state 'available' only; stays until used). */
   showBanner?: boolean;
 };
-
-/** POST: the client closed that banner (it comes back only with their next free chat). */
-export const FREE_CHAT_BANNER_SEEN_PATH = '/free-consultation/me/banner-seen';
 
 export const FREE_CHAT_STATUS_KEY = ['free-chat', 'status'] as const;
 

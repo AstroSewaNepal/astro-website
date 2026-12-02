@@ -17,10 +17,11 @@ describe('list filters in the URL', () => {
       sort: 'experience_high_low' as const,
       languages: ['English', 'Nepali'],
       gender: 'FEMALE',
+      freeChat: true,
     };
     const search = searchFromFilters(filters);
     expect(search).toBe(
-      '?tag=abc&q=ram&sort=experience_high_low&lang=English&lang=Nepali&gender=FEMALE',
+      '?tag=abc&q=ram&sort=experience_high_low&lang=English&lang=Nepali&gender=FEMALE&free=1',
     );
     expect(filtersFromSearch(new URLSearchParams(search))).toEqual(filters);
   });
@@ -43,6 +44,11 @@ describe('backend query', () => {
     );
     expect(q).toBe(
       '/astrologer-details?page=2&limit=10&countryCode=IN&tags=t1&language=Hindi&sortField=averageRating&sortOrder=desc&search=ram',
+    );
+  });
+  it('asks for free chat astrologers with the chip on', () => {
+    expect(listQuery({ ...DEFAULT_FILTERS, freeChat: true }, 1, null)).toBe(
+      '/astrologer-details?page=1&limit=10&offersFreeChat=true&sortField=averageRating&sortOrder=desc',
     );
   });
   it('drops the country and empty filters', () => {
