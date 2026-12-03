@@ -4,6 +4,7 @@ import {
   bookingChip,
   bookingLines,
   canTurnOnBooking,
+  setupLinks,
   clientShown,
   upcomingBookingsPath,
   type AstrologerBooking,
@@ -70,5 +71,18 @@ describe('bookingChip', () => {
     expect(
       bookingChip(booking({ isFreeConsultation: true, package: { consultationMinutes: 5 } })),
     ).toBe('Free · 5 min');
+  });
+});
+
+describe('setupLinks', () => {
+  it('links only what is missing', () => {
+    expect(setupLinks({ packages: [] }, { schedule: [] }).map(l => l.href)).toEqual([
+      '/astrologer/packages',
+      '/astrologer/schedule',
+    ]);
+    expect(setupLinks({ packages: [{}] }, { schedule: [] })).toEqual([
+      { href: '/astrologer/schedule', label: 'Set working hours' },
+    ]);
+    expect(setupLinks({ packages: [{}] }, { schedule: [{}] })).toEqual([]);
   });
 });

@@ -159,6 +159,8 @@ const PARENT_PAGES: {
   { pattern: /^\/remedies\/[^/]+$/, parent: () => '/remedies' },
   { pattern: /^\/remedy\/[^/]+$/, parent: () => '/remedies' },
   { pattern: /^\/client\/cart$/, parent: () => '/remedies' },
+  // The astrologer's packages and schedule are opened from Settings.
+  { pattern: /^\/astrologer\/(packages|schedule)$/, parent: () => '/astrologer/settings' },
   // The astrologer's Edit Profile goes back to their profile.
   { pattern: /^\/astrologer\/profile\/edit$/, parent: () => '/astrologer/profile' },
   // A saved report goes back to its tab of Astro Reports (its edit form goes back to it, one level up).

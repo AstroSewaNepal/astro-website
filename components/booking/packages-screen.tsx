@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
+import { OfferCard } from '@/components/booking/offer-card';
 import { PillTabs } from '@/components/booking/pill-tabs';
 import { CheckoutSheet } from '@/components/payments/checkout-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -20,11 +21,9 @@ import {
   priceParts,
   schedulePath,
   sortPackages,
-  type ConsultationPackage,
   type PackagesResponse,
   type PackageTab,
   type PlansResponse,
-  type Price,
 } from '@/lib/booking/packages';
 import { signInAgainPath } from '@/lib/auth/account';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -33,9 +32,6 @@ const TABS: { id: PackageTab; label: string }[] = [
   { id: 'perSession', label: 'Per Session' },
   { id: 'subscription', label: 'Subscription' },
 ];
-
-// Inverted (maroon) colours of the selected card on desktop, as the Figma Subscription frame.
-const onSelected = 'lg:group-data-[selected=true]:text-white';
 
 /**
  * The app's Consultation Packages screen: Per Session packages (Continue -> schedule appointment) and Subscription
@@ -253,158 +249,5 @@ function Footer({ actionLabel, children }: { actionLabel: string; children: Reac
       </p>
       <div className="lg:hidden">{children}</div>
     </div>
-  );
-}
-
-/** The app's ConsultationPackageCard / SubscriptionPlanCard (they're the same card with different lines). */
-function OfferCard({
-  title,
-  lines,
-  item,
-  selected,
-  onSelect,
-  action,
-}: {
-  title: string;
-  lines: string[];
-  item: Pick<ConsultationPackage, 'cost' | 'discountedPrice' | 'included' | 'excluded'>;
-  selected: boolean;
-  onSelect: () => void;
-  action: React.ReactNode;
-}) {
-  const { pay, full, struck, free } = priceParts(item);
-  const included = item.included ?? [];
-  const excluded = item.excluded ?? [];
-
-  return (
-    <div
-      data-selected={selected}
-      className="group flex h-full flex-col rounded-2xl bg-app-secondary p-4 lg:border lg:border-app-primary-400 lg:data-[selected=true]:border-primary lg:data-[selected=true]:bg-app-primary-800"
-    >
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        className="flex w-full items-center gap-4 text-left"
-      >
-        <span className="flex w-1/2 items-center gap-3 border-r border-dashed border-app-primary-400 pr-2.5">
-          <Radio selected={selected} />
-          <span className="flex min-w-0 flex-col gap-1">
-            <span
-              className={clsx(
-                'font-raleway text-[22px] font-semibold leading-[28px] text-primary lg:text-[24px]',
-                onSelected,
-              )}
-            >
-              {title}
-            </span>
-            {lines.map((line, i) => (
-              <span
-                key={line}
-                className={clsx(
-                  'font-app text-app-dark',
-                  i === 0 ? 'text-[16px] leading-[22px]' : 'text-[13px] leading-4',
-                  'lg:group-data-[selected=true]:text-white/80',
-                )}
-              >
-                {line}
-              </span>
-            ))}
-          </span>
-        </span>
-        <span className="flex w-1/2 items-center justify-end gap-1.5 pr-1">
-          <span className="flex flex-col items-end gap-1">
-            {struck && full ? (
-              <span
-                className={clsx(
-                  'font-app text-[14px] leading-[18px] text-app-dark line-through',
-                  'lg:group-data-[selected=true]:text-white/70',
-                )}
-              >
-                {priceLabel(full)}
-              </span>
-            ) : null}
-            <span
-              className={clsx(
-                'font-app text-[18px] font-bold leading-[22px] text-primary lg:text-[22px]',
-                onSelected,
-              )}
-            >
-              {free ? 'Free' : pay ? priceLabel(pay as Price) : '-'}
-            </span>
-          </span>
-          <ChevronDown
-            className={clsx(
-              'h-6 w-6 shrink-0 text-primary transition-transform lg:hidden',
-              selected && 'rotate-180',
-            )}
-            aria-hidden
-          />
-        </span>
-      </button>
-
-      {/* Phones open only the chosen card (the app); desktop shows every card's details (Figma). */}
-      <div className={clsx('flex flex-1 flex-col', !selected && 'hidden lg:flex')}>
-        {included.length ? (
-          <Features title="What's included" items={included} icon="check" />
-        ) : null}
-        {excluded.length ? (
-          <Features title="What's not included" items={excluded} icon="cross" />
-        ) : null}
-        <div className="mt-auto hidden pt-6 lg:block">{action}</div>
-      </div>
-    </div>
-  );
-}
-
-function Features({
-  title,
-  items,
-  icon,
-}: {
-  title: string;
-  items: string[];
-  icon: 'check' | 'cross';
-}) {
-  const Icon = icon === 'check' ? Check : X;
-  return (
-    <div className="mt-4 border-t border-dashed border-app-primary-400 pt-4 lg:group-data-[selected=true]:border-white/40">
-      <p className={clsx('mb-2 font-app text-[16px] font-semibold text-primary', onSelected)}>
-        {title}
-      </p>
-      <ul className="flex flex-col gap-2">
-        {items.map((text, i) => (
-          <li key={`${i}-${text}`} className="flex items-center gap-2.5">
-            <span
-              className={clsx(
-                'flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-primary text-white',
-                'lg:group-data-[selected=true]:bg-white lg:group-data-[selected=true]:text-primary',
-              )}
-            >
-              <Icon className="h-2.5 w-2.5" strokeWidth={3} aria-hidden />
-            </span>
-            <span className={clsx('font-app text-[14px] font-semibold text-primary', onSelected)}>
-              {text}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function Radio({ selected }: { selected: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={clsx(
-        'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-primary',
-        'lg:group-data-[selected=true]:border-white',
-      )}
-    >
-      {selected ? (
-        <span className="h-2.5 w-2.5 rounded-full bg-primary lg:group-data-[selected=true]:bg-white" />
-      ) : null}
-    </span>
   );
 }

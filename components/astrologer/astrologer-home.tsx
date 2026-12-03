@@ -43,6 +43,7 @@ import {
   bookingChip,
   bookingLines,
   canTurnOnBooking,
+  setupLinks,
   clientShown,
   COMING_SOON,
   ownPackagesPath,
@@ -59,7 +60,12 @@ import { shortDate } from '@/lib/booking/subscriptions';
 
 import { BroadcastIcon, CalendarDuotoneIcon, CallIcon, PlayIcon } from './home-icons';
 
-type Notice = { tone: 'ok' | 'error' | 'info'; title?: string; text: string };
+type Notice = {
+  tone: 'ok' | 'error' | 'info';
+  title?: string;
+  text: string;
+  links?: { href: string; label: string }[];
+};
 
 const sectionTitle =
   'font-raleway text-[20px] font-semibold text-primary lg:font-app lg:text-[24px] lg:font-bold lg:text-app-primary-900';
@@ -137,7 +143,12 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
   const onBookingSwitch = (next: boolean) => {
     // Turning bookings on needs a package and working hours (the app's overlay toast).
     if (next && !canTurnOnBooking(packages.data, workingHours.data)) {
-      setNotice({ tone: 'error', title: 'Error', text: BOOKING_REQUIREMENTS_MESSAGE });
+      setNotice({
+        tone: 'error',
+        title: 'Error',
+        text: BOOKING_REQUIREMENTS_MESSAGE,
+        links: setupLinks(packages.data, workingHours.data),
+      });
       return;
     }
     toggle.mutate(next);
@@ -387,6 +398,19 @@ function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void })
       <span className="flex-1">
         {notice.title ? <b>{notice.title}. </b> : null}
         {notice.text}
+        {notice.links?.length ? (
+          <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+            {notice.links.map(link => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="font-semibold text-primary underline"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </span>
+        ) : null}
       </span>
       <button type="button" aria-label="Dismiss" onClick={onClose} className="px-1">
         ×

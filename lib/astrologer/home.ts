@@ -29,6 +29,19 @@ export function canTurnOnBooking(
   return (packages?.packages?.length ?? 0) > 0 && (workingHours?.schedule?.length ?? 0) > 0;
 }
 
+/** Links to what is still missing before bookings can be turned on (packages and/or working hours). */
+export function setupLinks(
+  packages: { packages?: unknown[] | null } | undefined,
+  workingHours: { schedule?: unknown[] | null } | undefined,
+): { href: string; label: string }[] {
+  const links = [];
+  if ((packages?.packages?.length ?? 0) === 0)
+    links.push({ href: '/astrologer/packages', label: 'Manage Packages' });
+  if ((workingHours?.schedule?.length ?? 0) === 0)
+    links.push({ href: '/astrologer/schedule', label: 'Set working hours' });
+  return links;
+}
+
 export const ownPackagesPath = (userId: string) =>
   `/astrologers/${encodeURIComponent(userId)}/packages`;
 export const ownWorkingHoursPath = (userId: string) =>
