@@ -24,8 +24,6 @@ type Note = { tone: 'ok' | 'error' | 'info'; title: string; text: string };
 
 /** Rows whose screens come with later docs. */
 const SOON = {
-  schedule:
-    'Managing your schedule from the web is coming soon. For now, please use the AstroSewa app.',
   remedies: 'Managing remedies from the web is coming soon. For now, please use the AstroSewa app.',
 } as const;
 
@@ -74,7 +72,13 @@ export function AstrologerSettingsRows({ rowClass }: { rowClass: string }) {
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
       </li>
-      {soonRow('schedule', 'Manage schedule', ScheduleIcon)}
+      <li>
+        <Link href="/astrologer/schedule" className={rowClass}>
+          <ScheduleIcon className="h-6 w-6 shrink-0" />
+          <span className="flex-1">Manage schedule</span>
+          <ChevronRight className="h-5 w-5" aria-hidden />
+        </Link>
+      </li>
       {me.data?.astrologerDetails?.isRemedyManagementEnabled
         ? soonRow('remedies', 'Manage Remedies', ManagePackageIcon)
         : null}
