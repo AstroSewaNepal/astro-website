@@ -25,7 +25,7 @@ const PrivacyPolicyPage = () => {
             Privacy Policy
           </h1>
           <p className="text-xs sm:text-sm text-moonlight-500 mb-6 sm:mb-8 font-mukta">
-            Effective Date: May 8, 2026 &nbsp;|&nbsp; Last Updated: May 8, 2026
+            Effective Date: May 8, 2026 &nbsp;|&nbsp; Last Updated: December 4, 2026
           </p>
 
           <div className="text-moonlight-800 leading-relaxed font-mukta">
@@ -310,14 +310,41 @@ const PrivacyPolicyPage = () => {
               </p>
 
               <h3 className="text-lg sm:text-xl font-bold text-primary mt-5 mb-2 font-sahitya">
-                Khalti &amp; Payment Providers — Payment Processing
+                eSewa, Fonepay &amp; Himalayan Bank — Payment Processing
               </h3>
               <p>
                 When you make a payment, you will be redirected to a third-party payment provider
-                (such as Khalti). The payment provider will process your payment independently. Any
-                information you provide to the payment provider is governed by their own privacy
+                (eSewa, Fonepay, or Himalayan Bank for card payments). The payment provider will
+                process your payment independently. We never see or store your card or bank details.
+                Any information you provide to the payment provider is governed by their own privacy
                 policy. We record the transaction result (success or failure) in our system for your
                 booking records.
+              </p>
+
+              <h3 className="text-lg sm:text-xl font-bold text-primary mt-5 mb-2 font-sahitya">
+                Google — Sign-In and Place Search
+              </h3>
+              <p>
+                When you sign in with Google, Google shares your name, email address, and profile
+                picture with us. When you type a birth place, the text you type is sent to Google to
+                suggest matching places.
+              </p>
+
+              <h3 className="text-lg sm:text-xl font-bold text-primary mt-5 mb-2 font-sahitya">
+                Firebase (Google) — Notifications
+              </h3>
+              <p>
+                To send you notifications (such as booking reminders and chat messages), we register
+                a notification token for your device or browser with Firebase Cloud Messaging, which
+                delivers the notification to you.
+              </p>
+
+              <h3 className="text-lg sm:text-xl font-bold text-primary mt-5 mb-2 font-sahitya">
+                LiveKit — Calls and Live Streams
+              </h3>
+              <p>
+                The audio and video of consultations and live streams pass through LiveKit&apos;s
+                servers so that they can reach the other person.
               </p>
 
               <h3 className="text-lg sm:text-xl font-bold text-primary mt-5 mb-2 font-sahitya">
@@ -376,6 +403,18 @@ const PrivacyPolicyPage = () => {
                 While we take all reasonable steps to protect your data, no system is 100% secure.
                 We encourage you to use a strong password and keep your account credentials
                 confidential.
+              </p>
+
+              <h3 className="text-lg sm:text-xl font-bold text-primary mt-5 mb-2 font-sahitya">
+                Cookies and Browser Storage
+              </h3>
+              <p>
+                Our website uses only the cookies it needs to keep you signed in and to complete
+                Google sign-in securely. We do not use advertising or analytics cookies, and we do
+                not track you across other websites. The website also saves a few settings in your
+                browser (such as your chosen language or birth city) so it can remember them. If you
+                block cookies, you can still browse the website, but you will not be able to sign
+                in.
               </p>
             </section>
 
