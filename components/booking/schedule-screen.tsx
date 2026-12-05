@@ -52,6 +52,7 @@ import {
 } from '@/lib/booking/schedule';
 import {
   bookedSlot,
+  bookingMinutes,
   rescheduleBlock,
   withBookedSlot,
   type BookingDetails,
@@ -84,14 +85,19 @@ export type BookingOffer =
  * Plans (prepaid) and free packages book right away; a paid package opens the payment options, and the server
  * books the slot once it is paid.
  * Rescheduling opens on the booked day, keeps the booked slot unpickable and asks for a reason before moving it.
+ * The astrologer moves their own bookings with the same screen (`side="astrologer"`, the app's reschedule from
+ * astrologer Home): only `reschedule` is used there, and the links lead back to their Home.
  */
 export function ScheduleScreen({
   astrologerId,
   offer,
+  side = 'client',
 }: {
   astrologerId: string;
   offer: BookingOffer;
+  side?: 'client' | 'astrologer';
 }) {
+  const isAstrologer = side === 'astrologer';
   const backend = useBackendClient();
   const queryClient = useQueryClient();
   const { countryCode, isResolved } = useBuyerCountry();
@@ -127,14 +133,15 @@ export function ScheduleScreen({
     booking.data && booking.data.astrologerId === astrologerId ? booking.data : null;
   const subscriptionId =
     offer.kind === 'plan' ? offer.subscriptionId : (ownBooking?.subscriptionId ?? null);
-  // A plan's session length and what's left come from the buyer's own subscription.
+  // A plan's session length and what's left come from the buyer's own subscription (the astrologer reads the length
+  // off the booking instead: the subscription is the client's).
   const plan = useQuery({
     queryKey: ['consultations', 'plan', subscriptionId],
     queryFn: () =>
       backend.get<UserSubscription>(
         `/consultation-subscriptions/${encodeURIComponent(subscriptionId ?? '')}`,
       ),
-    enabled: !!subscriptionId,
+    enabled: !!subscriptionId && !isAstrologer,
     retry: (count, error) => !(error instanceof BackendError && error.status < 500) && count < 2,
   });
 
@@ -155,7 +162,8 @@ export function ScheduleScreen({
   // Another astrologer's plan in the URL books nothing here.
   const ownPlan = plan.data && plan.data.astrologerId === astrologerId ? plan.data : null;
   // A plan session's booking has no package: its length is the plan's.
-  const planLoading = offer.kind === 'reschedule' && !!subscriptionId && plan.isPending;
+  const planLoading =
+    offer.kind === 'reschedule' && !!subscriptionId && !isAstrologer && plan.isPending;
   const found =
     offer.kind === 'free'
       ? freeOpen
@@ -168,6 +176,7 @@ export function ScheduleScreen({
             : ownBooking;
   const minutes =
     (freeOpen?.minutes ??
+      (isAstrologer && ownBooking ? bookingMinutes(ownBooking) : undefined) ??
       pkg?.consultationMinutes ??
       ownBooking?.package?.consultationMinutes ??
       ownPlan?.plan.consultationMinutes) ||
@@ -383,6 +392,9 @@ export function ScheduleScreen({
     );
   }
 
+  if (done && isAstrologer) {
+    return <RescheduledByAstrologer clientName={ownBooking?.user?.fullName?.trim() || ''} />;
+  }
   if (done) {
     return (
       <BookedPanel
@@ -401,7 +413,7 @@ export function ScheduleScreen({
         ? packages
         : offer.kind === 'plan'
           ? plan
-          : booking.isError || !subscriptionId
+          : booking.isError || !subscriptionId || isAstrologer
             ? booking
             : plan;
   const notFound = source.error instanceof BackendError && source.error.status < 500;
@@ -449,10 +461,20 @@ export function ScheduleScreen({
               : 'This consultation could not be found.'}
         </p>
         <Link
-          href={offer.kind === 'package' ? packagesPath(astrologerId) : '/client/consultations'}
+          href={
+            isAstrologer
+              ? '/astrologer'
+              : offer.kind === 'package'
+                ? packagesPath(astrologerId)
+                : '/client/consultations'
+          }
           className="font-app text-primary underline"
         >
-          {offer.kind === 'package' ? 'See the packages' : 'My Consultations'}
+          {isAstrologer
+            ? 'Back to Home'
+            : offer.kind === 'package'
+              ? 'See the packages'
+              : 'My Consultations'}
         </Link>
       </div>
     );
@@ -463,7 +485,7 @@ export function ScheduleScreen({
     offer.kind === 'free'
       ? `Free chat · ${formatDuration(minutes)} · Chat only`
       : offer.kind === 'reschedule'
-        ? `${formatDuration(minutes)} consultation${booked ? ` · now booked for ${shortDate(ownBooking!.scheduledStartAt)}, ${formatTime12(booked.start)}` : ''}`
+        ? `${formatDuration(minutes)} consultation${isAstrologer && ownBooking?.user?.fullName?.trim() ? ` with ${ownBooking.user.fullName.trim()}` : ''}${booked ? ` · now booked for ${shortDate(ownBooking!.scheduledStartAt)}, ${formatTime12(booked.start)}` : ''}`
         : pkg
           ? `${pkg.packageType} · ${formatDuration(pkg.consultationMinutes)} · ${free ? 'Free' : paidWith ? 'Already paid' : pay ? priceLabel(pay) : ''}`
           : ownPlan
@@ -529,9 +551,17 @@ export function ScheduleScreen({
                           disabled={!s.available || working}
                           aria-pressed={selected}
                           aria-label={
-                            current ? `${formatTime12(s.start)}, your current booking` : undefined
+                            current
+                              ? `${formatTime12(s.start)}, ${isAstrologer ? 'the current booking' : 'your current booking'}`
+                              : undefined
                           }
-                          title={current ? 'Your current booking' : undefined}
+                          title={
+                            current
+                              ? isAstrologer
+                                ? 'The current booking'
+                                : 'Your current booking'
+                              : undefined
+                          }
                           onClick={() => {
                             setSlot({ ...s, key: dateKey(date!) });
                             setProblem(null);
@@ -775,6 +805,31 @@ function Pill({
         aria-hidden
       />
     </label>
+  );
+}
+
+/** The astrologer moved a booking: the app goes back to astrologer Home with "Appointment rescheduled successfully". */
+function RescheduledByAstrologer({ clientName }: { clientName: string }) {
+  return (
+    <div className="mx-auto flex w-full max-w-[460px] flex-col items-center rounded-[24px] bg-[#F8F3DF] px-6 py-8 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-primary">
+        <Check className="h-10 w-10 text-primary" aria-hidden />
+      </span>
+      <h1 className="mt-5 font-raleway text-[24px] font-semibold leading-tight text-primary">
+        Appointment rescheduled successfully.
+      </h1>
+      <p className="mt-3 font-app text-[15px] text-[#6d6d6d]">
+        {clientName
+          ? `${clientName} will be told about the new time.`
+          : 'The client will be told about the new time.'}
+      </p>
+      <Link
+        href="/astrologer"
+        className="mt-6 flex h-[48px] w-full items-center justify-center rounded-full bg-primary font-app text-[16px] text-white"
+      >
+        Back to Home
+      </Link>
+    </div>
   );
 }
 

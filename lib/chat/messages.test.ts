@@ -27,6 +27,7 @@ const page = (n: number, pages: number, ids: [string, string][]): ChatMessagesPa
 describe('chat messages', () => {
   it('builds paths', () => {
     expect(chatPath('b 1')).toBe('/client/consultations/b%201');
+    expect(chatPath('b 1', 'astrologer')).toBe('/astrologer/consultations/b%201');
     expect(messagesPath('c1', 2)).toBe('/chat-messages?chatId=c1&page=2&limit=100');
   });
 
@@ -138,11 +139,52 @@ describe('chat messages', () => {
       scheduledEndAt: '',
       status: 'CONFIRMED',
     };
-    expect(chatPartner({ ...base, astrologer: { fullName: ' Rohan ' } }).name).toBe('Rohan');
+    expect(
+      chatPartner({
+        ...base,
+        astrologer: { fullName: ' Rohan ' },
+        astrologerIsSocketConnected: true,
+      }),
+    ).toEqual({ id: 'a1', name: 'Rohan', photo: null, online: true, verified: true });
     expect(
       chatPartner({ ...base, astrologer: { fullName: 'Rohan', isPendingDeletion: true } }),
-    ).toEqual({ name: 'Astro Sewa Astrologer', photo: null });
+    ).toEqual({
+      id: 'a1',
+      name: 'Astro Sewa Astrologer',
+      photo: null,
+      online: false,
+      verified: false,
+    });
     expect(chatPartner(undefined).name).toBe('Astrologer');
+  });
+
+  it("shows the client on the astrologer's side", () => {
+    const base = {
+      _id: 'b1',
+      astrologerId: 'a1',
+      userId: 'u1',
+      scheduledStartAt: '',
+      scheduledEndAt: '',
+      status: 'CONFIRMED',
+      // The astrologer's own online flag must not be read as the client's.
+      astrologerIsSocketConnected: true,
+    };
+    expect(
+      chatPartner(
+        { ...base, user: { fullName: 'Sita', profilePicture: { url: 'https://x/p.jpg' } } },
+        'astrologer',
+      ),
+    ).toEqual({ id: 'u1', name: 'Sita', photo: 'https://x/p.jpg', online: false, verified: false });
+    expect(
+      chatPartner(
+        { ...base, user: { fullName: 'Sita' }, userIsSocketConnected: true },
+        'astrologer',
+      ).online,
+    ).toBe(true);
+    expect(
+      chatPartner({ ...base, user: { fullName: 'Sita', isPendingDeletion: true } }, 'astrologer'),
+    ).toMatchObject({ name: 'Astro Sewa User', photo: null });
+    expect(chatPartner(undefined, 'astrologer').name).toBe('Client');
   });
 
   it('reads call messages', () => {
@@ -150,8 +192,20 @@ describe('chat messages', () => {
     const call = (c: Record<string, unknown>, kind = 'call') =>
       toChatItem({ ...base, kind, message: 'x', call: c }, 'u1');
     expect(
-      call({ callType: 'audio', status: 'ended', connectionSchedule: 'b1', answeredAt: '2026', durationSec: 42 }).call,
-    ).toEqual({ callType: 'audio', status: 'ended', bookingId: 'b1', answered: true, durationSec: 42 });
+      call({
+        callType: 'audio',
+        status: 'ended',
+        connectionSchedule: 'b1',
+        answeredAt: '2026',
+        durationSec: 42,
+      }).call,
+    ).toEqual({
+      callType: 'audio',
+      status: 'ended',
+      bookingId: 'b1',
+      answered: true,
+      durationSec: 42,
+    });
     expect(call({ callType: 'video', status: 'started' }).call).toEqual({
       callType: 'video',
       status: 'started',
@@ -178,15 +232,25 @@ describe('chat messages', () => {
       missed: false,
     });
     expect(callBubbleText(c('started'), false, 'Rowisee').detail).toBe('Waiting for you to join');
-    expect(callBubbleText(c('ongoing', { answered: true }), false, 'R').detail).toBe('Call in progress');
-    expect(callBubbleText(c('ended'), true, 'R')).toEqual({ title: 'Video call', detail: 'No answer', missed: false });
+    expect(callBubbleText(c('ongoing', { answered: true }), false, 'R').detail).toBe(
+      'Call in progress',
+    );
+    expect(callBubbleText(c('ended'), true, 'R')).toEqual({
+      title: 'Video call',
+      detail: 'No answer',
+      missed: false,
+    });
     expect(callBubbleText({ ...c('ended'), callType: 'audio' }, false, 'R')).toEqual({
       title: 'Missed voice call',
       detail: null,
       missed: true,
     });
-    expect(callBubbleText(c('ended', { answered: true, durationSec: 42 }), true, 'R').detail).toBe('42 sec');
-    expect(callBubbleText(c('ended', { answered: true, durationSec: 250 }), true, 'R').detail).toBe('4 min');
+    expect(callBubbleText(c('ended', { answered: true, durationSec: 42 }), true, 'R').detail).toBe(
+      '42 sec',
+    );
+    expect(callBubbleText(c('ended', { answered: true, durationSec: 250 }), true, 'R').detail).toBe(
+      '4 min',
+    );
     expect(callBubbleText(c('ended', { answered: true }), true, 'R').detail).toBe('Ended');
   });
 

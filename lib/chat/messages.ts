@@ -1,14 +1,18 @@
 // Consultation chat, as the app's ChatDetailsScreen + useChatDetails (ap src/screens/Chat, src/hooks).
 
+import { clientShown, type AstrologerBooking } from '@/lib/astrologer/home';
 import { astrologerShown, type Consultation } from '@/lib/booking/consultations';
 import { tryGetPublicBackendBaseUrl } from '@/lib/utils/url';
 
 /** Messages per history page (the app asks for 100). */
 export const CHAT_PAGE_LIMIT = 100;
 
-/** The chat of a booking: a sub-page of My Consultations, so the tab stays lit and back goes to the list. */
-export function chatPath(bookingId: string): string {
-  return `/client/consultations/${encodeURIComponent(bookingId)}`;
+/** Whose side of the chat this page is: the client's or the astrologer's (the app checks roles[0] the same way). */
+export type ChatRole = 'client' | 'astrologer';
+
+/** The chat of a booking: a sub-page of the role's consultations, so that tab stays lit. */
+export function chatPath(bookingId: string, role: ChatRole = 'client'): string {
+  return `/${role}/consultations/${encodeURIComponent(bookingId)}`;
 }
 
 /** The chat socket lives at the API host's root, not under /api/v1. Null when the env is missing. */
@@ -43,10 +47,14 @@ export type ChatBooking = Pick<
   | 'chatId'
   | 'reviewId'
   | 'isFreeConsultation'
-> & {
-  /** The astrologer has the chat socket open (the app's Online/Offline). */
-  astrologerIsSocketConnected?: boolean;
-};
+> &
+  Pick<AstrologerBooking, 'user'> & {
+    userId?: string;
+    /** The astrologer has the chat socket open (the client's Online/Offline). */
+    astrologerIsSocketConnected?: boolean;
+    /** The client has the chat socket open (the astrologer's Online/Offline). */
+    userIsSocketConnected?: boolean;
+  };
 
 /** Call messages (backend ChatCallSignalService): one per call, updated as it goes started -> ongoing -> ended. */
 export type ChatCallStatus = 'started' | 'ongoing' | 'ended';
@@ -252,11 +260,41 @@ export function hasOlderPage(page: ChatMessagesPage | undefined): boolean {
   return !!page && page.pagination.page < page.pagination.pages;
 }
 
-/** Who the client is talking to: hidden once the astrologer's account is being deleted (the app). */
-export function chatPartner(b: ChatBooking | undefined): { name: string; photo: string | null } {
-  if (!b) return { name: 'Astrologer', photo: null };
-  const { name, photo } = astrologerShown(b as Consultation);
-  return { name, photo };
+export type ChatPartner = {
+  /** Their user id (report, block); null until the booking is loaded. */
+  id: string | null;
+  name: string;
+  photo: string | null;
+  online: boolean;
+  /** The astrologer's verified tick (shown to clients only). */
+  verified: boolean;
+};
+
+/**
+ * Who this person is talking to: the astrologer for a client, the client for an astrologer (the app's
+ * useChatDetails). Either is hidden once their account is being deleted.
+ */
+export function chatPartner(b: ChatBooking | undefined, role: ChatRole = 'client'): ChatPartner {
+  if (role === 'astrologer') {
+    if (!b) return { id: null, name: 'Client', photo: null, online: false, verified: false };
+    const { name, photo } = clientShown(b as AstrologerBooking);
+    return {
+      id: b.userId || null,
+      name,
+      photo,
+      online: !!b.userIsSocketConnected,
+      verified: false,
+    };
+  }
+  if (!b) return { id: null, name: 'Astrologer', photo: null, online: false, verified: false };
+  const { name, photo, gone } = astrologerShown(b as Consultation);
+  return {
+    id: b.astrologerId || null,
+    name,
+    photo,
+    online: !!b.astrologerIsSocketConnected,
+    verified: !gone,
+  };
 }
 
 function sameDay(a: Date, b: Date): boolean {

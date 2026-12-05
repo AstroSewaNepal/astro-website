@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,6 +57,8 @@ import {
   type BookingAvailability,
 } from '@/lib/astrologer/home';
 import { clockTime, isInProgress } from '@/lib/booking/consultations';
+import { astrologerReschedulePath } from '@/lib/booking/reschedule';
+import { chatPath } from '@/lib/chat/messages';
 import { shortDate } from '@/lib/booking/subscriptions';
 
 import { BroadcastIcon, CalendarDuotoneIcon, CallIcon, PlayIcon } from './home-icons';
@@ -430,7 +433,10 @@ function BookingCard({
   onCancelled: () => void;
 }) {
   const backend = useBackendClient();
+  const router = useRouter();
   const { name, photo } = clientShown(b);
+  // The app hides the card's buttons once the client's account is being deleted.
+  const gone = !!b.user?.isPendingDeletion;
   const free = !!b.isFreeConsultation;
   const chip = bookingChip(b);
   const lines = bookingLines(b);
@@ -444,7 +450,6 @@ function BookingCard({
     },
   });
 
-  const greyed = clsx(outlineButton, 'opacity-50');
   return (
     <article className={cardClass}>
       <div className={detailsClass}>
@@ -478,48 +483,55 @@ function BookingCard({
         </div>
       </div>
 
-      <div className={actionsClass}>
-        {free ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (isInProgress(b, new Date()) || new Date() >= new Date(b.scheduledStartAt)) {
-                onNotice({
-                  tone: 'error',
-                  title: 'Could not cancel the free chat',
-                  text: "A free chat can't be cancelled once it has started.",
-                });
-                return;
-              }
-              cancel.reset();
-              setCancelling(true);
-            }}
-            className={outlineButton}
-          >
-            <X className="h-4 w-4" aria-hidden />
-            Cancel
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-disabled
-            onClick={() => onNotice({ tone: 'info', text: COMING_SOON.reschedule })}
-            className={greyed}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden />
-            Reschedule
-          </button>
-        )}
-        <button
-          type="button"
-          aria-disabled
-          onClick={() => onNotice({ tone: 'info', text: COMING_SOON.chat })}
-          className={clsx(solidButton, 'opacity-50')}
-        >
-          <MessageSquareText className="h-4 w-4" aria-hidden />
-          Chat
-        </button>
-      </div>
+      {gone ? null : (
+        <div className={actionsClass}>
+          {free ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (isInProgress(b, new Date()) || new Date() >= new Date(b.scheduledStartAt)) {
+                  onNotice({
+                    tone: 'error',
+                    title: 'Could not cancel the free chat',
+                    text: "A free chat can't be cancelled once it has started.",
+                  });
+                  return;
+                }
+                cancel.reset();
+                setCancelling(true);
+              }}
+              className={outlineButton}
+            >
+              <X className="h-4 w-4" aria-hidden />
+              Cancel
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                // The app's rule: not while the session is running (the backend allows it, the app doesn't).
+                if (isInProgress(b, new Date())) {
+                  onNotice({
+                    tone: 'error',
+                    title: 'Could not reschedule',
+                    text: 'You cannot reschedule during the scheduled consultation time.',
+                  });
+                  return;
+                }
+                router.push(astrologerReschedulePath(b._id));
+              }}
+              className={outlineButton}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden />
+              Reschedule
+            </button>
+          )}
+          <Link href={chatPath(b._id, 'astrologer')} className={solidButton}>
+            <MessageSquareText className="h-4 w-4" aria-hidden />
+            Chat
+          </Link>
+        </div>
+      )}
 
       {free ? (
         <CancelFreeChatDialog

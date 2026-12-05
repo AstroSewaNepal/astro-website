@@ -17,10 +17,25 @@ export type BookingDetails = {
   scheduledEndAt: string;
   package?: { _id?: string; packageType?: string; consultationMinutes?: number } | null;
   subscriptionId?: string | null;
+  /** The client (the astrologer's reschedule names them). */
+  user?: { fullName?: string | null } | null;
 };
 
 const profileBase = (astrologerId: string) =>
   `/astrologer-profile/${encodeURIComponent(astrologerId)}`;
+
+/** Length of the booked session in minutes (the astrologer's reschedule: a plan session has no package). */
+export function bookingMinutes(
+  b: Pick<BookingDetails, 'scheduledStartAt' | 'scheduledEndAt'>,
+): number {
+  const ms = new Date(b.scheduledEndAt).getTime() - new Date(b.scheduledStartAt).getTime();
+  return Number.isFinite(ms) && ms > 0 ? Math.round(ms / 60_000) : 0;
+}
+
+/** Home's Reschedule on the astrologer's side: their own page for moving that booking. */
+export function astrologerReschedulePath(bookingId: string): string {
+  return `/astrologer/consultations/${encodeURIComponent(bookingId)}/reschedule`;
+}
 
 /** My Consultations' Reschedule: the schedule page for that booking. */
 export function reschedulePath(astrologerId: string, bookingId: string): string {

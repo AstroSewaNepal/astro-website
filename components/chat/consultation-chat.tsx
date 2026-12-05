@@ -77,6 +77,7 @@ import {
   type ChatCallInfo,
   type ChatItem,
   type ChatMessagesPage,
+  type ChatRole,
 } from '@/lib/chat/messages';
 import { BLOCKED_CHAT_TEXT, BLOCKED_IDS_KEY, type ReportTarget } from '@/lib/moderation';
 
@@ -109,11 +110,22 @@ function readTosAccepted(): boolean {
   }
 }
 
+/** Where an astrologer's chat leads back to: Home, where their upcoming bookings are (the app). */
+const ASTROLOGER_HOME = '/astrologer';
+
 /**
  * A consultation's chat (the app's ChatDetailsScreen) in the Figma Chat panel: header, terms banner, history with day
- * chips, live messages and typing over the socket, composer.
+ * chips, live messages and typing over the socket, composer. One screen for both sides, like the app: `role` says
+ * whose page it is (the client's, or the astrologer's with the client as the partner and no review).
  */
-export function ConsultationChat({ bookingId }: { bookingId: string }) {
+export function ConsultationChat({
+  bookingId,
+  role = 'client',
+}: {
+  bookingId: string;
+  role?: ChatRole;
+}) {
+  const isClient = role === 'client';
   const backend = useBackendClient();
   const { data: session } = useSession();
   const myId = session?.user?.id;
@@ -156,7 +168,7 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
     enabled: !!chatId && showChat,
   });
 
-  // The astrologer ended it (chat_ended from someone else): the review says so, like the app.
+  // The other side ended it (chat_ended from someone else): the client's review says so, like the app.
   const [endedByPartner, setEndedByPartner] = useState(false);
   const onEnded = useCallback(
     (endedBy: string | null) => {
@@ -167,43 +179,43 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
   const chat = useChatLive({ chatId, myId, bookingId, enabled: phase === 'active', onEnded });
   const past = useMemo(() => historyItems(history.data?.pages ?? [], myId), [history.data, myId]);
   const items = useMemo(() => timeline(past, chat.live), [past, chat.live]);
-  const partner = chatPartner(booking.data);
+  const partner = chatPartner(booking.data, role);
   const viewer = useImageViewer();
 
   // Report and block (the app's chat menu and message long-press). The backend refuses messages either way once one
   // side has blocked the other, so a blocked chat shows why instead of a composer that can only fail.
-  const astrologerId = booking.data?.astrologerId ?? null;
+  const partnerId = partner.id;
   const blockedIds = useQuery({
     queryKey: BLOCKED_IDS_KEY,
     queryFn: () => backend.get<string[]>('/blocks/ids'),
-    enabled: !!astrologerId,
+    enabled: !!partnerId,
     staleTime: 60_000,
   });
   const [blockedHere, setBlockedHere] = useState(false);
   const blocked =
     blockedHere ||
-    (!!astrologerId && Array.isArray(blockedIds.data) && blockedIds.data.includes(astrologerId));
+    (!!partnerId && Array.isArray(blockedIds.data) && blockedIds.data.includes(partnerId));
   const [report, setReport] = useState<{ title: string; target: ReportTarget } | null>(null);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const reportMessage = useCallback(
     (item: ChatItem) => {
-      if (!astrologerId) return;
+      if (!partnerId) return;
       setReport({
         title: 'Report message',
         target: {
           targetType: 'CHAT_MESSAGE',
           targetId: item.id,
-          reportedUserId: astrologerId,
+          reportedUserId: partnerId,
           contentSnapshot: item.text || undefined,
           chatId: chatId ?? undefined,
         },
       });
     },
-    [astrologerId, chatId],
+    [partnerId, chatId],
   );
 
   // Ending the session (the app's openPostEndUI): End Chat, the timer running out, or the other side ending it all
-  // leave the booking COMPLETED and open the review.
+  // leave the booking COMPLETED and open the client's review (an astrologer gets the ended bar only).
   const queryClient = useQueryClient();
   const endSession = useMutation({
     mutationFn: () => backend.patch(`/connection-schedule/${encodeURIComponent(bookingId)}/end`),
@@ -224,7 +236,7 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
     if (needsEnd && endIdle) endNow();
   }, [needsEnd, endIdle, endNow]);
   const reviewOpen =
-    sessionOver && review === 'pending' && !!booking.data && !booking.data.reviewId;
+    isClient && sessionOver && review === 'pending' && !!booking.data && !booking.data.reviewId;
   const confirmEndChat = () => {
     setConfirmEnd(false);
     setEndRequested(true);
@@ -276,7 +288,8 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
       callType,
       partner: { name: partner.name, photo: partner.photo },
       endsAt: new Date(booking.data.scheduledEndAt).getTime(),
-      astrologerId: booking.data.astrologerId,
+      // Only a client's call opens the review when the time runs out (the provider's onTimeUp).
+      ...(isClient ? { astrologerId: booking.data.astrologerId } : {}),
     });
   };
   // A call message's Join: this booking's call, still open, while no call is open in this tab (one chat holds the
@@ -316,8 +329,8 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
         <header className="flex items-center gap-3 border-b border-[#e8ddd0] bg-[#F8F3DF] px-4 py-3 max-lg:pl-1 max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pl-3 lg:pr-6">
           {/* The chat's own back: phones cover the site's back link, and desktop leaves it out for a taller panel. */}
           <Link
-            href={consultationsPath()}
-            aria-label="Back to My Consultations"
+            href={isClient ? consultationsPath() : ASTROLOGER_HOME}
+            aria-label={isClient ? 'Back to My Consultations' : 'Back to Home'}
             className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg text-[#611508] lg:w-9 lg:hover:bg-[#efe4d2]"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden />
@@ -326,7 +339,7 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[17px] font-semibold text-[#611508] lg:text-[19px]">
               <span className="truncate">{booking.isPending ? 'Loading…' : partner.name}</span>
-              {booking.data && !booking.data.astrologer?.isPendingDeletion ? (
+              {booking.data && partner.verified ? (
                 <BadgeCheck className="h-4 w-4 shrink-0 text-[#720A0B]" aria-label="Verified" />
               ) : null}
             </p>
@@ -335,10 +348,10 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
                 <span
                   className={clsx(
                     'font-medium',
-                    booking.data.astrologerIsSocketConnected ? 'text-[#15B763]' : 'text-[#FF3B3B]',
+                    partner.online ? 'text-[#15B763]' : 'text-[#FF3B3B]',
                   )}
                 >
-                  {booking.data.astrologerIsSocketConnected ? 'Online' : 'Offline'}
+                  {partner.online ? 'Online' : 'Offline'}
                 </span>
                 <SessionTimer endAt={booking.data.scheduledEndAt} ended={phase === 'ended'} />
               </p>
@@ -374,7 +387,7 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
               </button>
             </div>
           ) : null}
-          {astrologerId ? (
+          {partnerId ? (
             // Not modal: a modal menu that opens a dialog can leave the page unclickable (Radix).
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger
@@ -393,11 +406,12 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
                 <DropdownMenuItem
                   onSelect={() =>
                     setReport({
-                      title: 'Report astrologer',
+                      // The app reports an astrologer as ASTROLOGER and a client as USER.
+                      title: isClient ? 'Report astrologer' : 'Report client',
                       target: {
-                        targetType: 'ASTROLOGER',
-                        targetId: astrologerId,
-                        reportedUserId: astrologerId,
+                        targetType: isClient ? 'ASTROLOGER' : 'USER',
+                        targetId: partnerId,
+                        reportedUserId: partnerId,
                         chatId: chatId ?? undefined,
                       },
                     })
@@ -513,7 +527,7 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
             onRetry={chat.retry}
             onDiscard={chat.discard}
             onOpenImage={viewer.open}
-            onReport={astrologerId ? reportMessage : undefined}
+            onReport={partnerId ? reportMessage : undefined}
             canJoinCall={canJoinCall}
             onJoinCall={startCall}
           />
@@ -524,7 +538,16 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
             role="status"
             className="flex flex-col items-center gap-1.5 border-t border-[#e8ddd0] bg-[#efe4d2] px-4 py-3 text-center text-[15px]"
           >
-            {review === 'done' ? (
+            {!isClient ? (
+              // The app's astrologer end sheet (chatAstrologer.consultationEnd), as a bar like the client's.
+              <>
+                <p className="font-medium text-[#611508]">Your consultation has ended.</p>
+                <p className="max-w-md text-[14px] text-[#3b3b3b]">
+                  Thank you for connecting with the client. You can connect with them again if they
+                  book another appointment.
+                </p>
+              </>
+            ) : review === 'done' ? (
               <p className="text-[#1f4d23]">
                 <b>Thank you!</b> Your rating has been submitted successfully.
               </p>
@@ -532,7 +555,8 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
               <p className="font-medium text-[#611508]">This consultation has ended.</p>
             )}
             <div className="flex gap-5 text-[14px] font-semibold text-[#720A0B]">
-              {review === 'closed' &&
+              {isClient &&
+              review === 'closed' &&
               booking.data?.status === 'COMPLETED' &&
               !booking.data.reviewId ? (
                 <button
@@ -543,9 +567,15 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
                   Leave a Review
                 </button>
               ) : null}
-              <Link href={consultationsPath('completed')} className="hover:underline">
-                My Consultations
-              </Link>
+              {isClient ? (
+                <Link href={consultationsPath('completed')} className="hover:underline">
+                  My Consultations
+                </Link>
+              ) : (
+                <Link href={ASTROLOGER_HOME} className="hover:underline">
+                  Back to Home
+                </Link>
+              )}
             </div>
           </div>
         ) : blocked ? (
@@ -558,7 +588,7 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
               {BLOCKED_CHAT_TEXT}
             </p>
             <Link
-              href={settingsPaths('client').blockedUsers}
+              href={settingsPaths(role).blockedUsers}
               className="text-[14px] font-semibold text-[#720A0B] hover:underline"
             >
               Blocked users
@@ -590,9 +620,9 @@ export function ConsultationChat({ bookingId }: { bookingId: string }) {
             onClose={() => setReport(null)}
           />
         ) : null}
-        {astrologerId ? (
+        {partnerId ? (
           <BlockDialog
-            user={{ id: astrologerId, name: partner.name }}
+            user={{ id: partnerId, name: partner.name }}
             open={confirmBlock}
             onOpenChange={setConfirmBlock}
             onBlocked={() => setBlockedHere(true)}
