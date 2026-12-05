@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -53,6 +54,7 @@ import { useCalls } from '@/components/call/call-provider';
 import { settingsPaths } from '@/lib/account/settings';
 import { consultationsPath } from '@/lib/booking/consultations';
 import { FREE_CHAT_CALLS_MESSAGE } from '@/lib/booking/free-chat';
+import { INCOMING_CALL_EVENT, autoCallType, callFromChatItem } from '@/lib/call/incoming';
 import { CHAT_IMAGE_ACCEPT } from '@/lib/chat/image';
 import { timeline } from '@/lib/chat/live';
 import {
@@ -292,6 +294,35 @@ export function ConsultationChat({
       ...(isClient ? { astrologerId: booking.data.astrologerId } : {}),
     });
   };
+  // Join on the incoming call card (components/call/incoming-call.tsx) opens this page with ?call=audio|video: the
+  // call starts as soon as it can (the app's autoStartVideoCall), once, and the parameter goes away.
+  const router = useRouter();
+  const pathname = usePathname();
+  const autoCall = autoCallType(useSearchParams().get('call'));
+  const [autoCallDone, setAutoCallDone] = useState(false);
+  const autoStart = !!autoCall && !autoCallDone && canCall && !callBusy && !freeChat;
+  useEffect(() => {
+    if (!autoStart || !autoCall) return;
+     
+    setAutoCallDone(true);
+    startCall(autoCall);
+    router.replace(pathname);
+    // startCall reads the booking that made autoStart true.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
+
+  // The other person calling while this chat is open: the page rings (their call message comes over the socket
+  // before any notification check would find it).
+  useEffect(() => {
+    const now = Date.now();
+    for (const item of items.slice(-5)) {
+      const call = callFromChatItem(item, bookingId, partner, now);
+      if (call) window.dispatchEvent(new CustomEvent(INCOMING_CALL_EVENT, { detail: call }));
+    }
+    // partner only names the ring; a new message is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, bookingId]);
+
   // A call message's Join: this booking's call, still open, while no call is open in this tab (one chat holds the
   // messages of every booking with the astrologer, so an older booking's call never offers it).
   const canJoinCall = (call: ChatCallInfo) =>

@@ -26,13 +26,21 @@ describe('notificationHref', () => {
       data: { connectionScheduleId: BOOKING, reminderMinutes: '15' },
     };
     expect(notificationHref(n, 'client')).toBe(`/client/consultations/${BOOKING}`);
-    expect(notificationHref(n, 'astrologer')).toBe('/astrologer');
+    expect(notificationHref(n, 'astrologer')).toBe(`/astrologer/consultations/${BOOKING}`);
   });
 
-  it('call opens that consultation chat for clients', () => {
+  it('call and chat open that consultation chat on either side', () => {
     const n = { type: 'video_call_participant_joined', data: { connectionScheduleId: BOOKING } };
     expect(notificationHref(n, 'client')).toBe(`/client/consultations/${BOOKING}`);
-    expect(notificationHref(n, 'astrologer')).toBe('/astrologer');
+    expect(notificationHref(n, 'astrologer')).toBe(`/astrologer/consultations/${BOOKING}`);
+    const chat = { type: 'chat_message', data: { connectionScheduleId: BOOKING } };
+    expect(notificationHref(chat, 'astrologer')).toBe(`/astrologer/consultations/${BOOKING}`);
+    expect(
+      notificationHref(
+        { type: 'chat_message', data: { connectionScheduleId: '../x' } },
+        'astrologer',
+      ),
+    ).toBe('/astrologer');
   });
 
   it('call without a usable booking id falls back to the list', () => {

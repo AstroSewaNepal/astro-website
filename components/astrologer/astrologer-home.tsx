@@ -7,6 +7,7 @@ import { useSession } from 'next-auth/react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BellRing,
   CalendarDays,
   Clock3,
   MessageCircle,
@@ -211,6 +212,16 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
           </ControlCard>
         </div>
         {notice ? <NoticeBar notice={notice} onClose={() => setNotice(null)} /> : null}
+        {bookingOn ? (
+          // The web can't ring like the app: a call rings only while a page of the site is open (doc 22).
+          <p className="mt-3 flex items-start gap-2 rounded-xl bg-app-primary-50 px-3 py-2 font-app text-[14px] text-app-primary-900 lg:mt-4">
+            <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <span>
+              Keep AstroSewa open around your consultation times: on the web, a client&apos;s call
+              rings only while a page of the site is open.
+            </span>
+          </p>
+        ) : null}
       </section>
 
       <section>

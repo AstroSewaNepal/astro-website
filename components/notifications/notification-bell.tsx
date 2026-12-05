@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
 
+import { IncomingCallRinger } from '@/components/call/incoming-call';
 import TransparentBellIcon from '@/components/icons/bell';
 import { NotificationToasts } from '@/components/notifications/notification-toasts';
 import { usePushSync } from '@/hooks/use-push';
@@ -46,6 +47,8 @@ export function NotificationBell({ kind }: { kind: PrivateKind }) {
       </Link>
       {/* Same lifetime as the bell (signed in), and it shares the bell's count check. */}
       <NotificationToasts kind={kind} />
+      {/* Rings for consultation calls on any page (it uses the same notification checks). */}
+      <IncomingCallRinger kind={kind} />
     </>
   );
 }
