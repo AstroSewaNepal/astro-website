@@ -43,11 +43,19 @@ it('knows the public pages clients see in their shell', () => {
   expect(isClientShellPage('/astrologers-x')).toBe(false);
 });
 
+describe('astrologer reschedule', () => {
+  it('goes back to Home, where the booking card is', () => {
+    expect(parentPage('/astrologer/consultations/abc123/reschedule')).toBe('/astrologer');
+  });
+});
+
 describe('hasOwnBack', () => {
   it('is only the chat page', () => {
     expect(hasOwnBack('/client/consultations/abc123')).toBe(true);
     expect(hasOwnBack('/client/consultations')).toBe(false);
     expect(hasOwnBack('/client/consultations/abc123/more')).toBe(false);
+    expect(hasOwnBack('/astrologer/consultations/abc123')).toBe(true);
+    expect(hasOwnBack('/astrologer/consultations/abc123/reschedule')).toBe(false);
     expect(hasOwnBack('/client/settings/security')).toBe(false);
   });
 });

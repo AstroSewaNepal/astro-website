@@ -53,6 +53,7 @@ export type AstrologerBooking = Consultation & {
     _id?: string;
     fullName?: string | null;
     profilePicture?: { url?: string | null; thumbnail?: { url?: string | null } | null } | null;
+    isPendingDeletion?: boolean;
   } | null;
 };
 
@@ -62,7 +63,9 @@ export const upcomingBookingsPath = (userId: string) =>
 export const upcomingBookingsKey = (userId: string) =>
   ['astrologer', 'upcoming-bookings', userId] as const;
 
+/** The client on a booking; hidden once their account is being deleted (the app's "Astro Sewa User"). */
 export function clientShown(b: AstrologerBooking): { name: string; photo: string | null } {
+  if (b.user?.isPendingDeletion) return { name: 'Astro Sewa User', photo: null };
   return {
     name: b.user?.fullName?.trim() || 'Client',
     photo: b.user?.profilePicture?.thumbnail?.url || b.user?.profilePicture?.url || null,
@@ -111,7 +114,5 @@ export const astrologerFreeChatKey = (userId: string) =>
 
 /** Buttons whose screens come with later docs: greyed, and this note when pressed. */
 export const COMING_SOON = {
-  chat: 'Chatting with clients from the web is coming soon. For now, please use the AstroSewa app.',
-  reschedule: 'Rescheduling from the web is coming soon. For now, please use the AstroSewa app.',
   live: 'Going live from the web is coming soon. For now, please use the AstroSewa app.',
 } as const;

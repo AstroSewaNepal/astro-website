@@ -163,6 +163,8 @@ const PARENT_PAGES: {
   { pattern: /^\/astrologer\/(packages|schedule)$/, parent: () => '/astrologer/settings' },
   // The astrologer's Edit Profile goes back to their profile.
   { pattern: /^\/astrologer\/profile\/edit$/, parent: () => '/astrologer/profile' },
+  // An astrologer moves a booking from its card on Home.
+  { pattern: /^\/astrologer\/consultations\/[^/]+\/reschedule$/, parent: () => '/astrologer' },
   // A saved report goes back to its tab of Astro Reports (its edit form goes back to it, one level up).
   {
     pattern: /^\/client\/reports\/(kundali|match)\/[^/]+$/,
@@ -179,7 +181,10 @@ const PARENT_PAGES: {
 /** Pages that draw their own back control (the chat), so the shell's back link would only take room from them. */
 export function hasOwnBack(pathname: string): boolean {
   // The product page links back to its category itself.
-  return /^\/client\/consultations\/[^/]+$/.test(pathname) || /^\/remedy\/[^/]+$/.test(pathname);
+  return (
+    /^\/(client|astrologer)\/consultations\/[^/]+$/.test(pathname) ||
+    /^\/remedy\/[^/]+$/.test(pathname)
+  );
 }
 
 /**
