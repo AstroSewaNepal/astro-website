@@ -148,6 +148,8 @@ export interface LiveRemotePublication {
 
 export interface LiveRemoteParticipant {
   identity: string;
+  /** The display name from the token (the host's viewer list). */
+  name?: string;
   metadata?: string;
   isCameraEnabled: boolean;
   isMicrophoneEnabled: boolean;
