@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { UserNotification } from '@/lib/notifications/list';
-import { MAX_TOASTS, pickToasts, TOAST_MAX_AGE_MS } from '@/lib/notifications/toasts';
+import {
+  MAX_TOASTS,
+  pickToasts,
+  TOAST_MAX_AGE_MS,
+  toastHiddenOn,
+} from '@/lib/notifications/toasts';
 
 const NOW = Date.parse('2026-11-15T10:00:00Z');
 const row = (id: string, minsAgo: number, read = false): UserNotification => ({
@@ -47,5 +52,23 @@ describe('pickToasts', () => {
 
   it('ignores a bad date', () => {
     expect(pickToasts([{ ...row('a', 0), createdAt: 'nope' }], 1, new Set(), NOW)).toEqual([]);
+  });
+});
+
+describe('toastHiddenOn', () => {
+  it('shows booking news on Home and the lists, where nothing else would say it', () => {
+    expect(toastHiddenOn('/astrologer', '/astrologer')).toBe(false);
+    expect(toastHiddenOn('/client/consultations', '/client/consultations')).toBe(false);
+  });
+
+  it('leaves it out only on the chat it opens', () => {
+    expect(toastHiddenOn('/client/consultations/b1', '/client/consultations/b1')).toBe(true);
+    expect(toastHiddenOn('/astrologer/consultations/b1', '/astrologer/consultations/b1')).toBe(
+      true,
+    );
+    expect(toastHiddenOn('/astrologer/consultations/b1', '/astrologer/consultations/b2')).toBe(
+      false,
+    );
+    expect(toastHiddenOn('/astrologer/consultations/b1', '/astrologer')).toBe(false);
   });
 });

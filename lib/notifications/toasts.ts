@@ -52,3 +52,15 @@ export function rememberToasted(ids: string[]): void {
     // Blocked storage: another tab may show the same toast, nothing worse.
   }
 }
+
+/** A consultation's chat page (either side). */
+const CHAT_PAGE = /^\/(client|astrologer)\/consultations\/[^/?#]+$/;
+
+/**
+ * Whether a toast is left out because the page already shows it: only the chat it opens, which updates live. Home and
+ * the lists don't, so a booking change or reminder shows there too (Rabin, 2026-12-06: an astrologer waiting on
+ * Home must see a reschedule). Web push stays quiet while a page is on screen, so this toast is the only sign.
+ */
+export function toastHiddenOn(href: string, path: string): boolean {
+  return href === path && CHAT_PAGE.test(path);
+}

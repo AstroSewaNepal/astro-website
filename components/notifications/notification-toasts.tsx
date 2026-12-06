@@ -16,14 +16,14 @@ import {
   notificationsPagePath,
   type UserNotification,
 } from '@/lib/notifications/list';
-import { TOAST_SHOW_MS } from '@/lib/notifications/toasts';
+import { TOAST_SHOW_MS, toastHiddenOn } from '@/lib/notifications/toasts';
 
 type Toast = { n: UserNotification; href: string };
 
 /**
  * Small cards for new notifications on any page (doc 09 step 5): top of the screen on phones, bottom right on
  * desktop. Each hides after 5 s (kept while the pointer is on it); tap = the list row's page, marked read. Not shown
- * on the notifications page (the list itself updates) nor for the page you're already on.
+ * on the notifications page (the list itself updates) nor on the chat it opens (toastHiddenOn).
  * Rendered into <body>: the header (where the bell lives) is hidden on full-screen phone pages.
  */
 export function NotificationToasts({ kind }: { kind: PrivateKind }) {
@@ -66,7 +66,7 @@ export function NotificationToasts({ kind }: { kind: PrivateKind }) {
       if (path === notificationsPagePath(kind)) return;
       const fresh = items
         .map(n => ({ n, href: notificationHref(n, kind) }))
-        .filter(t => t.href !== path);
+        .filter(t => !toastHiddenOn(t.href, path));
       if (!fresh.length) return;
       setToasts(list => [...fresh, ...list.filter(t => !fresh.some(f => f.n._id === t.n._id))]);
       fresh.forEach(t => startTimer(t.n._id));
