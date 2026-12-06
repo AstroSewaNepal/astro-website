@@ -163,6 +163,8 @@ const PARENT_PAGES: {
   { pattern: /^\/astrologer\/(packages|schedule)$/, parent: () => '/astrologer/settings' },
   // The astrologer's Edit Profile goes back to their profile.
   { pattern: /^\/astrologer\/profile\/edit$/, parent: () => '/astrologer/profile' },
+  // Going live is started from the Live card on Home.
+  { pattern: /^\/astrologer\/live$/, parent: () => '/astrologer' },
   // An astrologer moves a booking from its card on Home.
   { pattern: /^\/astrologer\/consultations\/[^/]+\/reschedule$/, parent: () => '/astrologer' },
   // A saved report goes back to its tab of Astro Reports (its edit form goes back to it, one level up).

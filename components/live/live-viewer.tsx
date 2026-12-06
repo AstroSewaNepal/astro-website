@@ -14,6 +14,7 @@ import { LiveCallSheet } from '@/components/live/live-call-sheet';
 import { LiveChatFeed, LiveComposer } from '@/components/live/live-chat';
 import { LiveGiftFloats } from '@/components/live/live-gift-floats';
 import { LiveGiftSheet } from '@/components/live/live-gift-sheet';
+import { Avatar, Centered, CountdownPill, LiveToast, type LiveToastMessage } from '@/components/live/live-bits';
 import { LIVE_ROOMS_KEY } from '@/components/live/live-feed';
 import { ModerationMenu } from '@/components/moderation/moderation-menu';
 import {
@@ -41,7 +42,7 @@ import { takeLiveReturnNote } from '@/lib/live/return-note';
 import { BLOCKED_IDS_KEY, withoutBlockedComments } from '@/lib/moderation';
 import { compactCount, formatCallSlotPrice, LIVE_FEED_POLL_MS, livePath, stableRooms } from '@/lib/live/feed';
 import type { LiveSession, LiveState } from '@/lib/live/session';
-import { callBannerText, countdownTone, feedItems, formatCountdown, neighbours, swipeDirection, type SwipePoint } from '@/lib/live/ui';
+import { callBannerText, feedItems, neighbours, swipeDirection, type SwipePoint } from '@/lib/live/ui';
 
 type Me = { id: string; name: string };
 
@@ -501,33 +502,6 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
 
 const ERROR_TOAST_ID = -1_000_000;
 
-type LiveToastMessage = { id: number; tone: 'good' | 'info' | 'bad'; title: string; text: string };
-
-/** The app's live toast: one line or two over the stream, gone after a few seconds or a tap. */
-function LiveToast({ toast, onDismiss }: { toast: LiveToastMessage; onDismiss: () => void }) {
-  const { id, tone } = toast;
-  useEffect(() => {
-    const timer = setTimeout(onDismiss, tone === 'bad' ? 8000 : 5000);
-    return () => clearTimeout(timer);
-  }, [id, tone, onDismiss]);
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-[max(72px,calc(env(safe-area-inset-top)+64px))] z-[95] flex justify-center px-4">
-      <button
-        type="button"
-        role="status"
-        aria-live="polite"
-        onClick={onDismiss}
-        className={clsx(
-          'pointer-events-auto flex w-full max-w-[420px] flex-col gap-0.5 rounded-2xl px-4 py-3 text-left font-app shadow-lg',
-          toast.tone === 'good' ? 'bg-[#1f5130] text-white' : toast.tone === 'bad' ? 'bg-[#7a1f1a] text-white' : 'bg-[#2b1b14]/95 text-white',
-        )}
-      >
-        <span className="text-[15px] font-semibold">{toast.title}</span>
-        {toast.text ? <span className="text-[13px] text-white/85">{toast.text}</span> : null}
-      </button>
-    </div>
-  );
-}
 
 /**
  * The app's bottom queue notice: my place in the queue, or why Call is off, or the standing "calls are open" line.
@@ -807,27 +781,6 @@ function StreamOptions({ room, triggerClassName }: { room: LiveRoomSummary; trig
   );
 }
 
-function CountdownPill({ endsAt }: { endsAt: number }) {
-  const [left, setLeft] = useState(() => Math.ceil((endsAt - Date.now()) / 1000));
-  useEffect(() => {
-    const tick = () => setLeft(Math.ceil((endsAt - Date.now()) / 1000));
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-  const tone = countdownTone(left);
-  return (
-    <div
-      className={clsx(
-        'w-fit rounded-full px-3 py-1 font-app text-[12px] font-bold',
-        tone === 'urgent' ? 'bg-[#FF3B30] text-white' : tone === 'warning' ? 'bg-[#F5C542] text-black' : 'bg-black/55 text-white',
-      )}
-      aria-label="Time left in the call"
-    >
-      {formatCountdown(left)}
-    </div>
-  );
-}
 
 // ---- Actions (heart, share, call; gift comes with step 6) ----
 
@@ -1035,21 +988,7 @@ function LeaveDialog({
 
 // ---- Bits ----
 
-function Avatar({ url, name, size }: { url?: string | null; name: string; size: number }) {
-  const style = { width: size, height: size };
-  return url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" style={style} className="shrink-0 rounded-full object-cover" />
-  ) : (
-    <span style={{ ...style, fontSize: Math.round(size * 0.42) }} className="flex shrink-0 items-center justify-center rounded-full bg-[#F1DBD7] font-app font-semibold text-primary">
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
-}
 
-function Centered({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={clsx('absolute inset-0 flex flex-col items-center justify-center p-6 text-center', className)}>{children}</div>;
-}
 
 function ArrowButton({ children, label, disabled, onClick }: { children: React.ReactNode; label: string; disabled: boolean; onClick: () => void }) {
   return (

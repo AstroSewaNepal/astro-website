@@ -575,6 +575,11 @@ export class HostSession {
     this.set({ error: null });
   }
 
+  /** The stream that was in the way of Go Live is gone (it was ended from the page): a plain preview again. */
+  clearConflict(): void {
+    this.set({ alreadyLive: false, error: null });
+  }
+
   // ---- Leaving ----
 
   /** Ends the stream for everyone. A failure keeps the stream running and says so. */

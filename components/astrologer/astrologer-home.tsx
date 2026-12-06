@@ -48,7 +48,7 @@ import {
   canTurnOnBooking,
   setupLinks,
   clientShown,
-  COMING_SOON,
+  ASTROLOGER_LIVE_PATH,
   ownPackagesPath,
   ownWorkingHoursPath,
   TOGGLE_BOOKING_PATH,
@@ -203,15 +203,13 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
             note="Go live and take paid calls from viewers."
             live
           >
-            <button
-              type="button"
-              aria-disabled
-              onClick={() => setNotice({ tone: 'info', text: COMING_SOON.live })}
-              className="flex items-center gap-1 rounded-full bg-app-primary-400 px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary lg:px-6 lg:py-2 lg:text-[15px]"
+            <Link
+              href={ASTROLOGER_LIVE_PATH}
+              className="flex items-center gap-1 rounded-full bg-primary px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary lg:px-6 lg:py-2 lg:text-[15px]"
             >
               Start
               <PlayIcon className="h-[11px] w-[11px]" />
-            </button>
+            </Link>
           </ControlCard>
         </div>
         {notice ? <NoticeBar notice={notice} onClose={() => setNotice(null)} /> : null}

@@ -61,7 +61,9 @@ export function swipeDirection(start: SwipePoint, end: SwipePoint): 'up' | 'down
 /** Chat and gifts in one list, oldest first, for the feed. */
 export type LiveFeedItem =
   | { kind: 'comment'; id: string; name: string; text: string; sentAt: string; isHost: boolean; senderId: string }
-  | { kind: 'gift'; id: string; name: string; giftTitle: string; sentAt: string; giftImageUrl?: string };
+  | { kind: 'gift'; id: string; name: string; giftTitle: string; sentAt: string; giftImageUrl?: string }
+  /** "X joined": only the host's feed has these (lib/live/host-ui.ts). */
+  | { kind: 'join'; id: string; name: string; sentAt: string };
 
 export function feedItems(
   messages: { messageId: string; senderId: string; senderName: string; text: string; sentAt: string }[],
