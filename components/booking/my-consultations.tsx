@@ -29,6 +29,7 @@ import { ReviewDialog } from '@/components/booking/review-dialog';
 import { WaitingPackages } from '@/components/payments/waiting-packages';
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import { profilePath } from '@/lib/astrologers/list';
 import {
   CONSULTATION_TABS,
@@ -79,6 +80,8 @@ const SEARCH_DELAY_MS = 400;
  */
 export function MyConsultations({ initialTab }: { initialTab: ConsultationTab }) {
   const backend = useBackendClient();
+  // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
+  useRefreshOnBookingNews();
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const [tab, setTab] = useState<ConsultationTab>(initialTab);

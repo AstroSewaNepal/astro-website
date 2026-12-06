@@ -35,6 +35,7 @@ import { HomeScreenBanner } from '@/components/pwa/home-screen-banner';
 import { PushBanner } from '@/components/pwa/push-banner';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
   ASTROLOGER_FREE_CHAT_NOTICE_SEEN_PATH,
   ASTROLOGER_FREE_CHAT_PATH,
@@ -80,6 +81,8 @@ const sectionTitle =
  */
 export function AstrologerHome({ firstName }: { firstName?: string }) {
   const backend = useBackendClient();
+  // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
+  useRefreshOnBookingNews();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const userId = session?.user?.id ?? '';

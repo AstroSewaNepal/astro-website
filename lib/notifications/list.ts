@@ -37,6 +37,19 @@ export function announceNotificationsChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
 }
 
+/** Booking news (new, moved, cancelled, reminders) is saved and pushed with this type. */
+export const BOOKING_NOTIFICATION_TYPE = 'connection_schedule';
+
+/**
+ * Booking news arrived (push or the bell's check): pages that list bookings re-read them (hooks/use-booking-news).
+ * A window event, since the bell sits outside the pages' query clients.
+ */
+export const BOOKINGS_CHANGED_EVENT = 'astrosewa:bookings-changed';
+
+export function announceBookingsChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(BOOKINGS_CHANGED_EVENT));
+}
+
 export const notificationsPagePath = (kind: PrivateKind) => `/${kind}/notifications`;
 
 const ID = /^[a-f0-9]{24}$/i;

@@ -9,7 +9,12 @@ import {
   callFromNotification,
   type IncomingCall,
 } from '@/lib/call/incoming';
-import { NOTIFICATIONS_CHANGED_EVENT, type UserNotification } from '@/lib/notifications/list';
+import {
+  BOOKING_NOTIFICATION_TYPE,
+  NOTIFICATIONS_CHANGED_EVENT,
+  announceBookingsChanged,
+  type UserNotification,
+} from '@/lib/notifications/list';
 import { MAX_TOASTS, pickToasts, readToasted, rememberToasted } from '@/lib/notifications/toasts';
 import { PUSH_MESSAGE } from '@/lib/push/browser';
 
@@ -78,6 +83,14 @@ async function showNew(rise: number) {
   if (!fetchLatest || toastListeners.size === 0) return;
   try {
     const latest = await fetchLatest();
+    // New booking news (the newest unread rows): Home and the consultation lists re-read their bookings.
+    if (
+      latest
+        .filter(n => !n.readAt)
+        .slice(0, rise)
+        .some(n => n.type === BOOKING_NOTIFICATION_TYPE)
+    )
+      announceBookingsChanged();
     // A call that rings gets the ringer, not a toast as well.
     const ringing = ringCalls(latest);
     const fresh = pickToasts(latest, rise, readToasted()).filter(n => !ringing.has(n._id));
@@ -133,6 +146,7 @@ function startPolling() {
     const message = event.data as { type?: unknown; notificationType?: unknown } | null;
     if (message?.type !== PUSH_MESSAGE) return;
     void refresh();
+    if (message.notificationType === BOOKING_NOTIFICATION_TYPE) announceBookingsChanged();
     // A ring may replace an unread one (the count stays the same), so a call push looks for it directly.
     if (message.notificationType === CALL_NOTIFICATION_TYPE) void checkCalls();
   };

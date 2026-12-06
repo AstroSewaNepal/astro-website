@@ -19,6 +19,7 @@ import {
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
   ASTROLOGER_CONSULTATION_TABS,
   astrologerConsultationsPath,
@@ -43,6 +44,8 @@ const DEFAULT_SORT: SortOption = 'start_time_desc';
  */
 export function AstrologerConsultations({ initialTab }: { initialTab: AstrologerConsultationTab }) {
   const backend = useBackendClient();
+  // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
+  useRefreshOnBookingNews();
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const [tab, setTab] = useState(initialTab);

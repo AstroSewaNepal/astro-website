@@ -9,6 +9,7 @@ import { Phone, PhoneOff, Video } from 'lucide-react';
 
 import { useCalls } from '@/components/call/call-provider';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import { subscribeIncomingCalls, watchSessionCalls } from '@/hooks/use-unread-notifications';
 import type { PrivateKind } from '@/lib/account/nav';
 import { QueryProvider } from '@/providers/query-provider';
@@ -48,6 +49,8 @@ export function IncomingCallRinger(props: { kind: PrivateKind }) {
 function Ringer({ kind }: { kind: PrivateKind }) {
   const router = useRouter();
   const backend = useBackendClient();
+  // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
+  useRefreshOnBookingNews();
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const { activeBookingId } = useCalls();
