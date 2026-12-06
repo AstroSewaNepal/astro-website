@@ -55,16 +55,17 @@ export function notificationHref(
   const home = ACCOUNT_HOME[kind];
   switch (n.type) {
     case 'connection_schedule': {
-      if (kind !== 'client') return home;
       // Reminder pushes ("starts in 15 minutes", "has started") open that consultation's chat; other booking news
-      // (and saved list rows, which carry no reminderMinutes) the list.
+      // (and saved list rows, which carry no reminderMinutes) the list, or the astrologer's Home (their upcoming
+      // bookings are there, like the app).
       const booking = data.reminderMinutes !== undefined ? id(data.connectionScheduleId) : null;
+      if (kind !== 'client') return booking ? `/astrologer/consultations/${booking}` : home;
       return booking ? `/client/consultations/${booking}` : '/client/consultations';
     }
     case 'video_call_participant_joined':
     case 'chat_message': {
-      if (kind !== 'client') return home;
       const booking = id(data.connectionScheduleId);
+      if (kind !== 'client') return booking ? `/astrologer/consultations/${booking}` : home;
       return booking ? `/client/consultations/${booking}` : '/client/consultations';
     }
     case 'live_queue':

@@ -2,6 +2,7 @@
 // client from an astrologer, so this route reads the login and sends them where the notifications page would.
 import { ACCOUNT_HOME, accountKind, safeReturnPath } from '@/lib/auth/account';
 import { notificationHref } from '@/lib/notifications/list';
+import { CALL_NOTIFICATION_TYPE, autoCallType } from '@/lib/call/incoming';
 
 export const NOTIFICATION_OPEN_PATH = '/notification-open';
 
@@ -15,6 +16,8 @@ export const OPEN_KEYS = [
   'astrologerId',
   'notificationUserRole',
   'reminderMinutes',
+  // A call push: its tap joins the call, like the app's ring (the chat reads ?call=).
+  'callType',
   'fresh',
 ] as const;
 
@@ -52,8 +55,10 @@ export function notificationOpenTarget(
   const data = readOpenParams(params);
   const kind = accountKind(roles);
   if (kind === 'client' || kind === 'astrologer') {
-    const { type = '', fresh, ...rest } = data;
-    const target = notificationHref({ type, data: rest }, kind);
+    const { type = '', fresh, callType, ...rest } = data;
+    const chat = notificationHref({ type, data: rest }, kind);
+    const call = type === CALL_NOTIFICATION_TYPE ? autoCallType(callType) : null;
+    const target = call && /\/consultations\/[\w-]+$/.test(chat) ? `${chat}?call=${call}` : chat;
     const home = ACCOUNT_HOME[kind];
     // A consultation reminder opens its chat on top of My Consultations (new window or not), like the app.
     if (rest.reminderMinutes !== undefined && target.startsWith(`${CLIENT_CONSULTATIONS_PATH}/`)) {

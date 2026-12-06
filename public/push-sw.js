@@ -9,6 +9,7 @@ const OPEN_KEYS = [
   'astrologerId',
   'notificationUserRole',
   'reminderMinutes',
+  'callType',
 ];
 
 // Safari (iPhone/iPad/Mac) revokes push for a site that gets a push and shows nothing, so there every push shows.

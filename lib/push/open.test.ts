@@ -39,6 +39,25 @@ describe('notificationOpenTarget', () => {
     );
   });
 
+  it('a call push joins the call in that chat, on either side', () => {
+    const call = { type: 'video_call_participant_joined', connectionScheduleId: ID };
+    expect(notificationOpenTarget(params({ ...call, callType: 'audio' }), ['ASTROLOGER'])).toBe(
+      `/astrologer/consultations/${ID}?call=audio`,
+    );
+    expect(notificationOpenTarget(params({ ...call, callType: 'video' }), ['USER'])).toBe(
+      `/client/consultations/${ID}?call=video`,
+    );
+    // No known call type, or no booking: just the page.
+    expect(notificationOpenTarget(params({ ...call, callType: 'x' }), ['USER'])).toBe(
+      `/client/consultations/${ID}`,
+    );
+    expect(
+      notificationOpenTarget(params({ type: 'video_call_participant_joined', callType: 'video' }), [
+        'ASTROLOGER',
+      ]),
+    ).toBe('/astrologer');
+  });
+
   it('unknown type goes home', () => {
     expect(notificationOpenTarget(params({}), ['USER'])).toBe('/client');
   });
@@ -65,8 +84,13 @@ describe('notificationOpenTarget', () => {
     const expected = `/client/consultations?then=${encodeURIComponent(`/client/consultations/${ID}`)}`;
     expect(notificationOpenTarget(params(reminder), ['USER'])).toBe(expected);
     expect(notificationOpenTarget(params({ ...reminder, fresh: '1' }), ['USER'])).toBe(expected);
-    // Astrologers have no consultation pages on the web yet: home.
-    expect(notificationOpenTarget(params(reminder), ['ASTROLOGER'])).toBe('/astrologer');
+    // Astrologers: that chat (their upcoming list is Home, which a new window lands on first).
+    expect(notificationOpenTarget(params(reminder), ['ASTROLOGER'])).toBe(
+      `/astrologer/consultations/${ID}`,
+    );
+    expect(notificationOpenTarget(params({ ...reminder, fresh: '1' }), ['ASTROLOGER'])).toBe(
+      `/astrologer?then=${encodeURIComponent(`/astrologer/consultations/${ID}`)}`,
+    );
   });
 
   it('new window: lands on home, which opens the page on top', () => {

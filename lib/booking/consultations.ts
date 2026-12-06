@@ -90,7 +90,8 @@ const SORT_PARAMS: Record<SortOption, [string, 'ASC' | 'DESC']> = {
 export const PAGE_LIMIT = 15;
 
 export type ListQuery = {
-  tab: 'upcoming' | 'completed';
+  /** cancelled: the astrologer's Cancelled tab (the client has none). */
+  tab: 'upcoming' | 'completed' | 'cancelled';
   page: number;
   search: string;
   sort: SortOption;
@@ -104,7 +105,8 @@ export function searchPath(userId: string, q: ListQuery): string {
   const params = new URLSearchParams({
     page: String(q.page),
     limit: String(PAGE_LIMIT),
-    status: q.tab === 'completed' ? 'Completed' : 'Upcoming',
+    // The backend's filter names (connection-schedule-filter.util): Canceled with one l.
+    status: q.tab === 'completed' ? 'Completed' : q.tab === 'cancelled' ? 'Canceled' : 'Upcoming',
     sortBy,
     sortOrder,
   });
