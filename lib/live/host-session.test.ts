@@ -610,6 +610,55 @@ describe('HostSession', () => {
       expect(t.state().endingCall).toBe(false);
     });
 
+    it('says the caller left when the call ends early without End call', async () => {
+      const t = await live();
+      t.room.join('c1');
+      t.call('c1');
+      await settle();
+      t.clearCall();
+      expect(t.state().call).toBeNull();
+      expect(t.state().notice).toMatchObject({ title: 'Caller left the call', text: 'Caller One' });
+    });
+
+    it('says the time is over when the slot ran out', async () => {
+      const t = await live();
+      t.room.join('c1');
+      t.call('c1');
+      await settle();
+      await vi.advanceTimersByTimeAsync(600_000 - 1_000);
+      t.clearCall();
+      expect(t.state().notice?.title).toBe('Call time is over');
+    });
+
+    it('says so too when only the queue shows the call is gone', async () => {
+      const t = await live();
+      t.room.join('c1');
+      t.call('c1');
+      await settle();
+      t.setQueue(queueOf());
+      await t.session.refreshQueue();
+      expect(t.state().call).toBeNull();
+      expect(t.state().notice?.title).toBe('Caller left the call');
+    });
+
+    it('End call keeps its own message when the room hears first', async () => {
+      const holder: { t?: Awaited<ReturnType<typeof live>> } = {};
+      const t = await live({
+        api: {
+          endCall: vi.fn(async () => {
+            holder.t?.clearCall();
+            return {};
+          }),
+        },
+      });
+      holder.t = t;
+      t.room.join('c1');
+      t.call('c1');
+      await settle();
+      await t.session.endCall();
+      expect(t.state().notice?.title).toBe('Call ended');
+    });
+
     it('a refused End call keeps the call and says why', async () => {
       const t = await live({ api: { endCall: vi.fn(async () => Promise.reject(new Error('offline'))) } });
       t.room.join('c1');

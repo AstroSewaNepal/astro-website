@@ -71,6 +71,11 @@ export function hostBannerText(mode: LiveCallType | null, callerName: string | n
   return `In ${CALL_TYPE_LABELS[mode].toLowerCase()} call with ${callerName?.trim() || 'Caller'}`;
 }
 
+/** The number on the Queue button: everyone who has paid and is not on the call yet (waiting or invited). */
+export function queueBadgeCount(entries: Pick<HostQueueEntry, 'status'>[] | undefined): number {
+  return (entries ?? []).filter(e => e.status === 'waiting' || e.status === 'called').length;
+}
+
 /** The app's queue badge (HostQueueSheet). */
 export function queueStatusLabel(entry: Pick<HostQueueEntry, 'status' | 'position' | 'secondsRemaining'>): string {
   switch (entry.status) {

@@ -25,7 +25,7 @@ export function LiveToast({ toast, onDismiss }: { toast: LiveToastMessage; onDis
         onClick={onDismiss}
         className={clsx(
           'pointer-events-auto flex w-full max-w-[420px] flex-col gap-0.5 rounded-2xl px-4 py-3 text-left font-app shadow-lg',
-          toast.tone === 'good' ? 'bg-[#1f5130] text-white' : toast.tone === 'bad' ? 'bg-[#7a1f1a] text-white' : 'bg-[#2b1b14]/95 text-white',
+          toast.tone === 'good' ? 'bg-[#1f5130] text-white' : toast.tone === 'bad' ? 'bg-primary text-white' : 'bg-[#2b1b14]/95 text-white',
         )}
       >
         <span className="text-[15px] font-semibold">{toast.title}</span>
@@ -49,7 +49,7 @@ export function CountdownPill({ endsAt }: { endsAt: number }) {
     <div
       className={clsx(
         'w-fit rounded-full px-3 py-1 font-app text-[12px] font-bold',
-        tone === 'urgent' ? 'bg-[#FF3B30] text-white' : tone === 'warning' ? 'bg-[#F5C542] text-black' : 'bg-black/55 text-white',
+        tone === 'urgent' ? 'bg-primary text-white ring-1 ring-white/80' : tone === 'warning' ? 'bg-[#F5C542] text-black' : 'bg-black/55 text-white',
       )}
       aria-label="Time left in the call"
     >

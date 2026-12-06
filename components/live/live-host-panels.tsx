@@ -220,7 +220,7 @@ export function HostViewersDialog({
                           setTarget(viewer);
                         }}
                         disabled={state.kicking !== null}
-                        className="shrink-0 rounded-full bg-app-angry-500 px-3.5 py-1.5 font-app text-[13px] font-semibold text-white disabled:opacity-60"
+                        className="shrink-0 rounded-full bg-primary px-3.5 py-1.5 font-app text-[13px] font-semibold text-white disabled:opacity-60"
                       >
                         Remove
                       </button>

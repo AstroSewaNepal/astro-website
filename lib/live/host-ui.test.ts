@@ -9,6 +9,7 @@ import {
   parseSavedPrices,
   priceFieldProblem,
   pricesLine,
+  queueBadgeCount,
   queueStatusLabel,
 } from '@/lib/live/host-ui';
 
@@ -56,6 +57,13 @@ describe('host screen wording', () => {
     expect(queueStatusLabel({ status: 'called', position: 1, secondsRemaining: 42 })).toBe('Called · 42s left');
     expect(queueStatusLabel({ status: 'called', position: 1 })).toBe('Called');
     expect(queueStatusLabel({ status: 'waiting', position: 3 })).toBe('#3 waiting');
+  });
+
+  it('counts invited callers on the Queue button, not the one on the call', () => {
+    expect(queueBadgeCount([{ status: 'called' }])).toBe(1);
+    expect(queueBadgeCount([{ status: 'active' }, { status: 'called' }, { status: 'waiting' }, { status: 'waiting' }])).toBe(3);
+    expect(queueBadgeCount([{ status: 'active' }])).toBe(0);
+    expect(queueBadgeCount(undefined)).toBe(0);
   });
 
   it('puts chat, gifts and joins in time order', () => {

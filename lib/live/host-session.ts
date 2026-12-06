@@ -171,6 +171,8 @@ export const UNSTICK_AFTER_MS = 4_000;
 export const UNSTICK_POLL_MS = 2_000;
 export const UNSTICK_RESUBSCRIBE_MS = 400;
 export const UNSTICK_MAX_TRIES = 3;
+/** A call that ends this close to its slot's end time ran out of time; earlier than that, the caller left. */
+export const SLOT_END_SLACK_MS = 5_000;
 /** The server's limits on what the room's metadata may hold (live-chat.dto.ts). */
 const SAVED_NAME_MAX = 80;
 const SAVED_IMAGE_URL_MAX = 500;
@@ -725,6 +727,7 @@ export class HostSession {
         return;
       case 'call-mode:cleared':
         this.callMessageAt = this.now();
+        this.callEndedNotice();
         this.setCall(null);
         void this.refreshQueue();
         return;
@@ -742,6 +745,21 @@ export class HostSession {
     return this.state.phase === 'ending' ? 'ended' : 'room-ended';
   }
 
+  /**
+   * The call is over and I did not end it (End call says so itself). The room's message carries no reason, so the
+   * slot's end time tells a finished slot from a caller who left early.
+   */
+  private callEndedNotice(): void {
+    const call = this.state.call;
+    if (!call || this.state.endingCall || this.ending) return;
+    const timeUp = call.kickAt != null && this.now() >= call.kickAt - SLOT_END_SLACK_MS;
+    this.set({
+      notice: timeUp
+        ? this.notice('Call time is over', 'Caller has been returned to the stream')
+        : this.notice('Caller left the call', call.callerName?.trim() || ''),
+    });
+  }
+
   private setCall(call: LiveActiveCall | null): void {
     this.set({ call });
     this.syncCallerMedia();
@@ -753,6 +771,7 @@ export class HostSession {
     this.set({ queue });
     if (askedAt >= this.callMessageAt) {
       const active = queue.entries.find(e => e.status === 'active') ?? null;
+      if (!active) this.callEndedNotice();
       this.setCall(
         active
           ? { mode: active.callType, callerId: active.userId, callerName: active.userName, kickAt: active.kickAt ? ms(active.kickAt) : null }

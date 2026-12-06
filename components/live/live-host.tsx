@@ -17,11 +17,12 @@ import { useLiveCallGuards } from '@/components/live/live-my-call';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useHostSession } from '@/hooks/use-host-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
+import { useVideoZoom, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
 import type { LiveRoomSummary } from '@/lib/live/api';
 import { compactCount, livePath } from '@/lib/live/feed';
 import { liveHostApi } from '@/lib/live/host-api';
 import type { HostRoomInfo, HostSession, HostState } from '@/lib/live/host-session';
-import { endedCopy, hostBannerText, hostFeedItems } from '@/lib/live/host-ui';
+import { endedCopy, hostBannerText, hostFeedItems, queueBadgeCount } from '@/lib/live/host-ui';
 
 type Me = { id: string; name: string; photo?: string | null };
 
@@ -284,7 +285,7 @@ export function LiveHost({ me }: { me: Me }) {
                   <button
                     type="button"
                     onClick={close}
-                    className="shrink-0 rounded-full bg-app-angry-500 px-4 py-2 font-app text-[14px] font-semibold text-white"
+                    className="shrink-0 rounded-full bg-primary px-4 py-2 font-app text-[14px] font-semibold text-white"
                   >
                     End stream
                   </button>
@@ -346,6 +347,8 @@ function HostStage({ session, state, me }: { session: HostSession | null; state:
   const selfVideo = useRef<HTMLVideoElement>(null);
   const callerVideo = useRef<HTMLVideoElement>(null);
   const audio = useRef<HTMLDivElement>(null);
+  const selfZoom = useVideoZoom(selfVideo);
+  const callerZoom = useVideoZoom(callerVideo);
   useEffect(() => {
     session?.setMediaElements({ selfVideo: selfVideo.current, callerVideo: callerVideo.current, audio: audio.current });
   }, [session]);
@@ -358,13 +361,14 @@ function HostStage({ session, state, me }: { session: HostSession | null; state:
 
   return (
     <div className="absolute inset-0 flex flex-col lg:flex-row">
-      <div className={clsx('relative min-h-0', split ? 'flex-1 border-b border-white/20 lg:border-b-0 lg:border-r' : 'h-full lg:w-full')}>
+      <div className={clsx('relative min-h-0 overflow-hidden', split ? 'flex-1 border-b border-white/20 lg:border-b-0 lg:border-r' : 'h-full lg:w-full')}>
         <video
           ref={selfVideo}
           autoPlay
           playsInline
           muted
-          className={clsx('h-full w-full object-cover lg:object-contain', state?.facing !== 'environment' && '-scale-x-100', !cameraOn && 'invisible')}
+          style={selfZoom}
+          className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, state?.facing !== 'environment' && '-scale-x-100', !cameraOn && 'invisible')}
         />
         {hasCamera && !cameraOn ? (
           <Centered>
@@ -373,13 +377,14 @@ function HostStage({ session, state, me }: { session: HostSession | null; state:
           </Centered>
         ) : null}
       </div>
-      <div className={clsx('relative min-h-0', split ? 'flex-1' : 'hidden')}>
+      <div className={clsx('relative min-h-0 overflow-hidden', split ? 'flex-1' : 'hidden')}>
         <video
           ref={callerVideo}
           autoPlay
           playsInline
           muted
-          className={clsx('h-full w-full object-cover lg:object-contain', !state?.caller.cameraOn && 'invisible')}
+          style={callerZoom}
+          className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, !state?.caller.cameraOn && 'invisible')}
         />
         {split && !state?.caller.cameraOn ? (
           <Centered>
@@ -467,7 +472,7 @@ function HostHeader({
       ) : null}
       {banner ? (
         <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-app-angry-500" aria-hidden />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
           <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
         </div>
       ) : null}
@@ -512,7 +517,7 @@ function HostActions({
       // Share sheet closed: nothing to do.
     }
   };
-  const waiting = state.queue?.waitingCount ?? 0;
+  const waiting = queueBadgeCount(state.queue?.entries);
   const item = clsx('relative flex flex-col items-center gap-0.5 font-app text-[11px] font-semibold', row ? 'text-app-primary-900' : 'text-white');
   // Phones: a little smaller, so the whole column fits a short screen with the call's extra button.
   const size = row ? 'h-11 w-11' : 'h-10 w-10';
@@ -525,7 +530,7 @@ function HostActions({
     <div className={clsx('flex items-end', row ? 'flex-row flex-wrap justify-center gap-x-5 gap-y-2' : 'flex-col gap-1.5')}>
       <button type="button" onClick={() => void session.like()} disabled={state.hasLiked} className={item} aria-pressed={state.hasLiked} aria-label="Like">
         <span className={circle}>
-          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-app-angry-500 text-app-angry-500')} aria-hidden />
+          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-primary text-primary')} aria-hidden />
         </span>
         {compactCount(state.likeCount)}
       </button>
@@ -559,7 +564,7 @@ function HostActions({
           <ListOrdered className="h-6 w-6" aria-hidden />
         </span>
         {waiting > 0 ? (
-          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-app-angry-500 px-1 font-app text-[11px] font-bold text-white">
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 font-app text-[11px] font-bold text-white ring-1 ring-white/80">
             {waiting}
           </span>
         ) : null}
@@ -575,7 +580,7 @@ function HostActions({
       ) : null}
       {state.call ? (
         <button type="button" onClick={onEndCall} disabled={state.endingCall} className={item} aria-label="End call">
-          <span className={clsx(size, 'flex items-center justify-center rounded-full border-2 border-app-angry-500 bg-app-angry-500 text-white')}>
+          <span className={clsx(size, 'flex items-center justify-center rounded-full border-2 border-primary bg-primary text-white')}>
             <PhoneOff className="h-6 w-6" aria-hidden />
           </span>
           End call

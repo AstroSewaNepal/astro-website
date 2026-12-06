@@ -29,6 +29,7 @@ import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useLiveCallStandby } from '@/hooks/use-live-call-standby';
 import { useLiveSession } from '@/hooks/use-live-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
+import { useVideoZoom, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
 import { liveApi, type LiveRoomSummary } from '@/lib/live/api';
 import {
   callDisabledReason,
@@ -552,6 +553,9 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
   const hostVideo = useRef<HTMLVideoElement>(null);
   const callerVideo = useRef<HTMLVideoElement>(null);
   const selfVideo = useRef<HTMLVideoElement>(null);
+  const hostZoom = useVideoZoom(hostVideo);
+  const callerZoom = useVideoZoom(callerVideo);
+  const selfZoom = useVideoZoom(selfVideo);
   const audio = useRef<HTMLDivElement>(null);
   useEffect(() => {
     session?.setMediaElements({
@@ -581,8 +585,8 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
           <div className="h-full w-full bg-gradient-to-br from-[#4a1a1a] via-[#2b1010] to-black" />
         )}
       </div>
-      <div className={clsx('relative min-h-0 bg-black lg:bg-transparent', split ? 'flex-1 border-b border-white/20 lg:border-b-0 lg:border-r' : 'h-full lg:w-full')}>
-        <video ref={hostVideo} autoPlay playsInline muted className={clsx('h-full w-full object-cover lg:object-contain', !hostOn && 'invisible')} />
+      <div className={clsx('relative min-h-0 overflow-hidden bg-black lg:bg-transparent', split ? 'flex-1 border-b border-white/20 lg:border-b-0 lg:border-r' : 'h-full lg:w-full')}>
+        <video ref={hostVideo} autoPlay playsInline muted style={hostZoom} className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, !hostOn && 'invisible')} />
         {!hostOn ? (
           <Centered>
             <Avatar url={room?.astrologerAvatar} name={name} size={84} />
@@ -592,14 +596,15 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
           </Centered>
         ) : null}
       </div>
-      <div className={clsx('relative min-h-0 bg-black lg:bg-transparent', split ? 'flex-1' : 'hidden')}>
-        <video ref={callerVideo} autoPlay playsInline muted className={clsx('h-full w-full object-cover lg:object-contain', (mine || !state?.callerCameraOn) && 'hidden')} />
+      <div className={clsx('relative min-h-0 overflow-hidden bg-black lg:bg-transparent', split ? 'flex-1' : 'hidden')}>
+        <video ref={callerVideo} autoPlay playsInline muted style={callerZoom} className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, (mine || !state?.callerCameraOn) && 'hidden')} />
         <video
           ref={selfVideo}
           autoPlay
           playsInline
           muted
-          className={clsx('h-full w-full object-cover lg:object-contain', state?.facing !== 'environment' && '-scale-x-100', (!mine || !state?.cameraOn) && 'hidden')}
+          style={selfZoom}
+          className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, state?.facing !== 'environment' && '-scale-x-100', (!mine || !state?.cameraOn) && 'hidden')}
         />
         {split && !(mine ? state?.cameraOn : state?.callerCameraOn) ? (
           <Centered>
@@ -688,7 +693,7 @@ function LiveHeader({ room, state, me, onClose }: { room: LiveRoomSummary; state
       </div>
       {banner ? (
         <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF3B30]" aria-hidden />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
           <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
         </div>
       ) : null}
@@ -706,7 +711,7 @@ function CallPills({ state, me, name, onClose }: { state: LiveState | null; me: 
       <div className="flex flex-col gap-2">
         {banner ? (
           <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF3B30]" aria-hidden />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
             <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
           </div>
         ) : null}
@@ -827,7 +832,7 @@ function Actions({
     <div className={clsx('flex items-end', row ? 'flex-row gap-8' : 'flex-col gap-2')}>
       <button type="button" onClick={() => void session.like()} disabled={state.hasLiked} className={item} aria-pressed={state.hasLiked} aria-label="Like">
         <span className={circle}>
-          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-[#FF3B30] text-[#FF3B30]')} aria-hidden />
+          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-primary text-primary')} aria-hidden />
         </span>
         {compactCount(state.likeCount)}
       </button>
