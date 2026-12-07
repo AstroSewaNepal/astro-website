@@ -122,3 +122,24 @@ export function sessionWatch(
   }
   return { on, nextChange };
 }
+
+/** The same browser's other tabs (each has its own ringer): a ring answered or declined in one stops in all. */
+const RING_CHANNEL = 'astrosewa-ring';
+
+/** Tell the other tabs this booking's ring is handled (its call opened here, or Decline pressed). */
+export function announceRingHandled(bookingId: string): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const channel = new BroadcastChannel(RING_CHANNEL);
+  channel.postMessage({ bookingId });
+  channel.close();
+}
+
+/** Calls back with the booking whose ring another tab handled; returns the unsubscribe. */
+export function onRingHandled(handled: (bookingId: string) => void): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const channel = new BroadcastChannel(RING_CHANNEL);
+  channel.onmessage = (event: MessageEvent<{ bookingId?: unknown }>) => {
+    if (typeof event.data?.bookingId === 'string') handled(event.data.bookingId);
+  };
+  return () => channel.close();
+}

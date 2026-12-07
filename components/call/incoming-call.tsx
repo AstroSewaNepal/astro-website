@@ -16,7 +16,9 @@ import { QueryProvider } from '@/providers/query-provider';
 import {
   INCOMING_CALL_EVENT,
   RING_MS,
+  announceRingHandled,
   joinCallPath,
+  onRingHandled,
   sessionWatch,
   type IncomingCall,
 } from '@/lib/call/incoming';
@@ -32,7 +34,8 @@ type Window = { scheduledStartAt: string; scheduledEndAt: string; status?: strin
 /**
  * "Incoming call" on any page while this person is logged in (doc 17 step 4), for clients and astrologers: a card
  * with the ringtone, Join and Decline, for 30 s like the app's ring. Join opens the booking's chat, which starts the
- * call; Decline only quiets this page. Rings come from the notifications (after a web push, every 10 s while one of
+ * call; Decline quiets it. Answering or declining in one tab stops the ring in this browser's other tabs too
+ * (2026-12-07: a second tab kept ringing after Join in the chat tab). Rings come from the notifications (after a web push, every 10 s while one of
  * this person's sessions is on) and from the chat page's socket (INCOMING_CALL_EVENT).
  * Mounted beside the header bell (whose notification checks it shares); rendered into <body> like the toasts.
  * The header sits above the page areas' query clients, so the ringer brings its own (like session-review.tsx); its
@@ -69,12 +72,18 @@ function Ringer({ kind }: { kind: PrivateKind }) {
     staleTime: 60_000,
   });
   const [now, setNow] = useState(() => Date.now());
-  const watch = sessionWatch(Array.isArray(bookings.data) ? bookings.data : [], now);
+  const watched = Array.isArray(bookings.data) ? bookings.data : [];
+  const watch = sessionWatch(watched, now);
   useEffect(() => {
-    if (watch.nextChange === null) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), watch.nextChange + 50);
+    // From the real clock: after the bookings are read again, the last `now` can be long gone, which made the wait
+    // too long (the same slip that ended chats late).
+    const next = sessionWatch(watched, Date.now()).nextChange;
+    if (next === null) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), next + 50);
     return () => window.clearTimeout(timer);
-  }, [watch.nextChange, now]);
+    // watched is re-made from bookings.data each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookings.data, now]);
   useEffect(() => {
     watchSessionCalls(watch.on);
     return () => watchSessionCalls(false);
@@ -104,8 +113,20 @@ function Ringer({ kind }: { kind: PrivateKind }) {
     };
   }, [offer]);
 
-  // Over after 30 s, or once this tab has the call open.
+  // Over after 30 s, once this tab has the call open, or once another tab answered or declined it.
   const answeredHere = !!ring && activeBookingId === ring.bookingId;
+  // Cleared, not just hidden: a call closed within the 30 s must not bring the ring back.
+  if (answeredHere) setRing(null);
+  useEffect(() => {
+    if (activeBookingId) announceRingHandled(activeBookingId);
+  }, [activeBookingId]);
+  useEffect(
+    () =>
+      onRingHandled(bookingId =>
+        setRing(current => (current?.bookingId === bookingId ? null : current)),
+      ),
+    [],
+  );
   useEffect(() => {
     if (!ring) return;
     const timer = window.setTimeout(
@@ -167,7 +188,10 @@ function Ringer({ kind }: { kind: PrivateKind }) {
       <div className="mt-4 flex gap-3">
         <button
           type="button"
-          onClick={() => setRing(null)}
+          onClick={() => {
+            setRing(null);
+            announceRingHandled(showing.bookingId);
+          }}
           className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#FF3B3B] text-[15px] font-semibold text-[#F8F3DF] hover:bg-[#e53434] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#611508]"
         >
           <PhoneOff className="h-5 w-5" aria-hidden />
