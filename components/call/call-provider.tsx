@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import dynamic from 'next/dynamic';
 import { useSession } from 'next-auth/react';
 
+import type { LiveCallKind } from '@/lib/call/live-block';
 import type { CallType } from '@/lib/call/session';
 
 export type CallRequest = {
@@ -26,11 +27,12 @@ type CallsContext = {
   /** A call (or its before-call screen) is open. */
   busy: boolean;
   /**
-   * This person is the caller in a live stream right now (or joining): no consultation call may start next to it.
-   * The live page sets it (call from an effect; returns the cleanup).
+   * This person is in a live stream right now, as its caller (or joining) or as the astrologer hosting it: no
+   * consultation call may start next to it (the app's guards). Null when not. The live side sets it (call from an
+   * effect; returns the cleanup).
    */
-  liveCall: boolean;
-  holdLiveCall: () => () => void;
+  liveCall: LiveCallKind | null;
+  holdLiveCall: (kind?: LiveCallKind) => () => void;
   /** The booking whose call is open, if any. */
   activeBookingId: string | null;
   /**
@@ -63,14 +65,14 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const again = useCallback(() => setAttempt(n => n + 1), []);
   // A live call in this tab (the live page holds it while its viewer is the caller): one publishing call at a time.
-  const [liveCall, setLiveCall] = useState(false);
+  const [liveCall, setLiveCall] = useState<LiveCallKind | null>(null);
   const liveCallNow = useRef(false);
-  const holdLiveCall = useCallback(() => {
+  const holdLiveCall = useCallback((kind: LiveCallKind = 'caller') => {
     liveCallNow.current = true;
-    setLiveCall(true);
+    setLiveCall(kind);
     return () => {
       liveCallNow.current = false;
-      setLiveCall(false);
+      setLiveCall(null);
     };
   }, []);
   const openCall = useCallback((next: CallRequest) => {

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Check, Eye, Heart, ListOrdered, Loader2, Mic, MicOff, PhoneOff, Share2, SwitchCamera, Users, Video, VideoOff, Volume2, X } from 'lucide-react';
+import { Check, Eye, Heart, ListOrdered, Loader2, Mic, MicOff, Minimize2, PhoneOff, Share2, SwitchCamera, Users, Video, VideoOff, Volume2, X } from 'lucide-react';
 
 import { Avatar, Centered, CountdownPill, LiveToast, type LiveToastMessage } from '@/components/live/live-bits';
 import { LiveChatFeed, LiveComposer } from '@/components/live/live-chat';
@@ -13,7 +13,6 @@ import { LIVE_ROOMS_KEY } from '@/components/live/live-feed';
 import { LiveGiftFloats } from '@/components/live/live-gift-floats';
 import { HostConfirmDialog, HostQueueDialog, HostViewersDialog } from '@/components/live/live-host-panels';
 import { LiveHostSetup } from '@/components/live/live-host-setup';
-import { useLiveCallGuards } from '@/components/live/live-my-call';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useHostSession } from '@/hooks/use-host-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
@@ -54,6 +53,8 @@ const toInfo = (room: LiveRoomSummary): HostRoomInfo => ({
  * preview and the price choice, or the way back into a stream that is already running. During it: my camera, the
  * caller beside it, chat, the queue and the viewers. Phone: full screen like the app. Desktop: the viewer page's
  * layout, the player on the left and a column beside it. The video elements stay mounted the whole time.
+ * The session lives above the pages (LiveHostProvider): leaving this page while live keeps the stream in a small
+ * window, and coming back picks the same session up again.
  */
 export function LiveHost({ me }: { me: Me }) {
   const router = useRouter();
@@ -62,15 +63,11 @@ export function LiveHost({ me }: { me: Me }) {
   const api = useMemo(() => liveHostApi(backend), [backend]);
   const desktop = useIsDesktop();
 
-  const [again, setAgain] = useState(0);
-  const { session, state } = useHostSession(me, again);
+  const { session, state, startOver: newSession } = useHostSession(me);
   const phase = state?.phase ?? 'idle';
   const live = phase === 'live' || phase === 'reconnecting' || phase === 'ending';
   const before = phase === 'idle' || phase === 'preview' || phase === 'starting';
   const ended = phase === 'ended';
-
-  // While live: the screen stays on, closing the tab asks first, and no consultation call starts beside the stream.
-  useLiveCallGuards(live);
 
   const rooms = useQuery({
     queryKey: LIVE_ROOMS_KEY,
@@ -124,7 +121,7 @@ export function LiveHost({ me }: { me: Me }) {
   const startOver = (thenContinue: boolean) => {
     continueWhenReady.current = thenContinue;
     void rooms.refetch();
-    setAgain(n => n + 1);
+    newSession();
   };
 
   const [queueOpen, setQueueOpen] = useState(false);
@@ -140,6 +137,8 @@ export function LiveHost({ me }: { me: Me }) {
   }
 
   const close = () => (live ? setEndLiveOpen(true) : router.push(HOME));
+  // The stream stays on: the small window shows it on the page we go to.
+  const minimise = () => router.push(HOME);
 
   // One toast at a time: a problem first, else the session's one-off notice (queue news, call ended...).
   const toastError = live && !viewersOpen ? (state?.error ?? null) : null;
@@ -203,7 +202,7 @@ export function LiveHost({ me }: { me: Me }) {
         {live && state ? <LiveGiftFloats key={state.room?.roomId ?? 'none'} gifts={state.gifts} /> : null}
 
         {live && state ? (
-          <HostHeader state={state} me={me} desktop={desktop} onViewers={() => setViewersOpen(true)} onClose={close} />
+          <HostHeader state={state} me={me} desktop={desktop} onViewers={() => setViewersOpen(true)} onMinimise={minimise} onClose={close} />
         ) : !ended ? (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 pt-[max(12px,env(safe-area-inset-top))]">
             <span className="rounded-full bg-black/50 px-3 py-1.5 font-app text-[13px] font-semibold text-white">Camera preview</span>
@@ -258,7 +257,8 @@ export function LiveHost({ me }: { me: Me }) {
               <div className="rounded-2xl border border-app-primary-100 bg-app-secondary p-4 font-app text-[14px] leading-[21px] text-app-neutral-600">
                 <p className="mb-1 font-semibold text-app-primary-900">While you are live</p>
                 <ul className="list-disc space-y-1 pl-5">
-                  <li>Keep this page open. If you close it, your stream waits for you for a few minutes, then ends.</li>
+                  <li>You can use the rest of the site while live: your stream follows you in a small window.</li>
+                  <li>If you close the tab or the browser, your stream waits for you for a few minutes, then ends.</li>
                   <li>Viewers can pay for a 10-minute call with you. You see them in the call queue.</li>
                   <li>Your followers are told when you go live.</li>
                 </ul>
@@ -346,11 +346,11 @@ export function LiveHost({ me }: { me: Me }) {
 function HostStage({ session, state, me }: { session: HostSession | null; state: HostState | null; me: Me }) {
   const selfVideo = useRef<HTMLVideoElement>(null);
   const callerVideo = useRef<HTMLVideoElement>(null);
-  const audio = useRef<HTMLDivElement>(null);
   const selfZoom = useVideoZoom(selfVideo);
   const callerZoom = useVideoZoom(callerVideo);
+  // The caller's sound has its own place above the pages (live-host-runtime), so only the pictures are handed over.
   useEffect(() => {
-    session?.setMediaElements({ selfVideo: selfVideo.current, callerVideo: callerVideo.current, audio: audio.current });
+    session?.setMediaElements({ selfVideo: selfVideo.current, callerVideo: callerVideo.current });
   }, [session]);
 
   const call = state?.call ?? null;
@@ -394,8 +394,6 @@ function HostStage({ session, state, me }: { session: HostSession | null; state:
           </Centered>
         ) : null}
       </div>
-      <div ref={audio} className="hidden" aria-hidden />
-
       {state?.audioBlocked && split ? (
         <Centered>
           <button
@@ -424,12 +422,14 @@ function HostHeader({
   me,
   desktop,
   onViewers,
+  onMinimise,
   onClose,
 }: {
   state: HostState;
   me: Me;
   desktop: boolean;
   onViewers: () => void;
+  onMinimise: () => void;
   onClose: () => void;
 }) {
   const call = state.call;
@@ -462,6 +462,14 @@ function HostHeader({
           </button>
           <button
             type="button"
+            onClick={onMinimise}
+            aria-label="Minimise: keep the stream in a small window"
+            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
+          >
+            <Minimize2 className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+          </button>
+          <button
+            type="button"
             onClick={onClose}
             aria-label="End stream"
             className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
@@ -469,7 +477,17 @@ function HostHeader({
             <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
           </button>
         </div>
-      ) : null}
+      ) : (
+        <button
+          type="button"
+          onClick={onMinimise}
+          title="Keep the stream in a small window"
+          aria-label="Minimise: keep the stream in a small window"
+          className="pointer-events-auto absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70"
+        >
+          <Minimize2 className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+        </button>
+      )}
       {banner ? (
         <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
           <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />

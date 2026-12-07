@@ -34,6 +34,7 @@ import {
 import { HomeScreenBanner } from '@/components/pwa/home-screen-banner';
 import { PushBanner } from '@/components/pwa/push-banner';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useHostLive } from '@/components/live/live-host-provider';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
@@ -81,6 +82,8 @@ const sectionTitle =
  */
 export function AstrologerHome({ firstName }: { firstName?: string }) {
   const backend = useBackendClient();
+  // A stream running in this tab (it shows in the small window here): the Live card opens it again.
+  const liveNow = useHostLive();
   // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
   useRefreshOnBookingNews();
   const queryClient = useQueryClient();
@@ -207,7 +210,7 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
               href={ASTROLOGER_LIVE_PATH}
               className="flex items-center gap-1 rounded-full bg-primary px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary lg:px-6 lg:py-2 lg:text-[15px]"
             >
-              Start
+              {liveNow ? 'Open' : 'Start'}
               <PlayIcon className="h-[11px] w-[11px]" />
             </Link>
           </ControlCard>
