@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LiveRoomSummary } from '@/lib/live/api';
-import { callBannerText, countdownTone, feedItems, formatCountdown, neighbours, swipeDirection } from '@/lib/live/ui';
+import { callBannerText, countdownTone, feedItems, formatCountdown, MAX_VIDEO_ZOOM, neighbours, swipeDirection, videoZoom } from '@/lib/live/ui';
 
 const room = (id: string): LiveRoomSummary => ({
   roomId: `r-${id}`,
@@ -26,6 +26,26 @@ describe('live viewer helpers', () => {
     expect(countdownTone(600)).toBe('normal');
     expect(countdownTone(299)).toBe('warning');
     expect(countdownTone(60)).toBe('urgent');
+  });
+
+  it('fills the area with a picture of a similar shape', () => {
+    // A phone camera on a phone screen: fills, a sliver cut off.
+    expect(videoZoom(720, 1280, 390, 844)).toBeCloseTo(1.217, 2);
+    // The same camera in half the screen during a call: still fills, no thin bars at the sides.
+    expect(videoZoom(360, 640, 390, 422)).toBeCloseTo(1.643, 2);
+    // Same shape: nothing to do.
+    expect(videoZoom(1280, 720, 640, 360)).toBe(1);
+  });
+
+  it('stops enlarging a very different picture at the limit', () => {
+    // A laptop camera on a phone screen, and a phone camera in a wide window.
+    expect(videoZoom(1280, 720, 390, 844)).toBe(MAX_VIDEO_ZOOM);
+    expect(videoZoom(720, 1280, 960, 470)).toBe(MAX_VIDEO_ZOOM);
+  });
+
+  it('leaves the video alone until both sizes are known', () => {
+    expect(videoZoom(0, 0, 390, 844)).toBe(1);
+    expect(videoZoom(1280, 720, 0, 0)).toBe(1);
   });
 
   it('neighbours do not wrap', () => {

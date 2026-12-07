@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { CallProvider } from '@/components/call/call-provider';
 import paper from '@/components/images/background.webp';
 import { SiteChrome } from '@/components/layout/site-chrome';
+import { LiveHostProvider } from '@/components/live/live-host-provider';
 import { env } from '@/lib/env';
 import { outsideTripScript } from '@/lib/navigation/outside-trip';
 
@@ -254,7 +255,10 @@ export default function RootLayout({
         <SessionProvider>
           {/* Above every layout so a call survives moving to any page (call-provider.tsx). */}
           <CallProvider>
-            <SiteChrome>{children}</SiteChrome>
+            {/* An astrologer's live stream survives page changes the same way (live-host-provider.tsx). */}
+            <LiveHostProvider>
+              <SiteChrome>{children}</SiteChrome>
+            </LiveHostProvider>
           </CallProvider>
         </SessionProvider>
       </body>

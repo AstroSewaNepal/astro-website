@@ -16,6 +16,7 @@ import {
 import type { CallRequest } from '@/components/call/call-provider';
 import { CallScreen, Photo, type CallLayout } from '@/components/call/call-screen';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { useMiniDrag } from '@/hooks/use-mini-drag';
 import { callApi, callStartError } from '@/lib/call/api';
 import { createLiveKitRoom } from '@/lib/call/livekit-room';
 import {
@@ -41,9 +42,6 @@ type Stage =
 /** Endings that need no explanation: the screen says so briefly and closes by itself. */
 const QUIET_ENDS = new Set<CallEndReason>(['hangup', 'other-left', 'time-up']);
 const QUIET_END_MS = 1_800;
-
-/** Room kept free around the small call window. */
-const MINI_MARGIN = 8;
 
 /**
  * The call over the page: the before-call screen (camera and mic check with a preview, choices, Join), then the
@@ -377,71 +375,6 @@ function useMediaQuery(query: string): boolean {
     () => false,
   );
 }
-
-type Offset = { right: number; bottom: number };
-
-/**
- * Dragging the small call window. It keeps its distance from the bottom-right corner (null until first dragged:
- * the default corner). A press that doesn't move is a tap. Buttons inside keep their own clicks.
- */
-function useMiniDrag(active: boolean, onTap: () => void) {
-  const [offset, setOffset] = useState<Offset | null>(null);
-  const start = useRef<{
-    x: number;
-    y: number;
-    from: Offset;
-    width: number;
-    height: number;
-    moved: boolean;
-  } | null>(null);
-
-  const handlers = {
-    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!active || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
-      const box = e.currentTarget.getBoundingClientRect();
-      const view = viewport();
-      start.current = {
-        x: e.clientX,
-        y: e.clientY,
-        from: { right: view.width - box.right, bottom: view.height - box.bottom },
-        width: box.width,
-        height: box.height,
-        moved: false,
-      };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    },
-    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
-      const s = start.current;
-      if (!s) return;
-      const dx = e.clientX - s.x;
-      const dy = e.clientY - s.y;
-      if (!s.moved && Math.hypot(dx, dy) < 6) return;
-      s.moved = true;
-      const view = viewport();
-      const clamp = (v: number, max: number) =>
-        Math.min(Math.max(v, MINI_MARGIN), max - MINI_MARGIN);
-      setOffset({
-        right: clamp(s.from.right - dx, view.width - s.width),
-        bottom: clamp(s.from.bottom - dy, view.height - s.height),
-      });
-    },
-    onPointerUp: () => {
-      const s = start.current;
-      start.current = null;
-      if (s && !s.moved) onTap();
-    },
-    onPointerCancel: () => {
-      start.current = null;
-    },
-  };
-  return { offset, handlers };
-}
-
-/** What fixed right/bottom measure from: the window without its scrollbar. */
-const viewport = () => ({
-  width: document.documentElement.clientWidth,
-  height: document.documentElement.clientHeight,
-});
 
 type Rect = { top: number; left: number; width: number; height: number };
 

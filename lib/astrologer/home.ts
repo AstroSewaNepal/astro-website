@@ -112,7 +112,5 @@ export const ASTROLOGER_FREE_CHAT_NOTICE_SEEN_PATH = '/free-consultation/astrolo
 export const astrologerFreeChatKey = (userId: string) =>
   ['astrologer', 'free-chat', userId] as const;
 
-/** Buttons whose screens come with later docs: greyed, and this note when pressed. */
-export const COMING_SOON = {
-  live: 'Going live from the web is coming soon. For now, please use the AstroSewa app.',
-} as const;
+/** The go-live page (doc 18), opened by the Live card's Start. */
+export const ASTROLOGER_LIVE_PATH = '/astrologer/live';

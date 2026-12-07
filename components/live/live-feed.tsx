@@ -76,7 +76,7 @@ export function LiveFeed() {
           </Link>
         </EmptyState>
       ) : (
-        <ul className="grid gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3">
           {shown.map(room => (
             <LiveRoomCard key={room.roomId} room={room} />
           ))}
@@ -92,7 +92,7 @@ function LiveRoomCard({ room }: { room: LiveRoomSummary }) {
   const label = watchingLabel(room);
   const services = cardServices(room);
   return (
-    <li>
+    <li className="min-w-0">
       <Link
         href={livePath(room.astrologerId)}
         className="flex items-center gap-3 rounded-lg border border-app-primary-400 bg-app-secondary p-2 transition-colors hover:bg-app-accent-100 md:gap-4 md:p-3"

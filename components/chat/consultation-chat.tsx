@@ -54,6 +54,7 @@ import { useCalls } from '@/components/call/call-provider';
 import { settingsPaths } from '@/lib/account/settings';
 import { consultationsPath } from '@/lib/booking/consultations';
 import { FREE_CHAT_CALLS_MESSAGE } from '@/lib/booking/free-chat';
+import { liveCallBlockMessage } from '@/lib/call/live-block';
 import { INCOMING_CALL_EVENT, autoCallType, callFromChatItem } from '@/lib/call/incoming';
 import { CHAT_IMAGE_ACCEPT } from '@/lib/chat/image';
 import { timeline } from '@/lib/chat/live';
@@ -269,18 +270,22 @@ export function ConsultationChat({
   } = useCalls();
   // While this page is up it ends the session and asks for the review itself when the time runs out mid-call.
   useEffect(() => chatShown(bookingId), [chatShown, bookingId]);
-  // One call at a time: another consultation call, or this person's live call in a stream (the app's guard).
-  const callBusy = consultationCallOpen || liveCall;
+  // One call at a time: another consultation call, or this person's live stream (its caller, or the astrologer
+  // hosting it, who can be on this page with the stream in its small window). The app's guards.
+  const callBusy = consultationCallOpen || !!liveCall;
+  const liveNote = liveCall ? liveCallBlockMessage(liveCall) : null;
   const callHere = callBookingId === bookingId;
   // Hidden while this booking's call is open: the call is on screen, and the name gets the room.
   const canCall = phase === 'active' && !sessionOver && !blocked && !!booking.data && !callHere;
   // A free chat is chat only: its call buttons look switched off and say why when pressed (the backend refuses
-  // its calls too).
+  // its calls too). The same while this person is in a live stream.
   const freeChat = !!booking.data?.isFreeConsultation;
-  const [callsNote, setCallsNote] = useState(false);
+  const callsOff = freeChat || !!liveCall;
+  const offNote = freeChat ? FREE_CHAT_CALLS_MESSAGE : liveNote;
+  const [callsNote, setCallsNote] = useState<string | null>(null);
   useEffect(() => {
     if (!callsNote) return;
-    const timer = window.setTimeout(() => setCallsNote(false), 4000);
+    const timer = window.setTimeout(() => setCallsNote(null), 4000);
     return () => window.clearTimeout(timer);
   }, [callsNote]);
   const startCall = (callType: 'audio' | 'video') => {
@@ -300,16 +305,20 @@ export function ConsultationChat({
   const pathname = usePathname();
   const autoCall = autoCallType(useSearchParams().get('call'));
   const [autoCallDone, setAutoCallDone] = useState(false);
-  const autoStart = !!autoCall && !autoCallDone && canCall && !callBusy && !freeChat;
+  const autoWanted = !!autoCall && !autoCallDone && canCall && !freeChat;
+  const autoStart = autoWanted && !callBusy;
+  // Join pressed while live: no call, and the reason is said (the app guards its notification auto-start the same).
+  const autoBlocked = autoWanted && !!liveNote;
   useEffect(() => {
-    if (!autoStart || !autoCall) return;
+    if (!autoCall || (!autoStart && !autoBlocked)) return;
      
     setAutoCallDone(true);
-    startCall(autoCall);
+    if (autoBlocked) setCallsNote(liveNote);
+    else startCall(autoCall);
     router.replace(pathname);
     // startCall reads the booking that made autoStart true.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStart]);
+  }, [autoStart, autoBlocked]);
 
   // The other person calling while this chat is open: the page rings (their call message comes over the socket
   // before any notification check would find it).
@@ -392,26 +401,26 @@ export function ConsultationChat({
             <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
-                onClick={() => (freeChat ? setCallsNote(true) : startCall('audio'))}
-                disabled={!freeChat && callBusy}
-                aria-disabled={freeChat || undefined}
+                onClick={() => (callsOff ? setCallsNote(offNote) : startCall('audio'))}
+                disabled={!callsOff && callBusy}
+                aria-disabled={callsOff || undefined}
                 aria-label="Voice call"
                 className={clsx(
                   'flex h-10 w-10 items-center justify-center rounded-lg disabled:text-[#B6ACA6] focus-visible:outline-2 focus-visible:outline-[#611508]',
-                  freeChat ? 'text-[#B6ACA6]' : 'text-[#720A0B] hover:bg-[#efe4d2]',
+                  callsOff ? 'text-[#B6ACA6]' : 'text-[#720A0B] hover:bg-[#efe4d2]',
                 )}
               >
                 <CallIcon className="h-6 w-6" />
               </button>
               <button
                 type="button"
-                onClick={() => (freeChat ? setCallsNote(true) : startCall('video'))}
-                disabled={!freeChat && callBusy}
-                aria-disabled={freeChat || undefined}
+                onClick={() => (callsOff ? setCallsNote(offNote) : startCall('video'))}
+                disabled={!callsOff && callBusy}
+                aria-disabled={callsOff || undefined}
                 aria-label="Video call"
                 className={clsx(
                   'flex h-10 w-10 items-center justify-center rounded-lg disabled:text-[#B6ACA6] focus-visible:outline-2 focus-visible:outline-[#611508]',
-                  freeChat ? 'text-[#B6ACA6]' : 'text-[#720A0B] hover:bg-[#efe4d2]',
+                  callsOff ? 'text-[#B6ACA6]' : 'text-[#720A0B] hover:bg-[#efe4d2]',
                 )}
               >
                 <VideoCallIcon className="h-6 w-6" />
@@ -466,17 +475,17 @@ export function ConsultationChat({
           ) : null}
         </header>
 
-        {/* The free chat's call buttons: a toast under the header for 4 s. */}
+        {/* Switched-off call buttons (a free chat, or a live stream running): a toast under the header for 4 s. */}
         {callsNote ? (
           <div
             role="status"
             className="absolute inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-10 mx-auto flex max-w-sm items-start gap-2 rounded-xl bg-[#2b2b2b]/90 px-4 py-3 font-app text-[14px] text-white shadow-lg lg:top-[4.75rem]"
           >
-            <span className="flex-1">{FREE_CHAT_CALLS_MESSAGE}</span>
+            <span className="flex-1">{callsNote}</span>
             <button
               type="button"
               aria-label="Dismiss"
-              onClick={() => setCallsNote(false)}
+              onClick={() => setCallsNote(null)}
               className="shrink-0 text-white/80"
             >
               <X className="h-4 w-4" />

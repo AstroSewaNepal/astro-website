@@ -34,6 +34,24 @@ export function countdownTone(secondsLeft: number): 'normal' | 'warning' | 'urge
   return 'normal';
 }
 
+/** Phones and narrow windows: a video fills its area while that cuts off at most half of it (a zoom of 2)... */
+export const VIDEO_FILL_LIMIT = 2;
+/** ...and past that it is enlarged only this much (a third cut off) and keeps bars. */
+export const MAX_VIDEO_ZOOM = 1.5;
+
+/**
+ * How much to enlarge a video that already fits whole inside its area. A picture near the area's shape fills it:
+ * a phone camera on a phone screen, also in each half of the screen during a call. A very different one (a laptop
+ * camera on a phone screen) would lose most of the picture, so it is enlarged only a little and keeps bars.
+ */
+export function videoZoom(videoWidth: number, videoHeight: number, boxWidth: number, boxHeight: number): number {
+  if (!(videoWidth > 0 && videoHeight > 0 && boxWidth > 0 && boxHeight > 0)) return 1;
+  const video = videoWidth / videoHeight;
+  const box = boxWidth / boxHeight;
+  const fill = video > box ? video / box : box / video;
+  return Math.round((fill <= VIDEO_FILL_LIMIT ? fill : MAX_VIDEO_ZOOM) * 1000) / 1000;
+}
+
 /** The rooms before and after this astrologer's in the live list (null at the ends; nothing wraps around). */
 export function neighbours(
   rooms: LiveRoomSummary[],
@@ -61,7 +79,9 @@ export function swipeDirection(start: SwipePoint, end: SwipePoint): 'up' | 'down
 /** Chat and gifts in one list, oldest first, for the feed. */
 export type LiveFeedItem =
   | { kind: 'comment'; id: string; name: string; text: string; sentAt: string; isHost: boolean; senderId: string }
-  | { kind: 'gift'; id: string; name: string; giftTitle: string; sentAt: string; giftImageUrl?: string };
+  | { kind: 'gift'; id: string; name: string; giftTitle: string; sentAt: string; giftImageUrl?: string }
+  /** "X joined": only the host's feed has these (lib/live/host-ui.ts). */
+  | { kind: 'join'; id: string; name: string; sentAt: string };
 
 export function feedItems(
   messages: { messageId: string; senderId: string; senderName: string; text: string; sentAt: string }[],

@@ -14,6 +14,7 @@ import { LiveCallSheet } from '@/components/live/live-call-sheet';
 import { LiveChatFeed, LiveComposer } from '@/components/live/live-chat';
 import { LiveGiftFloats } from '@/components/live/live-gift-floats';
 import { LiveGiftSheet } from '@/components/live/live-gift-sheet';
+import { Avatar, Centered, CountdownPill, LiveToast, type LiveToastMessage } from '@/components/live/live-bits';
 import { LIVE_ROOMS_KEY } from '@/components/live/live-feed';
 import { ModerationMenu } from '@/components/moderation/moderation-menu';
 import {
@@ -28,6 +29,7 @@ import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useLiveCallStandby } from '@/hooks/use-live-call-standby';
 import { useLiveSession } from '@/hooks/use-live-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
+import { useVideoZoom, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
 import { liveApi, type LiveRoomSummary } from '@/lib/live/api';
 import {
   callDisabledReason,
@@ -41,7 +43,7 @@ import { takeLiveReturnNote } from '@/lib/live/return-note';
 import { BLOCKED_IDS_KEY, withoutBlockedComments } from '@/lib/moderation';
 import { compactCount, formatCallSlotPrice, LIVE_FEED_POLL_MS, livePath, stableRooms } from '@/lib/live/feed';
 import type { LiveSession, LiveState } from '@/lib/live/session';
-import { callBannerText, countdownTone, feedItems, formatCountdown, neighbours, swipeDirection, type SwipePoint } from '@/lib/live/ui';
+import { callBannerText, feedItems, neighbours, swipeDirection, type SwipePoint } from '@/lib/live/ui';
 
 type Me = { id: string; name: string };
 
@@ -501,33 +503,6 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
 
 const ERROR_TOAST_ID = -1_000_000;
 
-type LiveToastMessage = { id: number; tone: 'good' | 'info' | 'bad'; title: string; text: string };
-
-/** The app's live toast: one line or two over the stream, gone after a few seconds or a tap. */
-function LiveToast({ toast, onDismiss }: { toast: LiveToastMessage; onDismiss: () => void }) {
-  const { id, tone } = toast;
-  useEffect(() => {
-    const timer = setTimeout(onDismiss, tone === 'bad' ? 8000 : 5000);
-    return () => clearTimeout(timer);
-  }, [id, tone, onDismiss]);
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-[max(72px,calc(env(safe-area-inset-top)+64px))] z-[95] flex justify-center px-4">
-      <button
-        type="button"
-        role="status"
-        aria-live="polite"
-        onClick={onDismiss}
-        className={clsx(
-          'pointer-events-auto flex w-full max-w-[420px] flex-col gap-0.5 rounded-2xl px-4 py-3 text-left font-app shadow-lg',
-          toast.tone === 'good' ? 'bg-[#1f5130] text-white' : toast.tone === 'bad' ? 'bg-[#7a1f1a] text-white' : 'bg-[#2b1b14]/95 text-white',
-        )}
-      >
-        <span className="text-[15px] font-semibold">{toast.title}</span>
-        {toast.text ? <span className="text-[13px] text-white/85">{toast.text}</span> : null}
-      </button>
-    </div>
-  );
-}
 
 /**
  * The app's bottom queue notice: my place in the queue, or why Call is off, or the standing "calls are open" line.
@@ -578,6 +553,9 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
   const hostVideo = useRef<HTMLVideoElement>(null);
   const callerVideo = useRef<HTMLVideoElement>(null);
   const selfVideo = useRef<HTMLVideoElement>(null);
+  const hostZoom = useVideoZoom(hostVideo);
+  const callerZoom = useVideoZoom(callerVideo);
+  const selfZoom = useVideoZoom(selfVideo);
   const audio = useRef<HTMLDivElement>(null);
   useEffect(() => {
     session?.setMediaElements({
@@ -607,8 +585,8 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
           <div className="h-full w-full bg-gradient-to-br from-[#4a1a1a] via-[#2b1010] to-black" />
         )}
       </div>
-      <div className={clsx('relative min-h-0 bg-black lg:bg-transparent', split ? 'flex-1 border-b border-white/20 lg:border-b-0 lg:border-r' : 'h-full lg:w-full')}>
-        <video ref={hostVideo} autoPlay playsInline muted className={clsx('h-full w-full object-cover lg:object-contain', !hostOn && 'invisible')} />
+      <div className={clsx('relative min-h-0 overflow-hidden bg-black lg:bg-transparent', split ? 'flex-1 border-b border-white/20 lg:border-b-0 lg:border-r' : 'h-full lg:w-full')}>
+        <video ref={hostVideo} autoPlay playsInline muted style={hostZoom} className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, !hostOn && 'invisible')} />
         {!hostOn ? (
           <Centered>
             <Avatar url={room?.astrologerAvatar} name={name} size={84} />
@@ -618,14 +596,15 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
           </Centered>
         ) : null}
       </div>
-      <div className={clsx('relative min-h-0 bg-black lg:bg-transparent', split ? 'flex-1' : 'hidden')}>
-        <video ref={callerVideo} autoPlay playsInline muted className={clsx('h-full w-full object-cover lg:object-contain', (mine || !state?.callerCameraOn) && 'hidden')} />
+      <div className={clsx('relative min-h-0 overflow-hidden bg-black lg:bg-transparent', split ? 'flex-1' : 'hidden')}>
+        <video ref={callerVideo} autoPlay playsInline muted style={callerZoom} className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, (mine || !state?.callerCameraOn) && 'hidden')} />
         <video
           ref={selfVideo}
           autoPlay
           playsInline
           muted
-          className={clsx('h-full w-full object-cover lg:object-contain', state?.facing !== 'environment' && '-scale-x-100', (!mine || !state?.cameraOn) && 'hidden')}
+          style={selfZoom}
+          className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, state?.facing !== 'environment' && '-scale-x-100', (!mine || !state?.cameraOn) && 'hidden')}
         />
         {split && !(mine ? state?.cameraOn : state?.callerCameraOn) ? (
           <Centered>
@@ -714,7 +693,7 @@ function LiveHeader({ room, state, me, onClose }: { room: LiveRoomSummary; state
       </div>
       {banner ? (
         <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF3B30]" aria-hidden />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
           <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
         </div>
       ) : null}
@@ -732,7 +711,7 @@ function CallPills({ state, me, name, onClose }: { state: LiveState | null; me: 
       <div className="flex flex-col gap-2">
         {banner ? (
           <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF3B30]" aria-hidden />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
             <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
           </div>
         ) : null}
@@ -807,27 +786,6 @@ function StreamOptions({ room, triggerClassName }: { room: LiveRoomSummary; trig
   );
 }
 
-function CountdownPill({ endsAt }: { endsAt: number }) {
-  const [left, setLeft] = useState(() => Math.ceil((endsAt - Date.now()) / 1000));
-  useEffect(() => {
-    const tick = () => setLeft(Math.ceil((endsAt - Date.now()) / 1000));
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-  const tone = countdownTone(left);
-  return (
-    <div
-      className={clsx(
-        'w-fit rounded-full px-3 py-1 font-app text-[12px] font-bold',
-        tone === 'urgent' ? 'bg-[#FF3B30] text-white' : tone === 'warning' ? 'bg-[#F5C542] text-black' : 'bg-black/55 text-white',
-      )}
-      aria-label="Time left in the call"
-    >
-      {formatCountdown(left)}
-    </div>
-  );
-}
 
 // ---- Actions (heart, share, call; gift comes with step 6) ----
 
@@ -874,7 +832,7 @@ function Actions({
     <div className={clsx('flex items-end', row ? 'flex-row gap-8' : 'flex-col gap-2')}>
       <button type="button" onClick={() => void session.like()} disabled={state.hasLiked} className={item} aria-pressed={state.hasLiked} aria-label="Like">
         <span className={circle}>
-          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-[#FF3B30] text-[#FF3B30]')} aria-hidden />
+          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-primary text-primary')} aria-hidden />
         </span>
         {compactCount(state.likeCount)}
       </button>
@@ -1035,21 +993,7 @@ function LeaveDialog({
 
 // ---- Bits ----
 
-function Avatar({ url, name, size }: { url?: string | null; name: string; size: number }) {
-  const style = { width: size, height: size };
-  return url ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" style={style} className="shrink-0 rounded-full object-cover" />
-  ) : (
-    <span style={{ ...style, fontSize: Math.round(size * 0.42) }} className="flex shrink-0 items-center justify-center rounded-full bg-[#F1DBD7] font-app font-semibold text-primary">
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
-}
 
-function Centered({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={clsx('absolute inset-0 flex flex-col items-center justify-center p-6 text-center', className)}>{children}</div>;
-}
 
 function ArrowButton({ children, label, disabled, onClick }: { children: React.ReactNode; label: string; disabled: boolean; onClick: () => void }) {
   return (

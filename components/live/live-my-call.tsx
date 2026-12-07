@@ -6,6 +6,7 @@ import clsx from 'clsx';
 import { Loader2, Mic, MicOff, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react';
 
 import { useCalls } from '@/components/call/call-provider';
+import type { LiveCallKind } from '@/lib/call/live-block';
 import { keepScreenOn } from '@/lib/call/wake-lock';
 import { callTypeTitle, turnTimeText } from '@/lib/live/call-slot';
 import type { LiveSession, LiveState } from '@/lib/live/session';
@@ -28,14 +29,15 @@ function useSecondsLeft(endsAt: number | null): number {
 }
 
 /**
- * While I am the caller (or joining): the screen stays on, closing or reloading the tab asks first, and the rest of
- * the site knows a live call is on (no consultation call next to it). The same guards as a consultation call.
+ * While I am the caller (or joining), or the astrologer hosting a stream: the screen stays on, closing or reloading
+ * the tab asks first, and the rest of the site knows a live call is on (no consultation call next to it). The same
+ * guards as a consultation call.
  */
-export function useLiveCallGuards(active: boolean): void {
+export function useLiveCallGuards(active: boolean, kind: LiveCallKind = 'caller'): void {
   const { holdLiveCall } = useCalls();
   useEffect(() => {
     if (!active) return;
-    const release = holdLiveCall();
+    const release = holdLiveCall(kind);
     const stopWake = keepScreenOn();
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -48,7 +50,7 @@ export function useLiveCallGuards(active: boolean): void {
       stopWake();
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-  }, [active, holdLiveCall]);
+  }, [active, kind, holdLiveCall]);
 }
 
 const CARD =

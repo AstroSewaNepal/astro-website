@@ -75,6 +75,18 @@ export function LiveChatFeed({
               <span className="font-semibold">{item.name}</span> sent a {item.giftTitle}
             </span>
           </div>
+        ) : item.kind === 'join' ? (
+          <div
+            key={item.id}
+            className={clsx(
+              // shrink-0: a clipped line may be squashed flat by the column once the feed is full.
+              'w-fit max-w-full shrink-0 truncate rounded-full px-3 py-1 font-app text-[12px]',
+              dark ? 'bg-black/35 text-white/85' : 'bg-white/60 text-[#6d3b2a]',
+              i === 0 && 'mt-auto',
+            )}
+          >
+            <span className="font-semibold">{item.name}</span> joined
+          </div>
         ) : (
           <CommentLine
             key={item.id}
