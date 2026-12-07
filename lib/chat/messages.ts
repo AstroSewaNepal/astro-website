@@ -47,6 +47,7 @@ export type ChatBooking = Pick<
   | 'chatId'
   | 'reviewId'
   | 'isFreeConsultation'
+  | 'subscriptionId'
 > &
   Pick<AstrologerBooking, 'user'> & {
     userId?: string;

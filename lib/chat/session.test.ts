@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  closedChatNote,
   countdownTone,
   formatCountdown,
   msUntilNextPhase,
-  notAvailableText,
   secondsLeft,
   sessionPhase,
 } from '@/lib/chat/session';
@@ -64,8 +64,31 @@ describe('countdown', () => {
   });
 });
 
-it('says when the consultation is', () => {
-  expect(notAvailableText(b)).toBe(
-    'The consultation is scheduled for 12 November 2026 from 14:00 to 14:30 and is not available.',
-  );
+describe('closedChatNote', () => {
+  it('says when a session that has not started is', () => {
+    expect(closedChatNote(b, 'not-started', 'client', 'Rowisee')).toEqual({
+      title: "This consultation hasn't started yet.",
+      text: 'It is scheduled for 12 November 2026 from 14:00 to 14:30. You can send messages once it starts.',
+    });
+  });
+
+  it('asks the client to book again after the session', () => {
+    expect(closedChatNote({ ...b, status: 'COMPLETED' }, 'ended', 'client', 'Rowisee')).toEqual({
+      title: 'This consultation has ended.',
+      text: 'Book again to continue the conversation with Rowisee.',
+    });
+  });
+
+  it('tells the astrologer the client can book again', () => {
+    expect(closedChatNote(b, 'ended', 'astrologer', 'Rabin')).toEqual({
+      title: 'This consultation has ended.',
+      text: 'You can continue the conversation if Rabin books another session with you.',
+    });
+  });
+
+  it('says a cancelled session was cancelled', () => {
+    expect(closedChatNote({ ...b, status: 'CANCELLED' }, 'ended', 'client', 'Rowisee').title).toBe(
+      'This consultation was cancelled.',
+    );
+  });
 });

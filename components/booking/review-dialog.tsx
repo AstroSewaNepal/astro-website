@@ -58,6 +58,11 @@ export function ReviewDialog({
   const list = topics.data ?? [];
   const ready = allRated(list, stars);
 
+  // The lists and the chat's ended bar learn about the review (its Leave a Review goes away).
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['consultations'] });
+    if (bookingId) void queryClient.invalidateQueries({ queryKey: ['chat', 'booking', bookingId] });
+  };
   const submit = useMutation({
     mutationFn: () =>
       backend.post(
@@ -65,12 +70,11 @@ export function ReviewDialog({
         reviewPayload({ astrologerId, bookingId, liveQueueId, topics: list, stars, message, hideProfile }),
       ),
     onSuccess: () => {
-      // The card turns into View Profile once the list knows about the review.
-      void queryClient.invalidateQueries({ queryKey: ['consultations'] });
+      refresh();
       onDone();
     },
-    // A card that is stale (already reviewed elsewhere) flips to its real state, like the app.
-    onError: () => void queryClient.invalidateQueries({ queryKey: ['consultations'] }),
+    // A stale Leave a Review (already reviewed elsewhere) flips to its real state, like the app.
+    onError: () => refresh(),
   });
 
   const close = () => {

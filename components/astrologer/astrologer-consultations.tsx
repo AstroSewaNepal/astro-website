@@ -1,23 +1,27 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { CalendarDays, Clock3, Loader2, MessageCircle, Search, Video, X } from 'lucide-react';
 import clsx from 'clsx';
 
+import { ChatIcon, KundaliReportIcon } from '@/components/account/app-icons';
 import { PillTabs } from '@/components/booking/pill-tabs';
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import {
   CardAvatar,
   CardLine,
+  actionsClass,
   cardClass,
   chipClass,
   detailsClass,
   linesClass,
+  outlineButton,
+  solidButton,
 } from '@/components/booking/consultation-card-parts';
 import { EmptyState } from '@/components/shared/empty-state';
-import { cn } from '@/lib/utils';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
@@ -32,6 +36,7 @@ import {
   type AstrologerBooking,
 } from '@/lib/astrologer/home';
 import { PAGE_LIMIT, searchPath, type SortOption } from '@/lib/booking/consultations';
+import { chatPath } from '@/lib/chat/messages';
 
 const SEARCH_DELAY_MS = 400;
 /** Both tabs are history: latest first (the app sorts Cancelled oldest first; newest is what an astrologer looks for). */
@@ -39,8 +44,9 @@ const DEFAULT_SORT: SortOption = 'start_time_desc';
 
 /**
  * The astrologer's My Consultations (the app's "Chat History"): their Completed and Cancelled sessions with the
- * client's name, length, day and time; search by client name, sort and a date range as on the client's list. The
- * app's cards here have Chat / Kundali Report buttons that do nothing, so these cards have none.
+ * client's name, length, day and time; search by client name, sort and a date range as on the client's list. Each
+ * card has the app's Kundali Report and Chat buttons: Chat opens the whole history with that client (it did nothing
+ * in the app), Kundali Report does nothing yet, as in the app.
  */
 export function AstrologerConsultations({ initialTab }: { initialTab: AstrologerConsultationTab }) {
   const backend = useBackendClient();
@@ -210,14 +216,13 @@ export function AstrologerConsultations({ initialTab }: { initialTab: Astrologer
 
 const icons = { video: Video, chat: MessageCircle, date: CalendarDays, time: Clock3 } as const;
 
-/** A past session: the client, length, day, time and the free chat chip (the app's SuccessCard, no buttons). */
+/** A past session: the client, length, day, time, the free chat chip and its buttons (the app's SuccessCard). */
 function PastBookingCard({ booking: b }: { booking: AstrologerBooking }) {
   const { name, photo } = clientShown(b);
   const chip = bookingChip(b);
   return (
     <article className={cardClass}>
-      {/* No buttons column, so no divider before it (twMerge drops the shared one). */}
-      <div className={cn(detailsClass, 'lg:border-r-0 lg:pr-0')}>
+      <div className={detailsClass}>
         <CardAvatar name={name} photo={photo} href={null} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="mb-1 truncate font-app text-[16px] font-semibold leading-[22px] text-primary">
@@ -236,6 +241,17 @@ function PastBookingCard({ booking: b }: { booking: AstrologerBooking }) {
             </span>
           ) : null}
         </div>
+      </div>
+      <div className={actionsClass}>
+        {/* Nothing behind it yet (the app's button does nothing either). */}
+        <button type="button" className={outlineButton}>
+          <KundaliReportIcon className="h-[18px] w-[18px]" />
+          Kundali Report
+        </button>
+        <Link href={chatPath(b._id, 'astrologer')} className={solidButton}>
+          <ChatIcon className="h-[18px] w-[18px]" />
+          Chat
+        </Link>
       </div>
     </article>
   );

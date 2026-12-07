@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  announceRingHandled,
+  onRingHandled,
   autoCallType,
   callFromChatItem,
   callFromNotification,
@@ -153,5 +155,18 @@ describe('sessionWatch', () => {
       sessionWatch([{ scheduledStartAt: at(-1), scheduledEndAt: at(10), status: 'COMPLETED' }], NOW)
         .on,
     ).toBe(false);
+  });
+});
+
+describe('ring handled in another tab', () => {
+  it('reaches the other tabs with the booking id', async () => {
+    const got = new Promise<string>(resolve => {
+      const stop = onRingHandled(id => {
+        stop();
+        resolve(id);
+      });
+    });
+    announceRingHandled('booking-1');
+    await expect(got).resolves.toBe('booking-1');
   });
 });
