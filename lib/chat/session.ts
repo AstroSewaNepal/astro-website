@@ -50,12 +50,38 @@ export function countdownTone(seconds: number): 'calm' | 'soon' | 'urgent' {
   return 'urgent';
 }
 
-/** The app's chat:consultationScheduled. */
-export function notAvailableText(b: Window): string {
+/** "7 December 2026 from 18:00 to 18:15" (the app's chat:consultationScheduled wording). */
+function scheduledText(b: Window): string {
   const date = new Date(b.scheduledStartAt).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
-  return `The consultation is scheduled for ${date} from ${clockTime(b.scheduledStartAt)} to ${clockTime(b.scheduledEndAt)} and is not available.`;
+  return `${date} from ${clockTime(b.scheduledStartAt)} to ${clockTime(b.scheduledEndAt)}`;
+}
+
+/**
+ * The bar in place of the composer whenever messages can't be sent: before the session, after it, or once it was
+ * cancelled. The history above stays readable either way (one chat holds every session between the two people).
+ */
+export function closedChatNote(
+  b: Window,
+  phase: Exclude<SessionPhase, 'active'>,
+  role: 'client' | 'astrologer',
+  partnerName: string,
+): { title: string; text: string } {
+  if (phase === 'not-started') {
+    return {
+      title: "This consultation hasn't started yet.",
+      text: `It is scheduled for ${scheduledText(b)}. You can send messages once it starts.`,
+    };
+  }
+  return {
+    title:
+      b.status === 'CANCELLED' ? 'This consultation was cancelled.' : 'This consultation has ended.',
+    text:
+      role === 'client'
+        ? `Book again to continue the conversation with ${partnerName}.`
+        : `You can continue the conversation if ${partnerName} books another session with you.`,
+  };
 }

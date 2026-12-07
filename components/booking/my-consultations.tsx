@@ -25,7 +25,6 @@ import clsx from 'clsx';
 
 import { CancelFreeChatDialog } from '@/components/booking/cancel-free-chat-dialog';
 import { PillTabs } from '@/components/booking/pill-tabs';
-import { ReviewDialog } from '@/components/booking/review-dialog';
 import { WaitingPackages } from '@/components/payments/waiting-packages';
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -398,9 +397,6 @@ function ConsultationCard({
       void queryClient.invalidateQueries({ queryKey: FREE_CHAT_STATUS_KEY });
     },
   });
-  const [reviewing, setReviewing] = useState(false);
-  // The app's "Thank you!" toast after a review, shown under the buttons.
-  const [reviewed, setReviewed] = useState(false);
   const chip = sessionNumber ? `Consultation ${sessionNumber}` : priceChip(c.package);
   const lines = consultationLines(c);
   const icons = { video: Video, date: CalendarDays, time: Clock3 } as const;
@@ -473,17 +469,11 @@ function ConsultationCard({
         <div className={actionsClass}>
           {completed ? (
             <>
-              {c.reviewId ? (
-                <Link href={profile!} className={outlineButton}>
-                  <UserRound className="h-[18px] w-[18px]" aria-hidden />
-                  View Profile
-                </Link>
-              ) : (
-                <button type="button" onClick={() => setReviewing(true)} className={outlineButton}>
-                  <MessageSquareText className="h-4 w-4" aria-hidden />
-                  Leave a Review
-                </button>
-              )}
+              {/* The whole history with this astrologer; Leave a Review is in the chat's ended bar (2026-12-07). */}
+              <Link href={chatPath(c._id)} className={outlineButton}>
+                <MessageSquareText className="h-4 w-4" aria-hidden />
+                Chat
+              </Link>
               <Link
                 href={packagesPath(
                   c.astrologerId,
@@ -565,19 +555,6 @@ function ConsultationCard({
           </button>
         </p>
       ) : null}
-      {reviewed ? (
-        <p
-          role="status"
-          className="mt-3 flex items-start gap-2 rounded-xl lg:mt-0 lg:basis-full bg-app-green/10 px-3 py-2 font-app text-[14px] text-app-neutral-800"
-        >
-          <span className="flex-1">
-            <b>Thank you!</b> Your rating has been submitted successfully.
-          </span>
-          <button type="button" aria-label="Dismiss" onClick={() => setReviewed(false)}>
-            ×
-          </button>
-        </p>
-      ) : null}
       {free ? (
         <CancelFreeChatDialog
           open={cancelling}
@@ -586,19 +563,6 @@ function ConsultationCard({
           error={cancel.error ? cancel.error.message || 'Please try again.' : null}
           onClose={() => setCancelling(false)}
           onConfirm={() => cancel.mutate()}
-        />
-      ) : null}
-      {reviewing ? (
-        <ReviewDialog
-          astrologerId={c.astrologerId}
-          bookingId={c._id}
-          astrologerName={name}
-          photo={photo}
-          onClose={() => setReviewing(false)}
-          onDone={() => {
-            setReviewing(false);
-            setReviewed(true);
-          }}
         />
       ) : null}
     </article>

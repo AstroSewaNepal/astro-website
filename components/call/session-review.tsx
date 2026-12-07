@@ -11,8 +11,8 @@ import { QueryProvider } from '@/providers/query-provider';
 
 /**
  * The call layer sits in the root layout, above the page areas' query clients (account area, Astro Connect), so the
- * review brings its own. A My Consultations card that still offers Leave a Review afterwards flips to its real state
- * when tapped (the backend refuses a second review).
+ * review brings its own. A chat's ended bar that still offers Leave a Review afterwards flips to its real state when
+ * tapped (the backend refuses a second review).
  */
 export default function SessionReview(props: { request: CallRequest; onClose: () => void }) {
   return (

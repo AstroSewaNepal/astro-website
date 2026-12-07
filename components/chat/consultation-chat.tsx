@@ -52,17 +52,19 @@ import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
 import { CallIcon, VideoCallIcon } from '@/components/call/call-icons';
 import { useCalls } from '@/components/call/call-provider';
 import { settingsPaths } from '@/lib/account/settings';
-import { consultationsPath } from '@/lib/booking/consultations';
+import { astrologerConsultationsPath } from '@/lib/astrologer/consultations';
+import { astrologerShown, consultationsPath, type Consultation } from '@/lib/booking/consultations';
+import { packagesPath } from '@/lib/booking/packages';
 import { FREE_CHAT_CALLS_MESSAGE } from '@/lib/booking/free-chat';
 import { liveCallBlockMessage } from '@/lib/call/live-block';
 import { INCOMING_CALL_EVENT, autoCallType, callFromChatItem } from '@/lib/call/incoming';
 import { CHAT_IMAGE_ACCEPT } from '@/lib/chat/image';
 import { timeline } from '@/lib/chat/live';
 import {
+  closedChatNote,
   countdownTone,
   formatCountdown,
   msUntilNextPhase,
-  notAvailableText,
   secondsLeft,
   sessionPhase,
 } from '@/lib/chat/session';
@@ -149,18 +151,28 @@ export function ConsultationChat({
   const phase = booking.data ? sessionPhase(booking.data, now) : null;
   useEffect(() => {
     if (!booking.data) return;
-    const wait = msUntilNextPhase(booking.data, now);
+    // Measured from the real clock: a booking re-read mid-session (Online/Offline changed) re-runs this, and the
+    // last `now` can be from the session's start, which pushed the end back by the time already gone.
+    const wait = msUntilNextPhase(booking.data, Date.now());
     if (wait === null) return;
     const t = setTimeout(() => setNow(Date.now()), wait + 50);
     return () => clearTimeout(t);
   }, [booking.data, now]);
+  // Browsers slow or freeze timers in background tabs: check the clock again when the tab is back.
+  useEffect(() => {
+    const recheck = () => {
+      if (document.visibilityState === 'visible') setNow(Date.now());
+    };
+    document.addEventListener('visibilitychange', recheck);
+    return () => document.removeEventListener('visibilitychange', recheck);
+  }, []);
 
-  // Like the app (wasActiveOnMount): a chat that was open during the session stays readable after it ends; one
-  // opened before or after its time shows "Chat Not Available" instead.
+  // The history is readable any time, before the session, during it and long after (the boss, 2026-12-07; the app
+  // still shows "Chat Not Available" outside the session). Only sending needs the session. seenActive marks a chat
+  // that was open while the session ran: only then does its end close the session and ask for the review.
   const [seenActive, setSeenActive] = useState(false);
   if (phase === 'active' && !seenActive) setSeenActive(true);
-  const showChat = phase === 'active' || (phase === 'ended' && seenActive);
-  const notAvailable = !!booking.data && phase !== null && !showChat;
+  const inSession = phase === 'active' || (phase === 'ended' && seenActive);
 
   const history = useInfiniteQuery({
     queryKey: ['chat', 'messages', chatId],
@@ -168,7 +180,7 @@ export function ConsultationChat({
       backend.bare.get<ChatMessagesPage>(messagesPath(chatId!, pageParam)),
     initialPageParam: 1,
     getNextPageParam: (last, all) => (hasOlderPage(last) ? all.length + 1 : undefined),
-    enabled: !!chatId && showChat,
+    enabled: !!chatId,
   });
 
   // The other side ended it (chat_ended from someone else): the client's review says so, like the app.
@@ -231,6 +243,8 @@ export function ConsultationChat({
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [endRequested, setEndRequested] = useState(false);
   const [review, setReview] = useState<'pending' | 'closed' | 'done'>('pending');
+  // Leave a Review pressed in the ended bar: opens the review on a chat that wasn't open when the session ended.
+  const [reviewAsked, setReviewAsked] = useState(false);
   const sessionOver = endRequested || (phase === 'ended' && seenActive);
   // The clock ran out while the chat was open and nobody pressed End: end it on the backend too (the app does).
   const needsEnd = phase === 'ended' && seenActive && booking.data?.status === 'CONFIRMED';
@@ -239,7 +253,11 @@ export function ConsultationChat({
     if (needsEnd && endIdle) endNow();
   }, [needsEnd, endIdle, endNow]);
   const reviewOpen =
-    isClient && sessionOver && review === 'pending' && !!booking.data && !booking.data.reviewId;
+    isClient &&
+    (sessionOver || reviewAsked) &&
+    review === 'pending' &&
+    !!booking.data &&
+    !booking.data.reviewId;
   const confirmEndChat = () => {
     setConfirmEnd(false);
     setEndRequested(true);
@@ -342,8 +360,34 @@ export function ConsultationChat({
   usePhoneFullScreen(panel);
 
   const failed = booking.isError || history.isError || (booking.isSuccess && !chatId);
-  const loading = booking.isPending || (!!chatId && showChat && history.isPending);
+  const loading = booking.isPending || (!!chatId && history.isPending);
   const ready = !loading && !failed;
+
+  // Outside the session a bar takes the composer's place; a past chat leads back to the list it was opened from.
+  const closedNote =
+    booking.data && phase && phase !== 'active'
+      ? closedChatNote(booking.data, phase, role, partner.name)
+      : null;
+  const pastTab = booking.data?.status === 'CANCELLED' ? 'cancelled' : 'completed';
+  const backHref = isClient
+    ? consultationsPath(phase === 'ended' ? 'completed' : 'upcoming')
+    : phase === 'ended'
+      ? astrologerConsultationsPath(pastTab)
+      : ASTROLOGER_HOME;
+  // Book Again on a client's ended chat, unless the astrologer's account is gone.
+  const bookAgain =
+    isClient && phase === 'ended' && booking.data && !astrologerShown(booking.data as Consultation).gone
+      ? packagesPath(
+          booking.data.astrologerId,
+          booking.data.subscriptionId ? 'subscription' : 'perSession',
+        )
+      : null;
+  const canReview =
+    isClient &&
+    !reviewOpen &&
+    review !== 'done' &&
+    booking.data?.status === 'COMPLETED' &&
+    !booking.data.reviewId;
 
   return (
     // Desktop with this booking's call open: the call on the left (in the empty slot handed to the call layer), the
@@ -369,8 +413,8 @@ export function ConsultationChat({
         <header className="flex items-center gap-3 border-b border-[#e8ddd0] bg-[#F8F3DF] px-4 py-3 max-lg:pl-1 max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] lg:pl-3 lg:pr-6">
           {/* The chat's own back: phones cover the site's back link, and desktop leaves it out for a taller panel. */}
           <Link
-            href={isClient ? consultationsPath() : ASTROLOGER_HOME}
-            aria-label={isClient ? 'Back to My Consultations' : 'Back to Home'}
+            href={backHref}
+            aria-label={backHref === ASTROLOGER_HOME ? 'Back to Home' : 'Back to My Consultations'}
             className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg text-[#611508] lg:w-9 lg:hover:bg-[#efe4d2]"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden />
@@ -383,7 +427,7 @@ export function ConsultationChat({
                 <BadgeCheck className="h-4 w-4 shrink-0 text-[#720A0B]" aria-label="Verified" />
               ) : null}
             </p>
-            {showChat && booking.data ? (
+            {inSession && booking.data ? (
               <p className="mt-0.5 flex items-center gap-3 text-[14px] lg:text-[15px]">
                 <span
                   className={clsx(
@@ -493,21 +537,7 @@ export function ConsultationChat({
           </div>
         ) : null}
 
-        {notAvailable && booking.data ? (
-          // Same paper as the message area (the app's chat screen keeps its background here too).
-          <div
-            className={clsx(
-              css.messages,
-              'flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center',
-            )}
-          >
-            <Clock3 className="h-16 w-16 text-[#611508]" strokeWidth={1.5} aria-hidden />
-            <h2 className="text-[22px] font-semibold text-[#611508]">Chat Not Available</h2>
-            <p className="max-w-md text-[16px] text-[#3b3b3b]">{notAvailableText(booking.data)}</p>
-          </div>
-        ) : null}
-
-        {!notAvailable && !tosAccepted ? (
+        {!tosAccepted ? (
           <div className="flex items-center gap-3 bg-[#BE7B71] px-4 py-2.5 text-[13px] text-white lg:px-6 lg:text-[15px]">
             <p className="flex-1">
               By continuing, you agree to our{' '}
@@ -541,7 +571,7 @@ export function ConsultationChat({
           <ConnectionBanner status={chat.status} onRetry={chat.reconnect} />
         ) : null}
 
-        {notAvailable ? null : loading ? (
+        {loading ? (
           <div className="flex flex-1 items-center justify-center text-[#611508]">
             <Loader2 className="h-6 w-6 animate-spin" aria-label="Loading chat" />
           </div>
@@ -573,50 +603,43 @@ export function ConsultationChat({
           />
         )}
 
-        {notAvailable ? null : phase === 'ended' ? (
+        {closedNote ? (
           <div
             role="status"
-            className="flex flex-col items-center gap-1.5 border-t border-[#e8ddd0] bg-[#efe4d2] px-4 py-3 text-center text-[15px]"
+            className="flex flex-col items-center gap-1.5 border-t border-[#e8ddd0] bg-[#efe4d2] px-4 py-3 text-center text-[15px] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           >
-            {!isClient ? (
-              // The app's astrologer end sheet (chatAstrologer.consultationEnd), as a bar like the client's.
-              <>
-                <p className="font-medium text-[#611508]">Your consultation has ended.</p>
-                <p className="max-w-md text-[14px] text-[#3b3b3b]">
-                  Thank you for connecting with the client. You can connect with them again if they
-                  book another appointment.
-                </p>
-              </>
-            ) : review === 'done' ? (
+            {isClient && review === 'done' ? (
               <p className="text-[#1f4d23]">
                 <b>Thank you!</b> Your rating has been submitted successfully.
               </p>
             ) : (
-              <p className="font-medium text-[#611508]">This consultation has ended.</p>
+              <p className="font-medium text-[#611508]">{closedNote.title}</p>
             )}
-            <div className="flex gap-5 text-[14px] font-semibold text-[#720A0B]">
-              {isClient &&
-              review === 'closed' &&
-              booking.data?.status === 'COMPLETED' &&
-              !booking.data.reviewId ? (
-                <button
-                  type="button"
-                  onClick={() => setReview('pending')}
-                  className="hover:underline"
-                >
-                  Leave a Review
-                </button>
-              ) : null}
-              {isClient ? (
-                <Link href={consultationsPath('completed')} className="hover:underline">
-                  My Consultations
-                </Link>
-              ) : (
-                <Link href={ASTROLOGER_HOME} className="hover:underline">
-                  Back to Home
-                </Link>
-              )}
-            </div>
+            <p className="max-w-md text-[14px] text-[#3b3b3b]">{closedNote.text}</p>
+            {bookAgain || canReview ? (
+              <div className="mt-1 flex items-center gap-5 text-[14px] font-semibold text-[#720A0B]">
+                {canReview ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReviewAsked(true);
+                      setReview('pending');
+                    }}
+                    className="hover:underline"
+                  >
+                    Leave a Review
+                  </button>
+                ) : null}
+                {bookAgain ? (
+                  <Link
+                    href={bookAgain}
+                    className="rounded-full bg-[#720A0B] px-5 py-1.5 text-[#F8F3DF] hover:bg-[#611508]"
+                  >
+                    Book Again
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : blocked ? (
           <div
