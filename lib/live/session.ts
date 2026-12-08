@@ -28,6 +28,7 @@ import {
   type LiveDataMessage,
   type LiveGift,
 } from '@/lib/live/messages';
+import { liveMediaProblemText } from '@/lib/call/media-check';
 import { findOwnGift, type OwnGiftExpected } from '@/lib/live/gifts';
 import { classifyLiveError, liveRequestRefused, type LiveApi, type LiveQueueStatus } from '@/lib/live/api';
 
@@ -681,8 +682,8 @@ export class LiveSession {
     let tracks: LiveLocalTrack[];
     try {
       tracks = await this.opts.createTracks({ facingMode: this.state.facing });
-    } catch {
-      this.abortJoin(MEDIA_PROBLEM);
+    } catch (error) {
+      this.abortJoin(liveMediaProblemText(error, MEDIA_PROBLEM, 'tap Join Now again'));
       return false;
     }
     if (this.ending || this.state.phase !== 'joining-call') {

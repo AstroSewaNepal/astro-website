@@ -10,6 +10,7 @@ import { CallProvider } from '@/components/call/call-provider';
 import paper from '@/components/images/background.webp';
 import { SiteChrome } from '@/components/layout/site-chrome';
 import { LiveHostProvider } from '@/components/live/live-host-provider';
+import { LiveViewerProvider } from '@/components/live/live-viewer-provider';
 import { env } from '@/lib/env';
 import { outsideTripScript } from '@/lib/navigation/outside-trip';
 
@@ -257,7 +258,10 @@ export default function RootLayout({
           <CallProvider>
             {/* An astrologer's live stream survives page changes the same way (live-host-provider.tsx). */}
             <LiveHostProvider>
-              <SiteChrome>{children}</SiteChrome>
+              {/* And a client's paid live call (live-viewer-provider.tsx). */}
+              <LiveViewerProvider>
+                <SiteChrome>{children}</SiteChrome>
+              </LiveViewerProvider>
             </LiveHostProvider>
           </CallProvider>
         </SessionProvider>
