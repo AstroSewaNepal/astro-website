@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Check, ChevronDown, ChevronUp, EllipsisVertical, Gift, Heart, Loader2, Lock, Phone, Share2, Volume2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, EllipsisVertical, Gift, Heart, Loader2, Lock, Minimize2, Phone, Share2, Volume2, X } from 'lucide-react';
 
 import { ReviewDialog } from '@/components/booking/review-dialog';
 import { useCalls } from '@/components/call/call-provider';
@@ -22,14 +22,15 @@ import {
   LiveEndCallDialog,
   LiveResumeCall,
   LiveTurnDialog,
-  useLiveCallGuards,
 } from '@/components/live/live-my-call';
+import { useMyLiveCallStream } from '@/components/live/live-viewer-provider';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useLiveCallStandby } from '@/hooks/use-live-call-standby';
 import { useLiveSession } from '@/hooks/use-live-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
 import { useVideoZoom, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
+import { ACCOUNT_HOME } from '@/lib/auth/account';
 import { liveApi, type LiveRoomSummary } from '@/lib/live/api';
 import {
   callDisabledReason,
@@ -70,6 +71,15 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
     setSeenPath(pathname);
     if (fromPath) setAstrologerId(fromPath);
   }
+  // My call runs in another stream (kept in the small window while I was on other pages): that stream is the one
+  // shown; the call has to be ended before watching another.
+  const callStream = useMyLiveCallStream();
+  if (callStream && callStream !== astrologerId) setAstrologerId(callStream);
+  useEffect(() => {
+    if (callStream && window.location.pathname !== livePath(callStream)) {
+      window.history.replaceState(window.history.state, '', livePath(callStream));
+    }
+  }, [callStream]);
 
   const rooms = useQuery({
     queryKey: LIVE_ROOMS_KEY,
@@ -98,20 +108,19 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
   // the room for a moment doesn't tear the screen down.
   const [held, setHeld] = useState<LiveRoomSummary | null>(null);
   if (room && room !== held) setHeld(room);
-  const current = room ?? (held?.astrologerId === astrologerId ? held : null);
+  const listed = room ?? (held?.astrologerId === astrologerId ? held : null);
 
   const [again, setAgain] = useState(0);
-  const { session, state } = useLiveSession(
-    current ? { roomId: current.roomId, roomName: current.roomName, astrologerId: current.astrologerId } : null,
-    me,
-    countryCode,
-    again,
-  );
+  const { session, state, room: sessionRoom } = useLiveSession(astrologerId, listed, me, countryCode, again);
+  // Back from another page during my call: the kept session knows its stream before the list has loaded.
+  const current = listed ?? (sessionRoom?.astrologerId === astrologerId ? sessionRoom : null);
 
   // My own call (step 5): while I am the caller, or joining, this stream is not left by a swipe, an arrow or a tap
-  // on another room; the call has to be ended first.
+  // on another room; the call has to be ended first. The guards (screen on, closing the tab asks first) live with
+  // the session above the pages (live-caller-runtime), so they stay on when the call goes to the small window.
   const inMyCall = state?.phase === 'in-call' || state?.phase === 'joining-call';
-  useLiveCallGuards(inMyCall);
+  // The call stays on: the small window shows it on the page we go to.
+  const minimise = () => router.push(ACCOUNT_HOME.client);
 
   const go = useCallback(
     (target: LiveRoomSummary | null) => {
@@ -340,10 +349,10 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
             {current ? (
               <>
                 <div className="lg:hidden">
-                  <LiveHeader room={current} state={state} me={me} onClose={askLeave} />
+                  <LiveHeader room={current} state={state} me={me} onClose={askLeave} onMinimise={inMyCall ? minimise : null} />
                 </div>
                 <div className="hidden lg:block">
-                  <CallPills state={state} me={me} name={current.astrologerName ?? 'Astrologer'} onClose={askLeave} />
+                  <CallPills state={state} me={me} name={current.astrologerName ?? 'Astrologer'} onClose={askLeave} onMinimise={inMyCall ? minimise : null} />
                 </div>
               </>
             ) : null}
@@ -556,13 +565,12 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
   const hostZoom = useVideoZoom(hostVideo);
   const callerZoom = useVideoZoom(callerVideo);
   const selfZoom = useVideoZoom(selfVideo);
-  const audio = useRef<HTMLDivElement>(null);
+  // The sound box lives above the pages (live-caller-runtime), so a call's voice never stops on the way.
   useEffect(() => {
     session?.setMediaElements({
       hostVideo: hostVideo.current,
       callerVideo: callerVideo.current,
       selfVideo: selfVideo.current,
-      audio: audio.current,
     });
   }, [session]);
 
@@ -612,7 +620,6 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
           </Centered>
         ) : null}
       </div>
-      <div ref={audio} className="hidden" aria-hidden />
 
       {privateOverlay ? (
         <Centered className="bg-black/10">
@@ -647,7 +654,19 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
 
 // ---- Header ----
 
-function LiveHeader({ room, state, me, onClose }: { room: LiveRoomSummary; state: LiveState | null; me: Me; onClose: () => void }) {
+function LiveHeader({
+  room,
+  state,
+  me,
+  onClose,
+  onMinimise,
+}: {
+  room: LiveRoomSummary;
+  state: LiveState | null;
+  me: Me;
+  onClose: () => void;
+  onMinimise: (() => void) | null;
+}) {
   const name = room.astrologerName ?? 'Astrologer';
   const price = state?.queue?.price ? `${formatCallSlotPrice(state.queue.price)} / 10 min | ` : '';
   const call = state?.call ?? null;
@@ -682,6 +701,7 @@ function LiveHeader({ room, state, me, onClose }: { room: LiveRoomSummary; state
             triggerClassName="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
           />
         ) : null}
+        <MinimiseButton onMinimise={onMinimise} />
         <button
           type="button"
           onClick={onClose}
@@ -702,7 +722,19 @@ function LiveHeader({ room, state, me, onClose }: { room: LiveRoomSummary; state
   );
 }
 
-function CallPills({ state, me, name, onClose }: { state: LiveState | null; me: Me; name: string; onClose: () => void }) {
+function CallPills({
+  state,
+  me,
+  name,
+  onClose,
+  onMinimise,
+}: {
+  state: LiveState | null;
+  me: Me;
+  name: string;
+  onClose: () => void;
+  onMinimise: (() => void) | null;
+}) {
   const call = state?.call ?? null;
   const mine = !!call && call.callerId === me.id;
   const banner = callBannerText(call?.mode ?? null, mine ? name : (call?.callerName ?? null), mine ? 'caller' : 'viewer');
@@ -717,15 +749,33 @@ function CallPills({ state, me, name, onClose }: { state: LiveState | null; me: 
         ) : null}
         {call?.kickAt ? <CountdownPill endsAt={call.kickAt} /> : null}
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close"
-        className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
-      >
-        <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-      </button>
+      <div className="flex gap-2">
+        <MinimiseButton onMinimise={onMinimise} />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
+        >
+          <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+        </button>
+      </div>
     </div>
+  );
+}
+
+/** During my call: keep it in a small window and use the rest of the site (doc 18, the active caller). */
+function MinimiseButton({ onMinimise }: { onMinimise: (() => void) | null }) {
+  if (!onMinimise) return null;
+  return (
+    <button
+      type="button"
+      onClick={onMinimise}
+      aria-label="Minimise: keep the call in a small window"
+      className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
+    >
+      <Minimize2 className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+    </button>
   );
 }
 
