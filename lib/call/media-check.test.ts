@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   getCallMedia,
+  liveMediaProblemText,
   MediaCheckError,
   mediaHelp,
   mediaProblem,
@@ -82,5 +83,17 @@ describe('platformOf and mediaHelp', () => {
     expect(mediaHelp('denied', 'video', 'desktop').title).toBe(
       'Allow camera and microphone access',
     );
+  });
+});
+
+describe('live stream camera words', () => {
+  const err = (name: string) => Object.assign(new Error(name), { name });
+  it('says a busy or missing device as such, and keeps the stream text for a block', () => {
+    expect(liveMediaProblemText(err('NotReadableError'), 'ALLOW', 'tap Join Now again')).toBe(
+      'Your camera or microphone is in use by another app or browser tab. Close it, then tap Join Now again.',
+    );
+    expect(liveMediaProblemText(err('NotFoundError'), 'ALLOW', 'try again')).toContain('No camera or microphone was found');
+    expect(liveMediaProblemText(err('NotAllowedError'), 'ALLOW', 'try again')).toBe('ALLOW');
+    expect(liveMediaProblemText(new Error('?'), 'ALLOW', 'try again')).toBe('ALLOW');
   });
 });

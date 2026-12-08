@@ -13,6 +13,7 @@
 //   purpose; the one exception is the watchdog for a caller video that never arrives.
 // - Chat and gifts are saved to the room's metadata by the host, in the app's shape, for late joiners.
 
+import { liveMediaProblemText } from '@/lib/call/media-check';
 import {
   decodeLiveMessage,
   dedupeMessages,
@@ -293,9 +294,9 @@ export class HostSession {
       let tracks: LiveLocalTrack[];
       try {
         tracks = await this.opts.createTracks({ facingMode: this.state.facing });
-      } catch {
+      } catch (error) {
         lock.release();
-        if (!this.ending) this.set({ error: MEDIA_PROBLEM });
+        if (!this.ending) this.set({ error: liveMediaProblemText(error, MEDIA_PROBLEM, 'try again') });
         return;
       }
       const video = tracks.find(t => t.kind === 'video') ?? null;

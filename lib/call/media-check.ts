@@ -163,3 +163,15 @@ export function cameraFallbackNote(problem: MediaProblem): string {
     return 'Your camera is in use by another app: you will join with voice only.';
   return 'Your camera could not start: you will join with voice only.';
 }
+
+/**
+ * Words for a camera/mic that would not start in a live stream (caller's Join Now, host's Go Live): a busy device or a
+ * missing one is said as such; a block (or anything else) keeps the stream's own "allow access" text. Before
+ * 2026-12-08 every failure said "allow access", also when another app or tab was using the camera.
+ */
+export function liveMediaProblemText(error: unknown, blockedText: string, retry: string): string {
+  const problem = mediaProblem(error);
+  if (problem === 'busy') return `Your camera or microphone is in use by another app or browser tab. Close it, then ${retry}.`;
+  if (problem === 'not-found') return `No camera or microphone was found. Connect one or use another device, then ${retry}.`;
+  return blockedText;
+}
