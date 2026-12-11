@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Lock, Star, X } from 'lucide-react';
@@ -13,6 +13,9 @@ import {
   reviewPayload,
   type RatingTopic,
 } from '@/lib/booking/review';
+
+/** How often an open review checks whether the booking was reviewed from another device. */
+const REVIEWED_ELSEWHERE_POLL_MS = 8_000;
 
 /**
  * The app's FeedbackModal (My Consultations, and the chat once a session ends): stars for every rating topic, an
@@ -76,6 +79,26 @@ export function ReviewDialog({
     // A stale Leave a Review (already reviewed elsewhere) flips to its real state, like the app.
     onError: () => refresh(),
   });
+
+  // The same session can be open on two devices, and both ask for the review when it ends. While this is open the
+  // booking is re-read (the chat page's cache entry, so its ended bar follows too): once it was reviewed from the
+  // other device there is nothing left to ask here.
+  const watched = useQuery({
+    queryKey: ['chat', 'booking', bookingId],
+    queryFn: () =>
+      backend.get<{ reviewId?: string | null }>(
+        `/connection-schedule/${encodeURIComponent(bookingId!)}`,
+      ),
+    enabled: !!bookingId,
+    refetchInterval: REVIEWED_ELSEWHERE_POLL_MS,
+    refetchOnWindowFocus: true,
+  });
+  const reviewedElsewhere = !!watched.data?.reviewId && !submit.isPending && !submit.isSuccess;
+  useEffect(() => {
+    if (!reviewedElsewhere) return;
+    void queryClient.invalidateQueries({ queryKey: ['consultations'] });
+    onClose();
+  }, [reviewedElsewhere, queryClient, onClose]);
 
   const close = () => {
     if (!submit.isPending) onClose();
