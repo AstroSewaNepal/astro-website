@@ -49,13 +49,23 @@ export function OrdersButton() {
 }
 
 /** Page title row: the app's header with Orders + cart on the right. */
-export function RemediesHeader({ title, orders = false }: { title: string; orders?: boolean }) {
+export function RemediesHeader({
+  title,
+  orders = false,
+  action,
+}: {
+  title: string;
+  orders?: boolean;
+  /** Extra button on the right (the astrologer's Manage Remedies). */
+  action?: React.ReactNode;
+}) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <h1 className="min-w-0 truncate text-[28px] font-normal text-primary lg:text-[34px]">
         {title}
       </h1>
       <div className="flex shrink-0 items-center gap-2">
+        {action}
         {orders ? <OrdersButton /> : null}
         <CartButton />
       </div>

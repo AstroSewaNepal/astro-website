@@ -17,15 +17,11 @@ import {
   astrologerFreeChatKey,
   type AstrologerFreeChat,
 } from '@/lib/astrologer/home';
+import { MANAGE_REMEDIES_PATH } from '@/lib/astrologer/remedies';
 
 import { ChatIcon, ManagePackageIcon, ScheduleIcon, SecurityIcon } from './settings-icons';
 
 type Note = { tone: 'ok' | 'error' | 'info'; title: string; text: string };
-
-/** Rows whose screens come with later docs. */
-const SOON = {
-  remedies: 'Managing remedies from the web is coming soon. For now, please use the AstroSewa app.',
-} as const;
 
 /**
  * The astrologer's own Settings rows, as the app's AstrologerSettings: Manage Your Packages, Manage schedule, Manage
@@ -42,27 +38,6 @@ export function AstrologerSettingsRows({ rowClass }: { rowClass: string }) {
     refetchOnWindowFocus: true,
   });
   const [note, setNote] = useState<{ row: string; note: Note } | null>(null);
-  const soon = (row: keyof typeof SOON) =>
-    setNote({ row, note: { tone: 'info', title: 'Coming soon', text: SOON[row] } });
-
-  const soonRow = (row: keyof typeof SOON, label: string, Icon: typeof ManagePackageIcon) => (
-    <li key={row}>
-      <button
-        type="button"
-        aria-disabled
-        onClick={() => soon(row)}
-        className={clsx(rowClass, 'text-left')}
-      >
-        <Icon className="h-6 w-6 shrink-0 opacity-50" />
-        <span className="flex-1 opacity-50">{label}</span>
-        <span className="rounded-full bg-app-accent-100 px-2.5 py-0.5 text-[13px] font-semibold text-app-primary-700">
-          Soon
-        </span>
-      </button>
-      {note?.row === row ? <NoteBar note={note.note} onClose={() => setNote(null)} /> : null}
-    </li>
-  );
-
   return (
     <>
       <li>
@@ -79,9 +54,15 @@ export function AstrologerSettingsRows({ rowClass }: { rowClass: string }) {
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
       </li>
-      {me.data?.astrologerDetails?.isRemedyManagementEnabled
-        ? soonRow('remedies', 'Manage Remedies', ManagePackageIcon)
-        : null}
+      {me.data?.astrologerDetails?.isRemedyManagementEnabled ? (
+        <li>
+          <Link href={MANAGE_REMEDIES_PATH} className={rowClass}>
+            <ManagePackageIcon className="h-6 w-6 shrink-0" />
+            <span className="flex-1">Manage Remedies</span>
+            <ChevronRight className="h-5 w-5" aria-hidden />
+          </Link>
+        </li>
+      ) : null}
       <FreeChatRow
         rowClass={rowClass}
         note={note?.row === 'free-chat' ? note.note : null}

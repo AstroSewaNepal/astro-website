@@ -2,18 +2,14 @@
 
 import Link from 'next/link';
 
-import {
-  coverImage,
-  moneyLabel,
-  remedyPath,
-  remedyPrice,
-  type Remedy,
-} from '@/lib/remedies/catalogue';
+import { coverImage, moneyLabel, remedyPrice, type Remedy } from '@/lib/remedies/catalogue';
 
 import { CartControls, ShareRemedyButton } from './remedy-bits';
+import { useRemedyPaths } from './remedy-paths';
 
 /** The app's RemedyCard: image, "% OFF" ribbon, name + share, seller, category, price, cart controls. */
 export function RemedyCard({ remedy }: { remedy: Remedy }) {
+  const paths = useRemedyPaths();
   const price = remedyPrice(remedy);
   const image = coverImage(remedy.media);
   return (
@@ -44,7 +40,7 @@ export function RemedyCard({ remedy }: { remedy: Remedy }) {
           <h3 className="line-clamp-2 min-h-10 flex-1 text-[15px] font-semibold leading-5 text-[#1C1C1C]">
             {/* The whole card opens the product (stretched link); the buttons sit above it. */}
             <Link
-              href={remedyPath(remedy.id)}
+              href={paths.product(remedy.id)}
               className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-primary"
             >
               {remedy.name}

@@ -20,8 +20,6 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { BackendError } from '@/lib/backend/client';
 import {
-  REMEDIES_PATH,
-  categoryPath,
   deliveryLabel,
   moneyLabel,
   remedyDetailPath,
@@ -33,6 +31,7 @@ import {
 
 import { CartButton, CartControls, ShareRemedyButton } from './remedy-bits';
 import { RemedyDescription } from './remedy-description';
+import { useRemedyPaths } from './remedy-paths';
 
 /**
  * The app's RemedyDetailScreen: gallery, price, name, category chips, stock, delivery, seller, description, and
@@ -42,6 +41,7 @@ import { RemedyDescription } from './remedy-description';
 export function RemedyDetail({ remedyId }: { remedyId: string }) {
   const backend = useBackendClient();
   const { countryCode, isResolved } = useBuyerCountry();
+  const paths = useRemedyPaths();
   const remedy = useQuery({
     queryKey: ['remedies', 'detail', remedyId, countryCode],
     queryFn: () => backend.get<Remedy>(remedyDetailPath(remedyId, countryCode)),
@@ -63,7 +63,7 @@ export function RemedyDetail({ remedyId }: { remedyId: string }) {
         </p>
         {missing ? (
           <Link
-            href={REMEDIES_PATH}
+            href={paths.home}
             className="rounded-full bg-primary px-6 py-2.5 text-[16px] text-white"
           >
             Browse Remedies
@@ -80,6 +80,7 @@ export function RemedyDetail({ remedyId }: { remedyId: string }) {
 }
 
 function Detail({ remedy }: { remedy: Remedy }) {
+  const paths = useRemedyPaths();
   const price = remedyPrice(remedy);
   const inStock = remedy.stock > 0;
   return (
@@ -87,7 +88,7 @@ function Detail({ remedy }: { remedy: Remedy }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         {remedy.category?.categoryId ? (
           <Link
-            href={categoryPath(remedy.category.categoryId)}
+            href={paths.category(remedy.category.categoryId)}
             className="inline-flex min-w-0 items-center gap-1 text-[15px] text-primary hover:underline"
           >
             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden />
