@@ -55,17 +55,19 @@ function purifier() {
 /** About five lines of text (15px at 1.6 line height); longer descriptions fold behind "Read more". */
 const FOLDED_PX = 120;
 
+/** Description HTML with only text formatting and web links left (browser only: '' on the server). */
+export function sanitizeRemedyHtml(raw: string): string {
+  if (!raw || typeof window === 'undefined') return '';
+  return purifier().sanitize(raw, {
+    ALLOWED_TAGS,
+    ALLOWED_ATTR: ['href'],
+    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
+  });
+}
+
 /** The product description, sanitized in the browser (the page itself is client-rendered). */
 export function RemedyDescription({ description }: { description: unknown }) {
-  const html = useMemo(() => {
-    const raw = descriptionHtml(description);
-    if (!raw || typeof window === 'undefined') return '';
-    return purifier().sanitize(raw, {
-      ALLOWED_TAGS,
-      ALLOWED_ATTR: ['href'],
-      ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
-    });
-  }, [description]);
+  const html = useMemo(() => sanitizeRemedyHtml(descriptionHtml(description)), [description]);
 
   const body = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);

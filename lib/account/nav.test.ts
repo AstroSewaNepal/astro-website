@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { hasOwnBack, isClientShellPage, parentPage } from './nav';
 
 describe('parentPage', () => {
+  it("keeps the astrologer's Remedies pages under their tab", () => {
+    expect(parentPage('/astrologer/remedies/manage')).toBe('/astrologer/remedies');
+    expect(parentPage('/astrologer/remedies/manage/new')).toBe('/astrologer/remedies/manage');
+    expect(parentPage('/astrologer/remedies/manage/abc')).toBe('/astrologer/remedies/manage');
+    expect(parentPage('/astrologer/remedies/cat1')).toBe('/astrologer/remedies');
+    expect(parentPage('/astrologer/remedy/abc')).toBe('/astrologer/remedies');
+    expect(hasOwnBack('/astrologer/remedy/abc')).toBe(true);
+  });
+
   it('goes one level up from a sub-page', () => {
     expect(parentPage('/client/settings/security')).toBe('/client/settings');
   });

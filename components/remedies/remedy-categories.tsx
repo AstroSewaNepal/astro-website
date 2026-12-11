@@ -7,16 +7,17 @@ import { ChevronRight, Gem, Loader2 } from 'lucide-react';
 
 import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { useBackendClient } from '@/hooks/use-backend-client';
-import { categoryPath, matchesCategory, type RemedyCategory } from '@/lib/remedies/catalogue';
+import { matchesCategory, type RemedyCategory } from '@/lib/remedies/catalogue';
 
 import { GoToCartBar, RemediesHeader } from './remedy-bits';
+import { useRemedyPaths } from './remedy-paths';
 import { SearchBox } from './search-box';
 
 /**
  * The app's Remedies tab (ap src/screens/Remedies/index.tsx): the categories, searchable, each opening its
  * products. Open to guests, like Astro Connect; Orders and the cart show for clients.
  */
-export function RemedyCategories() {
+export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) {
   const backend = useBackendClient();
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search);
@@ -31,7 +32,7 @@ export function RemedyCategories() {
 
   return (
     <div className="flex w-full flex-col">
-      <RemediesHeader title="Remedies" orders />
+      <RemediesHeader title="Remedies" orders action={action} />
       <SearchBox
         value={search}
         onChange={setSearch}
@@ -77,10 +78,11 @@ export function RemedyCategories() {
 
 /** Phone: the app's row card. Desktop: the same card, taller, with the arrow on hover. */
 function CategoryCard({ category }: { category: RemedyCategory }) {
+  const paths = useRemedyPaths();
   const image = category.image?.url;
   return (
     <Link
-      href={categoryPath(category._id)}
+      href={paths.category(category._id)}
       className="group flex h-full items-center gap-3 rounded-2xl border border-[#BE7B71] bg-[#FFFAE6] p-3 shadow-[0_2px_4px_rgba(114,10,11,0.08)] transition-shadow hover:shadow-[0_6px_18px_rgba(114,10,11,0.14)] lg:gap-4 lg:p-4"
     >
       <span className="h-20 w-20 shrink-0 overflow-hidden rounded-[10px] bg-[#F1DBD7] lg:h-24 lg:w-24">

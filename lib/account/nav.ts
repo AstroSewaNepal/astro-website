@@ -73,7 +73,8 @@ const a = {
     icon: RecurringIcon,
   },
   earnings: { label: 'My Earnings', href: '/astrologer/earnings', icon: EarningsTabIcon },
-  remedies: { label: 'My Remedies', href: '/astrologer/remedies', icon: RemediesTabIcon },
+  // The app's astrologer Remedies tab: the shop (no cart); their own remedies are under Manage.
+  remedies: { label: 'Remedies', href: '/astrologer/remedies', icon: RemediesTabIcon },
   support: { label: 'Customer Support', href: '/astrologer/support', icon: CustomerSupportIcon },
   settings: { label: 'Settings', href: '/astrologer/settings', icon: SettingsIcon },
 } satisfies Record<string, AccountNavItem>;
@@ -163,6 +164,14 @@ const PARENT_PAGES: {
   { pattern: /^\/astrologer\/(packages|schedule)$/, parent: () => '/astrologer/settings' },
   // The astrologer's Edit Profile goes back to their profile.
   { pattern: /^\/astrologer\/profile\/edit$/, parent: () => '/astrologer/profile' },
+  // The astrologer's Remedies tab: Manage Remedies and its form, then a category and a product of the shop.
+  { pattern: /^\/astrologer\/remedies\/manage$/, parent: () => '/astrologer/remedies' },
+  {
+    pattern: /^\/astrologer\/remedies\/manage\/[^/]+$/,
+    parent: () => '/astrologer/remedies/manage',
+  },
+  { pattern: /^\/astrologer\/remedies\/[^/]+$/, parent: () => '/astrologer/remedies' },
+  { pattern: /^\/astrologer\/remedy\/[^/]+$/, parent: () => '/astrologer/remedies' },
   // Going live is started from the Live card on Home.
   { pattern: /^\/astrologer\/live$/, parent: () => '/astrologer' },
   // An astrologer moves a booking from its card on Home.
@@ -185,7 +194,7 @@ export function hasOwnBack(pathname: string): boolean {
   // The product page links back to its category itself.
   return (
     /^\/(client|astrologer)\/consultations\/[^/]+$/.test(pathname) ||
-    /^\/remedy\/[^/]+$/.test(pathname)
+    /^\/(astrologer\/)?remedy\/[^/]+$/.test(pathname)
   );
 }
 
