@@ -50,7 +50,8 @@ export type PrivateKind = Exclude<AccountKind, 'admin'>;
 
 const home = (href: string): AccountNavItem => ({ label: 'Home', href, icon: HomeTabIcon });
 /** The public site's landing page: an account's own Home is the app screen, so this is named apart from it. */
-const landing: AccountNavItem = { label: 'Landing Page', href: '/', icon: Globe };
+export const LANDING_NAV_ITEM: AccountNavItem = { label: 'Landing Page', href: '/', icon: Globe };
+const landing = LANDING_NAV_ITEM;
 
 const c = {
   astroConnect: { label: 'Astro Connect', href: '/astrologers', icon: AstrologersTabIcon },
