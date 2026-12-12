@@ -32,6 +32,7 @@ import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import { profilePath } from '@/lib/astrologers/list';
 import {
   CONSULTATION_TABS,
+  PLAN_VIEWS,
   astrologerShown,
   clockTime,
   consultationLines,
@@ -45,6 +46,7 @@ import {
   PAGE_LIMIT,
   type Consultation,
   type ConsultationTab,
+  type PlanView,
 } from '@/lib/booking/consultations';
 import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { FREE_CHAT_STATUS_KEY } from '@/lib/booking/free-chat';
@@ -75,15 +77,23 @@ const SEARCH_DELAY_MS = 400;
 
 /**
  * The app's My Consultations (client): Upcoming and Completed sessions, and the Subscription tab with the plans the
- * buyer owns. Used-up plans also head the Completed tab, as in the app.
+ * buyer owns, Active or Ended. Unlike the app, ended plans don't head the Completed tab (Rabin, 2026-12-12): there
+ * they pushed the past chats out of sight, and each session already names its plan.
  */
-export function MyConsultations({ initialTab }: { initialTab: ConsultationTab }) {
+export function MyConsultations({
+  initialTab,
+  initialPlans = 'active',
+}: {
+  initialTab: ConsultationTab;
+  initialPlans?: PlanView;
+}) {
   const backend = useBackendClient();
   // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
   useRefreshOnBookingNews();
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const [tab, setTab] = useState<ConsultationTab>(initialTab);
+  const [planView, setPlanView] = useState<PlanView>(initialPlans);
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SortFilter>({
@@ -102,7 +112,12 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
     // Each tab starts on its own default order; the date range stays (the app's handleTabChange).
     setFilters(f => ({ ...f, sort: defaultSort(next) }));
     // Keeps the tab on refresh and on back from a profile; the history API skips a server render.
-    window.history.replaceState(null, '', consultationsPath(next));
+    window.history.replaceState(null, '', consultationsPath(next, planView));
+  };
+
+  const switchPlanView = (next: PlanView) => {
+    setPlanView(next);
+    window.history.replaceState(null, '', consultationsPath('subscription', next));
   };
 
   const listTab = tab === 'subscription' ? null : tab;
@@ -121,7 +136,7 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
     placeholderData: keepPreviousData,
   });
 
-  const filter = planFilter(tab);
+  const filter = planFilter(tab, planView);
   const plans = useQuery({
     queryKey: ['consultations', 'plans', userId, filter],
     queryFn: () =>
@@ -177,7 +192,16 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
       <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
 
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:border-b lg:border-app-primary-400/50 lg:pb-5">
-        {tab !== 'subscription' ? (
+        {tab === 'subscription' ? (
+          <PillTabs
+            tabs={PLAN_VIEWS}
+            active={planView}
+            onChange={switchPlanView}
+            label="Plans"
+            // Phones: under the tabs; desktop: where the search sits on the other tabs.
+            className="order-2 w-full sm:w-[300px] lg:ml-auto lg:w-[260px] lg:p-1"
+          />
+        ) : (
           <div className="flex items-center gap-2 lg:order-2 lg:ml-auto">
             <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
               <span className="sr-only">Search</span>
@@ -209,7 +233,7 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
               onApply={setFilters}
             />
           </div>
-        ) : null}
+        )}
 
         <PillTabs
           tabs={CONSULTATION_TABS}
@@ -245,7 +269,9 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
         <EmptyState
           title={
             tab === 'subscription'
-              ? 'No Active Subscriptions'
+              ? planView === 'ended'
+                ? 'No Ended Subscriptions'
+                : 'No Active Subscriptions'
               : search
                 ? 'No consultations match your search'
                 : filtered
@@ -254,7 +280,9 @@ export function MyConsultations({ initialTab }: { initialTab: ConsultationTab })
           }
           description={
             tab === 'subscription'
-              ? 'Your active subscription plans will appear here.'
+              ? planView === 'ended'
+                ? 'Plans that are used up or expired will appear here.'
+                : 'Your active subscription plans will appear here.'
               : 'Consultation history will be available here.'
           }
         />

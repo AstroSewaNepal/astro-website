@@ -45,15 +45,37 @@ export function consultationTab(value: string | string[] | undefined | null): Co
   return value === 'completed' || value === 'subscription' ? value : 'upcoming';
 }
 
-export function consultationsPath(tab: ConsultationTab = 'upcoming'): string {
-  return `/client/consultations${tab === 'upcoming' ? '' : `?tab=${tab}`}`;
+/** The Subscription tab's switch: plans still in use, or used up / expired. */
+export type PlanView = 'active' | 'ended';
+
+export const PLAN_VIEWS: { id: PlanView; label: string }[] = [
+  { id: 'active', label: 'Active' },
+  { id: 'ended', label: 'Ended' },
+];
+
+export function planView(value: string | string[] | undefined | null): PlanView {
+  return value === 'ended' ? 'ended' : 'active';
 }
 
-/** Plans shown on a tab: active ones on Subscription, used-up ones above the Completed sessions (the app). */
-export function planFilter(tab: ConsultationTab): 'Upcoming' | 'Completed' | null {
-  if (tab === 'subscription') return 'Upcoming';
-  if (tab === 'completed') return 'Completed';
-  return null;
+export function consultationsPath(
+  tab: ConsultationTab = 'upcoming',
+  plans: PlanView = 'active',
+): string {
+  if (tab === 'upcoming') return '/client/consultations';
+  const ended = tab === 'subscription' && plans === 'ended' ? '&plans=ended' : '';
+  return `/client/consultations?tab=${tab}${ended}`;
+}
+
+/**
+ * Plans shown on a tab. Web (Rabin, 2026-12-12): only the Subscription tab lists plans, Active or Ended; Completed
+ * holds just past sessions. (The app still puts used-up plans above its Completed sessions.)
+ */
+export function planFilter(
+  tab: ConsultationTab,
+  plans: PlanView = 'active',
+): 'Upcoming' | 'Completed' | null {
+  if (tab !== 'subscription') return null;
+  return plans === 'ended' ? 'Completed' : 'Upcoming';
 }
 
 export type SortOption =

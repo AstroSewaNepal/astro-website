@@ -9,6 +9,7 @@ import {
   formatMinutes,
   isInProgress,
   planFilter,
+  planView,
   priceChip,
   searchPath,
   sessionNumbers,
@@ -34,6 +35,15 @@ describe('tabs and query', () => {
     expect(consultationsPath()).toBe('/client/consultations');
     expect(planFilter('upcoming')).toBeNull();
     expect(planFilter('subscription')).toBe('Upcoming');
+    // Ended plans live on the Subscription tab now, not above the Completed sessions.
+    expect(planFilter('completed')).toBeNull();
+    expect(planFilter('subscription', 'ended')).toBe('Completed');
+    expect(consultationsPath('subscription', 'ended')).toBe(
+      '/client/consultations?tab=subscription&plans=ended',
+    );
+    expect(consultationsPath('completed', 'ended')).toBe('/client/consultations?tab=completed');
+    expect(planView('ended')).toBe('ended');
+    expect(planView(undefined)).toBe('active');
     expect(defaultSort('completed')).toBe('start_time_desc');
   });
 
