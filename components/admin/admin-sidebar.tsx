@@ -1,9 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   LayoutDashboard,
+  Menu,
+  X,
   Sparkles,
   Package,
   Truck,
@@ -37,14 +41,15 @@ const NAV_ITEMS = [
   { href: '/admin/remedy-analytics', icon: BarChart3, label: 'Remedy Analytics' },
 ];
 
-export default function AdminSidebar() {
+/** The panel's brand, links and footer; the desktop sidebar and the phone drawer share it. */
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 shrink-0 flex flex-col h-full" style={{ backgroundColor: '#611508' }}>
+    <>
       {/* Brand */}
       <div className="px-6 py-5 border-b border-[#4a1006]">
-        <Link href="/" className="block">
+        <Link href="/" onClick={onNavigate} className="block">
           <span className="text-[#F8F3DF] font-mukta text-lg font-semibold tracking-wide">
             Astro Sewa
           </span>
@@ -60,6 +65,7 @@ export default function AdminSidebar() {
             <Link
               key={href}
               href={href}
+              onClick={onNavigate}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors font-mukta text-sm ${
                 isActive
                   ? 'bg-[#4a1006] text-[#F8F3DF]'
@@ -77,6 +83,50 @@ export default function AdminSidebar() {
       <div className="px-6 py-4 border-t border-[#4a1006]">
         <p className="text-[#F8F3DF]/30 text-xs font-mukta">© Astro Sewa</p>
       </div>
+    </>
+  );
+}
+
+/** Desktop: the fixed sidebar. Phones and tablets use AdminMobileNav in the header instead. */
+export default function AdminSidebar() {
+  return (
+    <aside
+      className="hidden w-64 shrink-0 flex-col h-full lg:flex"
+      style={{ backgroundColor: '#611508' }}
+    >
+      <SidebarBody />
     </aside>
+  );
+}
+
+/** Below desktop: a menu button that slides the same sidebar in from the left; picking a page closes it. */
+export function AdminMobileNav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Trigger
+        aria-label="Open menu"
+        className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-neutral-700 hover:bg-neutral-100 lg:hidden"
+      >
+        <Menu className="h-5 w-5" />
+      </DialogPrimitive.Trigger>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[70] bg-black/40 data-[state=closed]:animate-[drawer-fade-out_300ms_ease-out] data-[state=open]:animate-[drawer-fade-in_300ms_ease-out] motion-reduce:animate-none lg:hidden" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-y-0 left-0 z-[71] flex w-[80vw] max-w-[288px] flex-col shadow-2xl outline-none data-[state=closed]:animate-[drawer-out_300ms_ease-out] data-[state=open]:animate-[drawer-in_300ms_ease-out] motion-reduce:animate-none lg:hidden"
+          style={{ backgroundColor: '#611508' }}
+        >
+          <DialogPrimitive.Title className="sr-only">Admin menu</DialogPrimitive.Title>
+          <DialogPrimitive.Close
+            aria-label="Close menu"
+            className="absolute right-3 top-4 flex h-9 w-9 items-center justify-center rounded-full text-[#F8F3DF]/80 hover:bg-[#4a1006]"
+          >
+            <X className="h-5 w-5" />
+          </DialogPrimitive.Close>
+          <SidebarBody onNavigate={() => setOpen(false)} />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
