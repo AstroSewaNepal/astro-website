@@ -203,7 +203,7 @@ export function ManagePackages({ initialTab }: { initialTab: PackageTab }) {
           remove.reset();
           setDeleting({ kind, id: item.id });
         }}
-        className="h-11 rounded-full border border-app-angry-500 font-app text-[16px] text-app-angry-500"
+        className="h-11 rounded-full border border-primary font-app text-[16px] text-primary"
       >
         Delete
       </button>
@@ -414,7 +414,7 @@ function ConfirmDelete({
               type="button"
               disabled={busy}
               onClick={onConfirm}
-              className="flex h-11 items-center justify-center gap-2 rounded-full bg-app-angry-500 font-app text-[16px] text-white disabled:opacity-60"
+              className="flex h-11 items-center justify-center gap-2 rounded-full bg-primary font-app text-[16px] text-white disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
               Delete
