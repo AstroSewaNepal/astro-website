@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Loader2, Minus, Plus } from 'lucide-react';
+import { Loader2, Minus, Plus } from 'lucide-react';
 import clsx from 'clsx';
 
+import { AppSelect } from '@/components/shared/app-select';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { BackendError } from '@/lib/backend/client';
 import {
@@ -192,24 +193,16 @@ export function ManageSchedule() {
             >
               Timezone
             </label>
-            <div className="relative min-w-0 flex-1">
-              <select
-                id="schedule-timezone"
-                value={timezone}
-                onChange={e => edit({ timezone: e.target.value })}
-                className="h-10 w-full appearance-none truncate rounded-full border border-app-primary-400 bg-app-secondary pl-4 pr-9 font-app text-[15px] text-primary outline-none focus:border-primary"
-              >
-                {zones.map(z => (
-                  <option key={z.value} value={z.value}>
-                    {z.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-primary"
-                aria-hidden
-              />
-            </div>
+            <AppSelect
+              id="schedule-timezone"
+              ariaLabel="Timezone"
+              searchable
+              value={timezone}
+              options={zones}
+              onChange={next => edit({ timezone: next })}
+              chevronClassName="h-5 w-5"
+              className="h-10 flex-1 rounded-full border border-app-primary-400 bg-app-secondary pl-4 pr-3 font-app text-[15px] text-primary focus-visible:border-primary"
+            />
           </div>
 
           <ul className="mt-4">
@@ -358,24 +351,13 @@ function TimeSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="relative min-w-0 flex-1 lg:max-w-[150px]">
-      <select
-        aria-label={label}
-        aria-invalid={invalid}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className="h-10 w-full min-w-0 appearance-none rounded-full border border-app-primary-400 bg-transparent pl-3 pr-6 font-app text-[14px] font-semibold text-app-primary-900 outline-none focus:border-primary aria-[invalid=true]:border-app-angry-500 lg:pl-4 lg:text-[15px]"
-      >
-        {options.map(t => (
-          <option key={t} value={t}>
-            {timeLabel(t)}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-primary"
-        aria-hidden
-      />
-    </div>
+    <AppSelect
+      ariaLabel={label}
+      invalid={invalid}
+      value={value}
+      options={options.map(t => ({ value: t, label: timeLabel(t) }))}
+      onChange={onChange}
+      className="h-10 w-full min-w-0 flex-1 rounded-full border border-app-primary-400 pl-3 pr-2 font-app text-[14px] font-semibold text-app-primary-900 focus-visible:border-primary data-[invalid=true]:border-app-angry-500 lg:max-w-[150px] lg:pl-4 lg:text-[15px]"
+    />
   );
 }
