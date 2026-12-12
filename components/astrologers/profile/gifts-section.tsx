@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { GiftImage, GiftSendSheet } from '@/components/astrologers/gift-send-sheet';
+import { ChipRow } from '@/components/shared/chip-row';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { availableGifts, type Gift, giftPriceLabel } from '@/lib/astrologers/gifts';
 
 /**
- * The app's GiftsSection: one sliding row of gifts priced for the buyer's country; tap one to send it. The scrollbar stays
- * (like Recommended Astrologers): a mouse has no other way to slide the row.
+ * The app's GiftsSection: one sliding row of gifts priced for the buyer's country; tap one to send it. The shared
+ * ChipRow hides the browser scrollbar and gives desktop the side arrows (a mouse has no other way to slide the row).
  */
 export function GiftsSection({
   astrologerId,
@@ -34,9 +35,9 @@ export function GiftsSection({
   return (
     <section>
       <h2 className="mb-3 text-[18px] font-semibold text-[#4a1a1a]">Send a Gift</h2>
-      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+      <ChipRow className="" rowClassName="gap-3 pb-1">
         {list.map(gift => (
-          <li key={gift._id} className="shrink-0">
+          <div key={gift._id} className="shrink-0">
             <button
               type="button"
               onClick={() => setSelected(gift)}
@@ -48,9 +49,9 @@ export function GiftsSection({
               </span>
               <span className="text-[13px] text-primary">{giftPriceLabel(gift)}</span>
             </button>
-          </li>
+          </div>
         ))}
-      </ul>
+      </ChipRow>
       <GiftSendSheet
         gift={selected}
         astrologerId={astrologerId}

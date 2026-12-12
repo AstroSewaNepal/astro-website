@@ -5,13 +5,25 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Pencil, X } from 'lucide-react';
 import clsx from 'clsx';
 
+import { LogoutIcon } from '@/components/account/app-icons';
+import { SignOutButton } from '@/components/account/onboarding/sign-out-button';
 import { AstroChakraImage } from '@/components/images';
 import { SOCIALS } from '@/components/pages/landing/footer';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ACCOUNT_NAV, type AccountNavItem, type PrivateKind } from '@/lib/account/nav';
+import { useBackendClient } from '@/hooks/use-backend-client';
+import type { AstrologerMe } from '@/lib/account/astrologer-onboarding';
+import {
+  ACCOUNT_NAV,
+  LANDING_NAV_ITEM,
+  type AccountNavItem,
+  type PrivateKind,
+} from '@/lib/account/nav';
+import { ME_QUERY_KEY } from '@/lib/account/profile';
+import { EnsureQueryProvider } from '@/providers/ensure-query-provider';
 
 type AccountUser = { name?: string | null; email?: string | null; image?: string | null };
 
@@ -84,7 +96,9 @@ function DrawerItem({
       aria-current={active ? 'page' : undefined}
       className={clsx(
         base,
-        active ? 'bg-primary font-semibold text-white' : 'text-app-primary-900 hover:bg-app-primary-800/[0.06]',
+        active
+          ? 'bg-primary font-semibold text-white'
+          : 'text-app-primary-900 hover:bg-app-primary-800/[0.06]',
       )}
     >
       {body}
@@ -95,9 +109,40 @@ function DrawerItem({
 /**
  * Header "Profile" button for clients and astrologers; opens the app's drawer as a side sheet: the profile card,
  * the menu, and the app's "Find us at" links. Phones: from the left like the app; desktop: from the right, next to
- * the button.
+ * the button. An astrologer who is not approved yet (sign-up form, under review, switched off) gets only Landing Page
+ * and Sign out: every astrologer page shows the onboarding screen until approval (AstrologerGate).
  */
 export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUser }) {
+  if (kind === 'client') return <Drawer kind={kind} user={user} limited={false} />;
+  // The header also sits on public pages, which have no query client.
+  return (
+    <EnsureQueryProvider>
+      <AstrologerMenu user={user} />
+    </EnsureQueryProvider>
+  );
+}
+
+function AstrologerMenu({ user }: { user: AccountUser }) {
+  const backend = useBackendClient();
+  // Same query as the gate, so account pages read it from the cache.
+  const me = useQuery({
+    queryKey: ME_QUERY_KEY,
+    queryFn: () => backend.get<AstrologerMe>('/users/me'),
+  });
+  // Until we know, the short menu: no flash of pages that would only show the onboarding screen.
+  const approved = !!me.data?.astrologerDetails?.isAstrologerActive;
+  return <Drawer kind="astrologer" user={user} limited={!approved} />;
+}
+
+function Drawer({
+  kind,
+  user,
+  limited,
+}: {
+  kind: PrivateKind;
+  user: AccountUser;
+  limited: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? '';
   const nav = ACCOUNT_NAV[kind];
@@ -154,18 +199,20 @@ export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUs
             />
             <p className="relative mt-3 truncate font-app text-[18px] font-bold">{user.name}</p>
             <p className="relative truncate font-app text-[13px] text-white/70">{user.email}</p>
-            <Link
-              href={nav.profile.href}
-              onClick={close}
-              className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 font-app text-[14px] font-semibold text-primary transition-colors hover:bg-app-secondary"
-            >
-              {nav.profile.label}
-              <Pencil className="h-3.5 w-3.5" aria-hidden />
-            </Link>
+            {limited ? null : (
+              <Link
+                href={nav.profile.href}
+                onClick={close}
+                className="relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 font-app text-[14px] font-semibold text-primary transition-colors hover:bg-app-secondary"
+              >
+                {nav.profile.label}
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            )}
           </div>
 
           <nav className="mt-3 shrink-0">
-            {nav.drawer.map((group, i) => (
+            {(limited ? [[LANDING_NAV_ITEM]] : nav.drawer).map((group, i) => (
               <ul
                 key={i}
                 className={clsx(
@@ -180,9 +227,25 @@ export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUs
                 ))}
               </ul>
             ))}
+            {limited ? (
+              <SignOutButton
+                renderTrigger={openConfirm => (
+                  <button
+                    type="button"
+                    onClick={openConfirm}
+                    className="group flex w-full items-center gap-3.5 rounded-2xl px-3 py-2.5 text-left font-app text-[16px] text-app-primary-900 transition-colors hover:bg-app-primary-800/[0.06]"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-app-primary-800/[0.07]">
+                      <LogoutIcon className="h-[19px] w-[19px]" />
+                    </span>
+                    <span className="flex-1">Sign out</span>
+                  </button>
+                )}
+              />
+            ) : null}
           </nav>
 
-          {/* Sign out lives in Settings (both kinds), like the app. */}
+          {/* Sign out lives in Settings (both kinds), like the app; before approval there is no Settings, so it is here. */}
 
           <div className="mt-auto shrink-0 px-1 pt-5">
             <p className="font-app text-[15px] font-bold text-app-primary-800">Find us at</p>

@@ -348,7 +348,8 @@ function RemedyRow({
           </button>
         </div>
 
-        <ChipRow className="" rowClassName="gap-1.5">
+        {/* One sliding row (boss rule), kept inside the card: the plain row spilled past the card edge on phones. */}
+        <ChipRow contained className="" rowClassName="gap-1.5">
           {remedy.category?.title ? (
             <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 font-app text-[12px] font-semibold text-white">
               {remedy.category.title}

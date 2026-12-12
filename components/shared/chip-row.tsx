@@ -12,12 +12,18 @@ export function ChipRow({
   children,
   className = 'mt-4',
   rowClassName = 'gap-2 pb-1',
+  contained = false,
 }: {
   children: React.ReactNode;
   /** The wrapper (spacing above). */
   className?: string;
   /** The sliding row itself: gap and padding (cards need room for their shadow and hover lift). */
   rowClassName?: string;
+  /**
+   * Inside a card: the row stays within its column (no bleed to the screen edge), the edge with more chips fades at
+   * every width, and the desktop arrows sit small inside the edges.
+   */
+  contained?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
@@ -42,25 +48,43 @@ export function ChipRow({
 
   const slide = (direction: 1 | -1) =>
     row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.7, behavior: 'smooth' });
-  const arrow =
-    'absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-app-primary-100 bg-app-secondary text-primary shadow-[0_6px_14px_-8px_rgba(92,56,23,0.6)] transition-colors hover:bg-white lg:flex';
+  const arrow = clsx(
+    'absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full border border-app-primary-100 bg-app-secondary text-primary shadow-[0_6px_14px_-8px_rgba(92,56,23,0.6)] transition-colors hover:bg-white lg:flex',
+    contained ? 'h-6 w-6' : 'h-9 w-9',
+  );
+  const arrowIcon = contained ? 'h-4 w-4' : 'h-5 w-5';
 
   return (
-    <div className={clsx('relative', className)}>
+    <div className={clsx('relative', contained && 'min-w-0', className)}>
       <div
         ref={row}
         className={clsx(
-          '-mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden',
+          'flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          !contained && '-mx-4 px-4 lg:mx-0 lg:px-0',
           rowClassName,
-          !edges.start &&
-            !edges.end &&
-            'lg:[mask-image:linear-gradient(to_right,transparent,black_48px,black_calc(100%-48px),transparent)]',
-          edges.start &&
-            !edges.end &&
-            'lg:[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]',
-          !edges.start &&
-            edges.end &&
-            'lg:[mask-image:linear-gradient(to_right,transparent,black_48px)]',
+          contained
+            ? [
+                !edges.start &&
+                  !edges.end &&
+                  '[mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%-28px),transparent)]',
+                edges.start &&
+                  !edges.end &&
+                  '[mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]',
+                !edges.start &&
+                  edges.end &&
+                  '[mask-image:linear-gradient(to_right,transparent,black_28px)]',
+              ]
+            : [
+                !edges.start &&
+                  !edges.end &&
+                  'lg:[mask-image:linear-gradient(to_right,transparent,black_48px,black_calc(100%-48px),transparent)]',
+                edges.start &&
+                  !edges.end &&
+                  'lg:[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]',
+                !edges.start &&
+                  edges.end &&
+                  'lg:[mask-image:linear-gradient(to_right,transparent,black_48px)]',
+              ],
         )}
       >
         {children}
@@ -70,9 +94,9 @@ export function ChipRow({
           type="button"
           aria-label="Scroll left"
           onClick={() => slide(-1)}
-          className={`${arrow} -left-4`}
+          className={clsx(arrow, contained ? 'left-0' : '-left-4')}
         >
-          <ChevronLeft className="h-5 w-5" />
+          <ChevronLeft className={arrowIcon} />
         </button>
       ) : null}
       {!edges.end ? (
@@ -80,9 +104,9 @@ export function ChipRow({
           type="button"
           aria-label="Scroll right"
           onClick={() => slide(1)}
-          className={`${arrow} -right-4`}
+          className={clsx(arrow, contained ? 'right-0' : '-right-4')}
         >
-          <ChevronRight className="h-5 w-5" />
+          <ChevronRight className={arrowIcon} />
         </button>
       ) : null}
     </div>

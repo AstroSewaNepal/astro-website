@@ -7,9 +7,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { EllipsisVertical, Loader2, Pencil, Search, Trash2 } from 'lucide-react';
-import clsx from 'clsx';
 
 import { ConfirmDialog } from '@/components/account/confirm-dialog';
+import { PillTabs } from '@/components/booking/pill-tabs';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import {
   formatTime12h,
@@ -95,27 +95,14 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
         />
       </label>
 
-      <div
-        role="tablist"
-        aria-label="Report type"
-        className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-app-primary-800/50 p-1.5"
-      >
-        {TABS.map(t => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => pickTab(t.id)}
-            className={clsx(
-              'h-[44px] rounded-full font-app text-[17px] transition-colors',
-              tab === t.id ? 'bg-primary text-white' : 'text-primary hover:bg-primary/5',
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* Same switch as Consultation Packages: narrow and centred on desktop. */}
+      <PillTabs
+        tabs={TABS}
+        active={tab}
+        onChange={pickTab}
+        label="Report type"
+        className="mb-4 lg:mx-auto lg:w-[410px]"
+      />
 
       {tab === 'kundali' ? (
         <ReportList key={`k-${query}`} tab="kundali" query={query} />
