@@ -58,7 +58,8 @@ export const EARNING_STATUSES: { id: string; label: string }[] = [
 
 export const EARNINGS_PAGE_LIMIT = 15;
 
-export const earningsKey = (astrologerId: string) => ['astrologer', 'earnings', astrologerId] as const;
+export const earningsKey = (astrologerId: string) =>
+  ['astrologer', 'earnings', astrologerId] as const;
 
 export type EarningsQuery = {
   skip: number;
@@ -119,8 +120,13 @@ export function checkEarningsPage(body: unknown): EarningsPage {
 
 export function checkEarningsSummary(body: unknown): EarningsSummary {
   const s = body as Partial<EarningsSummary> | null;
-  if (!s || !s.totals || !Array.isArray(s.bySource)) throw new Error('Could not load your earnings');
-  return { byStatus: Array.isArray(s.byStatus) ? s.byStatus : [], bySource: s.bySource, totals: s.totals };
+  if (!s || !s.totals || !Array.isArray(s.bySource))
+    throw new Error('Could not load your earnings');
+  return {
+    byStatus: Array.isArray(s.byStatus) ? s.byStatus : [],
+    bySource: s.bySource,
+    totals: s.totals,
+  };
 }
 
 /** The app's paging: skip = rows loaded so far, until the total is reached. */
@@ -168,8 +174,9 @@ export function sourceRows(summary: EarningsSummary) {
     source,
     label: SOURCE_LABEL[source],
     data: summary.bySource.find(s => s.source === source),
-  })).filter((r): r is { source: EarningSource; label: string; data: EarningsSummary['bySource'][number] } =>
-    !!r.data && r.data.count > 0,
+  })).filter(
+    (r): r is { source: EarningSource; label: string; data: EarningsSummary['bySource'][number] } =>
+      !!r.data && r.data.count > 0,
   );
 }
 
@@ -193,6 +200,23 @@ export function earningTime(e: Pick<Earning, 'sourceDescription' | 'updatedAt'>)
   return `${date}, ${time}`;
 }
 
+/**
+ * The description without the time the card already shows under Payment Date ("Paid Public Video Call on Dec 10,
+ * 2026, 01:48 PM (Asia/Kathmandu)" -> "Paid Public Video Call"), and the time zone it was written in, shown under the
+ * date. Descriptions without a time come back whole. The app still shows the long text.
+ */
+export function earningDetail(e: Pick<Earning, 'sourceDescription'>): {
+  text: string;
+  zone: string | null;
+} {
+  const full = e.sourceDescription?.trim() ?? '';
+  const m = full.match(
+    /^(.*?)\s+on\s+[A-Za-z]{3}\s+\d{1,2},\s+\d{4},\s+\d{1,2}:\d{2}\s(?:AM|PM)(?:\s+\(([^)]+)\))?\s*$/,
+  );
+  if (!m || !m[1].trim()) return { text: full || 'No description', zone: null };
+  return { text: m[1].trim(), zone: m[2]?.trim() || null };
+}
+
 /** The expanded card's three lines; a recommender's remedy commission uses the app's other wording. */
 export function payoutBreakdown(e: Earning) {
   const recommender = e.earningSource === 'remedy' && e.remedyEarningRole === 'recommender';
@@ -200,7 +224,9 @@ export function payoutBreakdown(e: Earning) {
   return {
     grossLabel: recommender ? 'Order amount' : 'Gross amount',
     feeLabel: recommender ? `Platform's share (${pct}%)` : `Platform fee (${pct}%)`,
-    netLabel: recommender ? `Astrologer commission (${100 - pct}%)` : 'After commission astrologer receives',
+    netLabel: recommender
+      ? `Astrologer commission (${100 - pct}%)`
+      : 'After commission astrologer receives',
     gross: earningAmount(e.grossAmount, e.currency),
     fee: `-${earningAmount(e.commissionAmount, e.currency)}`,
     net: earningAmount(e.netAmount, e.currency),

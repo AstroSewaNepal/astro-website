@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { CreditCard, Loader2, Search, X } from 'lucide-react';
+import { Check, Copy, CreditCard, Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
@@ -165,7 +165,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
           >
             {cards.map(({ id, view }) => (
               <li key={id}>
-                <PaymentCard view={view} />
+                <PaymentCard id={id} view={view} />
               </li>
             ))}
           </ul>
@@ -182,7 +182,11 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
   );
 }
 
-function PaymentCard({ view }: { view: TransactionView }) {
+/**
+ * `id` is the payment's own id: the same "Transaction ID" the astrologer sees on the earning, and what support looks
+ * up. The app's card doesn't show it (web only, asked by Rabin 2026-12-13).
+ */
+function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
   return (
     <article className="flex h-full flex-col gap-3 rounded-2xl bg-app-secondary p-4 font-app">
       <div className="flex items-center gap-2">
@@ -214,11 +218,22 @@ function PaymentCard({ view }: { view: TransactionView }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="line-clamp-2 text-[17px] font-semibold text-primary">{view.title}</p>
-          {view.subtitle ? <p className="text-[14px] text-app-neutral-600">{view.subtitle}</p> : null}
+          {view.subtitle ? (
+            <p className="text-[14px] text-app-neutral-600">{view.subtitle}</p>
+          ) : null}
         </div>
         <p className="shrink-0 text-[17px] font-bold text-primary">{view.amount}</p>
       </div>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-app-primary-400 pt-3">
+      <div className="mt-auto flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[12px] leading-[18px] text-app-neutral-500">Transaction ID</p>
+          <p className="truncate font-raleway text-[13px] font-semibold leading-[18px] text-app-dark">
+            {id}
+          </p>
+        </div>
+        <CopyId value={id} />
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-dashed border-app-primary-400 pt-3">
         <span className="text-[13px] text-app-neutral-600">{transactionTime(view.at)}</span>
         {view.status ? (
           <span
@@ -232,5 +247,35 @@ function PaymentCard({ view }: { view: TransactionView }) {
         ) : null}
       </div>
     </article>
+  );
+}
+
+/** Copies the transaction id (to send to support). Says "Copied" for two seconds. */
+function CopyId({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void navigator.clipboard
+          ?.writeText(value)
+          .then(() => setCopied(true))
+          .catch(() => {});
+      }}
+      aria-label={copied ? 'Transaction ID copied' : 'Copy transaction ID'}
+      className="flex shrink-0 items-center gap-1 rounded-full border border-app-primary-400 px-2.5 py-1 text-[12px] font-semibold text-primary"
+    >
+      {copied ? (
+        <Check className="h-3.5 w-3.5" aria-hidden />
+      ) : (
+        <Copy className="h-3.5 w-3.5" aria-hidden />
+      )}
+      {copied ? 'Copied' : 'Copy'}
+    </button>
   );
 }
