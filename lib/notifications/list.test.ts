@@ -137,3 +137,13 @@ describe('paging + badge', () => {
     expect(unreadBadge(10)).toBe('9+');
   });
 });
+
+describe('plan purchase notice', () => {
+  it("opens the astrologer's Subscriptions tab", () => {
+    const n = { type: 'subscription_purchased', data: { subscriptionId: 'x' } };
+    expect(notificationHref(n, 'astrologer')).toBe('/astrologer/consultations?tab=subscriptions');
+    expect(notificationIcon({ type: 'subscription_purchased', title: 'New subscription' })).toBe(
+      'booking',
+    );
+  });
+});

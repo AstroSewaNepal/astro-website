@@ -1,6 +1,7 @@
 import { ACCOUNT_HOME } from '@/lib/auth/account';
 import type { PrivateKind } from '@/lib/account/nav';
 import { livePath } from '@/lib/live/feed';
+import { astrologerConsultationsPath } from '@/lib/astrologer/consultations';
 
 /** One saved notification (backend `GET /notifications`): the pushes the app gets, kept 90 days. */
 export type UserNotification = {
@@ -36,6 +37,9 @@ export const NOTIFICATIONS_CHANGED_EVENT = 'astrosewa:notifications-changed';
 export function announceNotificationsChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT));
 }
+
+/** Someone bought the astrologer's subscription plan (backend SUBSCRIPTION_PURCHASED_NOTIFICATION). */
+export const SUBSCRIPTION_PURCHASED_TYPE = 'subscription_purchased';
 
 /** Booking news (new, moved, cancelled, reminders) is saved and pushed with this type. */
 export const BOOKING_NOTIFICATION_TYPE = 'connection_schedule';
@@ -86,6 +90,9 @@ export function notificationHref(
       const astrologer = id(data.astrologerId);
       return astrologer ? livePath(astrologer) : home;
     }
+    case SUBSCRIPTION_PURCHASED_TYPE:
+      // A client bought the astrologer's plan: their Subscriptions tab lists it.
+      return kind === 'client' ? home : astrologerConsultationsPath('subscriptions');
     default:
       return home;
   }
@@ -97,6 +104,8 @@ export function notificationIcon(n: Pick<UserNotification, 'type' | 'title'>): N
   switch (n.type) {
     case 'connection_schedule':
       return n.title.toLowerCase().includes('reminder') ? 'reminder' : 'booking';
+    case SUBSCRIPTION_PURCHASED_TYPE:
+      return 'booking';
     case 'video_call_participant_joined':
       return 'call';
     case 'astro_went_live':

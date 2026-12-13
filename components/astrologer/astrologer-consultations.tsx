@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CalendarDays, Clock3, Loader2, MessageCircle, Search, Video, X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -27,7 +27,11 @@ import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
   ASTROLOGER_CONSULTATION_TABS,
   astrologerConsultationsPath,
+  astrologerPlansPath,
+  soldPlanLeft,
+  soldPlanState,
   type AstrologerConsultationTab,
+  type SoldPlan,
 } from '@/lib/astrologer/consultations';
 import {
   bookingChip,
@@ -35,7 +39,15 @@ import {
   clientShown,
   type AstrologerBooking,
 } from '@/lib/astrologer/home';
-import { PAGE_LIMIT, searchPath, type SortOption } from '@/lib/booking/consultations';
+import {
+  PAGE_LIMIT,
+  PLAN_VIEWS,
+  searchPath,
+  type PlanView,
+  type SortOption,
+} from '@/lib/booking/consultations';
+import { planLabel } from '@/lib/booking/packages';
+import { paidLabel, shortDate } from '@/lib/booking/subscriptions';
 import { chatPath } from '@/lib/chat/messages';
 
 const SEARCH_DELAY_MS = 400;
@@ -48,13 +60,20 @@ const DEFAULT_SORT: SortOption = 'start_time_desc';
  * card has the app's Kundali Report and Chat buttons: Chat opens the whole history with that client (it did nothing
  * in the app), Kundali Report does nothing yet, as in the app.
  */
-export function AstrologerConsultations({ initialTab }: { initialTab: AstrologerConsultationTab }) {
+export function AstrologerConsultations({
+  initialTab,
+  initialPlans = 'active',
+}: {
+  initialTab: AstrologerConsultationTab;
+  initialPlans?: PlanView;
+}) {
   const backend = useBackendClient();
   // Booking news (a reschedule, cancellation, new booking) refreshes the bookings shown here.
   useRefreshOnBookingNews();
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const [tab, setTab] = useState(initialTab);
+  const [planView, setPlanView] = useState<PlanView>(initialPlans);
   const [searchText, setSearchText] = useState('');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SortFilter>({ sort: DEFAULT_SORT, from: '', to: '' });
@@ -67,26 +86,41 @@ export function AstrologerConsultations({ initialTab }: { initialTab: Astrologer
   const switchTab = (next: AstrologerConsultationTab) => {
     setTab(next);
     // Keeps the tab on refresh; the history API skips a server render.
-    window.history.replaceState(null, '', astrologerConsultationsPath(next));
+    window.history.replaceState(null, '', astrologerConsultationsPath(next, planView));
   };
+  const switchPlanView = (next: PlanView) => {
+    setPlanView(next);
+    window.history.replaceState(null, '', astrologerConsultationsPath(tab, next));
+  };
+
+  // Subscriptions tab: plans bought from this astrologer (they had no way to see them before).
+  const onPlans = tab === 'subscriptions';
+  const listTab = onPlans ? null : tab;
+  const plans = useQuery({
+    queryKey: ['consultations', 'astrologer', userId, 'plans', planView],
+    queryFn: () => backend.get<SoldPlan[]>(astrologerPlansPath(planView)),
+    enabled: !!userId && onPlans,
+  });
+  const shownPlans = onPlans && Array.isArray(plans.data) ? plans.data : [];
 
   const { sort, from, to } = filters;
   const filtered = sort !== DEFAULT_SORT || !!from || !!to;
   const list = useInfiniteQuery({
-    queryKey: ['consultations', 'astrologer', userId, tab, search, sort, from, to],
+    queryKey: ['consultations', 'astrologer', userId, listTab, search, sort, from, to],
     queryFn: ({ pageParam }) =>
       backend.get<AstrologerBooking[]>(
-        searchPath(userId!, { tab, page: pageParam, search, sort, from, to }),
+        searchPath(userId!, { tab: listTab!, page: pageParam, search, sort, from, to }),
       ),
     initialPageParam: 1,
     getNextPageParam: (last, all) =>
       Array.isArray(last) && last.length === PAGE_LIMIT ? all.length + 1 : undefined,
-    enabled: !!userId,
+    enabled: !!userId && !!listTab,
     placeholderData: keepPreviousData,
   });
+  // keepPreviousData would show the last tab's sessions on Subscriptions: it has none of its own.
   const items = useMemo(
-    () => (list.data?.pages ?? []).flatMap(p => (Array.isArray(p) ? p : [])),
-    [list.data],
+    () => (listTab ? (list.data?.pages ?? []).flatMap(p => (Array.isArray(p) ? p : [])) : []),
+    [list.data, listTab],
   );
 
   // Infinite scroll, as the client's list.
@@ -105,44 +139,57 @@ export function AstrologerConsultations({ initialTab }: { initialTab: Astrologer
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const loading = !userId || list.isPending;
+  const loading = !userId || (onPlans ? plans.isPending : list.isPending);
+  const failed = onPlans ? plans.isError : list.isError;
+  const empty = onPlans ? shownPlans.length === 0 : items.length === 0;
 
   return (
     <div className="flex w-full min-w-0 flex-col">
       <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
 
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:border-b lg:border-app-primary-400/50 lg:pb-5">
-        <div className="flex items-center gap-2 lg:order-2 lg:ml-auto">
-          <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
-            <span className="sr-only">Search by client name</span>
-            <input
-              type="search"
-              value={searchText}
-              onChange={e => setSearchText(e.target.value)}
-              placeholder="Search"
-              enterKeyHint="search"
-              className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
-            />
-            {searchText ? (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchText('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-primary"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            ) : (
-              <Search className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
-            )}
-          </label>
-          <SortSheet
-            value={filters}
-            defaultSort={DEFAULT_SORT}
-            active={filtered}
-            onApply={setFilters}
+        {onPlans ? (
+          <PillTabs
+            tabs={PLAN_VIEWS}
+            active={planView}
+            onChange={switchPlanView}
+            label="Plans"
+            // Phones: under the tabs; desktop: where the search sits on the other tabs.
+            className="order-2 w-full sm:w-[300px] lg:ml-auto lg:w-[260px] lg:p-1"
           />
-        </div>
+        ) : (
+          <div className="flex items-center gap-2 lg:order-2 lg:ml-auto">
+            <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
+              <span className="sr-only">Search by client name</span>
+              <input
+                type="search"
+                value={searchText}
+                onChange={e => setSearchText(e.target.value)}
+                placeholder="Search"
+                enterKeyHint="search"
+                className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
+              />
+              {searchText ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchText('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-primary"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              ) : (
+                <Search className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
+              )}
+            </label>
+            <SortSheet
+              value={filters}
+              defaultSort={DEFAULT_SORT}
+              active={filtered}
+              onApply={setFilters}
+            />
+          </div>
+        )}
 
         <PillTabs
           tabs={ASTROLOGER_CONSULTATION_TABS}
@@ -158,18 +205,27 @@ export function AstrologerConsultations({ initialTab }: { initialTab: Astrologer
         <div className="flex justify-center py-20" role="status" aria-label="Loading">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      ) : list.isError ? (
+      ) : failed ? (
         <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
           <p>We could not load your consultations.</p>
           <button
             type="button"
-            onClick={() => void list.refetch()}
+            onClick={() => void (onPlans ? plans.refetch() : list.refetch())}
             className="mt-2 text-primary underline"
           >
             Try again
           </button>
         </div>
-      ) : items.length === 0 ? (
+      ) : empty && onPlans ? (
+        <EmptyState
+          title={planView === 'ended' ? 'No Ended Subscriptions' : 'No Active Subscriptions'}
+          description={
+            planView === 'ended'
+              ? 'Plans that are used up or expired will appear here.'
+              : 'When a client buys one of your subscription plans, it will appear here.'
+          }
+        />
+      ) : empty ? (
         <EmptyState
           title={
             search
@@ -185,7 +241,12 @@ export function AstrologerConsultations({ initialTab }: { initialTab: Astrologer
           }
         />
       ) : (
-        <ul className="grid gap-4 lg:gap-3">
+        <ul className="grid grid-cols-1 gap-4 lg:gap-3">
+          {shownPlans.map(p => (
+            <li key={p.id} className="min-w-0">
+              <SoldPlanCard plan={p} />
+            </li>
+          ))}
           {items.map(b => (
             <li key={b._id}>
               <PastBookingCard booking={b} />
@@ -199,7 +260,7 @@ export function AstrologerConsultations({ initialTab }: { initialTab: Astrologer
         <div className="flex justify-center py-6" role="status" aria-label="Loading more">
           <Loader2 className="h-7 w-7 animate-spin text-primary" />
         </div>
-      ) : hasNextPage ? (
+      ) : listTab && hasNextPage ? (
         <div className="flex justify-center py-6">
           <button
             type="button"
@@ -252,6 +313,64 @@ function PastBookingCard({ booking: b }: { booking: AstrologerBooking }) {
           <ChatIcon className="h-[18px] w-[18px]" />
           Chat
         </Link>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * A plan a client bought from this astrologer: who, what (sessions x minutes, plan length, end date), how much is used,
+ * what was paid; the right side says where it stands. No buttons: a plan has no booking for the chat to open, and
+ * sessions are booked by the client.
+ */
+function SoldPlanCard({ plan: p }: { plan: SoldPlan }) {
+  const name = p.client?.fullName?.trim() || 'Client';
+  const photo = p.client?.profilePicture?.thumbnail?.url || p.client?.profilePicture?.url || null;
+  const state = soldPlanState(p);
+  const left = soldPlanLeft(p);
+  const sessions = `${p.plan.totalConsultations} ${p.plan.totalConsultations === 1 ? 'session' : 'sessions'}`;
+  return (
+    <article className={cardClass}>
+      <div className={detailsClass}>
+        <CardAvatar name={name} photo={photo} href={null} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="mb-1 truncate font-app text-[16px] font-semibold leading-[22px] text-primary">
+            {name}
+          </span>
+          <div className={linesClass}>
+            <CardLine icon={Video}>
+              {sessions} × {p.plan.consultationMinutes} min
+            </CardLine>
+            <CardLine icon={CalendarDays}>
+              {planLabel(p.plan.durationMonths)} • Ends {shortDate(p.endAt)}
+            </CardLine>
+            <CardLine icon={Clock3}>
+              {p.usedConsultations} of {p.totalConsultations} used
+            </CardLine>
+          </div>
+          {p.amountPaid ? (
+            <span className={clsx(chipClass, 'mt-1 self-start text-[12px] lg:text-[13px]')}>
+              {paidLabel(p.amountPaid)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+      <div className={clsx(actionsClass, 'flex-col items-end gap-1.5 lg:items-center')}>
+        <span
+          className={clsx(
+            'rounded-full px-3 py-1 font-app text-[13px] font-semibold',
+            state.tone === 'active'
+              ? 'bg-app-green/10 text-app-green'
+              : 'bg-app-neutral-200 text-app-neutral-700',
+          )}
+        >
+          {state.label}
+        </span>
+        {left ? (
+          <span className="text-right font-app text-[13px] text-app-neutral-600 lg:text-center">
+            {left}
+          </span>
+        ) : null}
       </div>
     </article>
   );
