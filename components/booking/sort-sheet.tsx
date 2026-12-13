@@ -7,12 +7,22 @@ import clsx from 'clsx';
 
 import { SORT_OPTIONS, type SortOption } from '@/lib/booking/consultations';
 
-export type SortFilter<T extends string = SortOption> = { sort: T; from: string; to: string };
+export type SortFilter<T extends string = SortOption> = {
+  sort: T;
+  from: string;
+  to: string;
+  /** Only with `statuses`: '' = any status. */
+  status?: string;
+  /** Only with `amountRange`: whole rupees as typed, '' = no limit. */
+  min?: string;
+  max?: string;
+};
 
 /**
  * The app's ConsultationSortBottomSheet: sort order and a date range, applied together. Phones: a sheet from the
  * bottom; desktop: a dialog. `active` marks the button when anything differs from the tab's default.
- * `options` swaps the sort list for another single choice (My Payments: the kind of payment).
+ * `options` swaps the sort list for another single choice (My Payments: the kind of payment). `statuses` and
+ * `amountRange` add the app's TransactionFilterBottomSheet sections (My Earnings).
  */
 export function SortSheet<T extends string = SortOption>({
   value,
@@ -22,6 +32,8 @@ export function SortSheet<T extends string = SortOption>({
   options = SORT_OPTIONS as unknown as { id: T; label: string }[],
   title = 'Sort & Filter',
   choiceLabel = 'Sort by',
+  statuses,
+  amountRange = false,
 }: {
   value: SortFilter<T>;
   defaultSort: T;
@@ -30,6 +42,8 @@ export function SortSheet<T extends string = SortOption>({
   options?: { id: T; label: string }[];
   title?: string;
   choiceLabel?: string;
+  statuses?: { id: string; label: string }[];
+  amountRange?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -98,6 +112,29 @@ export function SortSheet<T extends string = SortOption>({
               ))}
             </fieldset>
 
+            {statuses ? (
+              <fieldset className="mt-6 flex flex-col gap-4">
+                <legend className="mb-3 font-app text-[16px] font-medium text-primary">
+                  Status
+                </legend>
+                {statuses.map(o => (
+                  <label key={o.id} className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="radio"
+                      name={`sheet-${choiceLabel}-status`}
+                      value={o.id}
+                      checked={(draft.status ?? '') === o.id}
+                      onChange={() => setDraft(d => ({ ...d, status: o.id }))}
+                      className="h-5 w-5 accent-[#611508]"
+                    />
+                    <span className="font-app text-[16px] font-medium text-[#1C1C1C]">
+                      {o.label}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+
             <p className="mb-3 mt-6 font-app text-[16px] font-medium text-primary">Date Range</p>
             <div className="grid grid-cols-2 gap-3">
               <DateField
@@ -113,12 +150,40 @@ export function SortSheet<T extends string = SortOption>({
                 onChange={to => setDraft(d => ({ ...d, to }))}
               />
             </div>
+
+            {amountRange ? (
+              <>
+                <p className="mb-3 mt-6 font-app text-[16px] font-medium text-primary">
+                  Amount Range
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <AmountField
+                    label="Min amount"
+                    value={draft.min ?? ''}
+                    onChange={min => setDraft(d => ({ ...d, min }))}
+                  />
+                  <AmountField
+                    label="Max amount"
+                    value={draft.max ?? ''}
+                    onChange={max => setDraft(d => ({ ...d, max }))}
+                  />
+                </div>
+              </>
+            ) : null}
           </div>
 
           <div className="flex gap-3 border-t border-[#e8ddd0] px-5 py-4">
             <button
               type="button"
-              onClick={() => apply({ sort: defaultSort, from: '', to: '' })}
+              onClick={() =>
+                apply({
+                  sort: defaultSort,
+                  from: '',
+                  to: '',
+                  ...(statuses && { status: '' }),
+                  ...(amountRange && { min: '', max: '' }),
+                })
+              }
               className="h-12 flex-1 rounded-full border border-primary font-app text-[16px] text-primary"
             >
               Reset
@@ -134,6 +199,31 @@ export function SortSheet<T extends string = SortOption>({
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/** Whole rupees only, like the app (it strips anything but digits). */
+function AmountField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="font-app text-[13px] text-[#6d6d6d]">{label}</span>
+      <input
+        type="text"
+        inputMode="numeric"
+        value={value}
+        placeholder="NPR"
+        onChange={e => onChange(e.target.value.replace(/\D/g, ''))}
+        className="h-11 w-full rounded-xl border border-[#c9837a] bg-white px-3 font-app text-[16px] text-[#1C1C1C] outline-none focus:border-primary"
+      />
+    </label>
   );
 }
 
