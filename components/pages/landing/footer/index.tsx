@@ -131,7 +131,8 @@ const Footer: React.FC = () => {
     <footer className="bg-[#5F1508] pb-[env(safe-area-inset-bottom)] text-[#F8F3DF]">
       {/* Main Footer Content */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-0 py-10 lg:py-16">
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-32 items-center lg:items-start text-center lg:text-left">
+        {/* Gaps grow with the screen: the fixed 128 px gap cut the footer off inside the web app's sidebar layout. */}
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 2xl:gap-32 items-center lg:items-start text-center lg:text-left">
           {/* Left Section - Logo and Download */}
           <div className="flex flex-col gap-5 lg:gap-14 max-w-[300px] w-full lg:max-w-[278px] lg:w-auto mx-auto lg:mx-0 items-center lg:items-start text-center lg:text-left">
             <div className="w-[150px] h-[46px] lg:w-[187px] lg:h-[58px] rounded-lg flex items-center justify-center mx-auto lg:mx-0">
@@ -191,8 +192,11 @@ const Footer: React.FC = () => {
           </div>
 
           {/* Right Section - Links and Contact */}
-          <div className="w-full">
-            <div className="flex flex-col lg:flex-row gap-8 lg:gap-30 flex-1 justify-center">
+          <div className="@container w-full min-w-0">
+            {/* Desktop: three columns when this part of the footer has room (it is narrower beside the web app's
+                sidebar), otherwise Quick + Useful side by side and Contact under Quick. Measured on the footer's own
+                width, not the window's. */}
+            <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[repeat(2,minmax(0,max-content))] lg:justify-center lg:gap-x-8 lg:gap-y-10 lg:@min-[740px]:grid-cols-[repeat(3,max-content)] lg:@min-[740px]:gap-x-16">
               {/* Phones: Quick and Useful Links side by side. Desktop: the wrapper steps aside (contents) and they sit
                   in the row with Contact, as before. */}
               <div className="mx-auto grid w-full max-w-[340px] grid-cols-2 gap-x-4 text-left lg:contents">
@@ -201,19 +205,19 @@ const Footer: React.FC = () => {
               </div>
 
               {/* Contact Us */}
-              <div className="flex flex-col gap-2 lg:gap-3 max-w-[243px] w-full mx-auto lg:mx-0">
+              <div className="flex flex-col gap-2 lg:gap-3 max-w-[243px] w-full mx-auto lg:mx-0 lg:col-span-2 lg:@min-[740px]:col-span-1">
                 <h4 className={headingClass}>Contact Us</h4>
                 <div className="flex flex-col gap-2 lg:gap-6">
                   {/* Phone */}
                   <div className="flex items-center justify-center gap-3 lg:justify-start">
-                    <div className="flex h-[18px] w-[18px] lg:h-[22px] lg:w-[22px] items-center justify-center rounded">
+                    <div className="flex h-[18px] w-[18px] shrink-0 lg:h-[22px] lg:w-[22px] items-center justify-center rounded">
                       <PhoneIcon className="h-full w-full text-[#F8F3DF]" />
                     </div>
                     <a
                       href={WHATSAPP_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mukta text-[15px] lg:text-[18px] font-medium text-[#F8F3DF] hover:opacity-75 transition-opacity"
+                      className="whitespace-nowrap font-mukta text-[15px] lg:text-[18px] font-medium text-[#F8F3DF] hover:opacity-75 transition-opacity"
                     >
                       +977 9818080676
                     </a>
@@ -221,7 +225,7 @@ const Footer: React.FC = () => {
 
                   {/* Email */}
                   <div className="flex items-center justify-center gap-3 lg:justify-start">
-                    <div className="flex h-[18px] w-[18px] lg:h-[22px] lg:w-[22px] items-center justify-center rounded">
+                    <div className="flex h-[18px] w-[18px] shrink-0 lg:h-[22px] lg:w-[22px] items-center justify-center rounded">
                       <svg
                         width="22"
                         height="22"
@@ -240,7 +244,7 @@ const Footer: React.FC = () => {
                     </div>
                     <a
                       href="mailto:support@astrosewa.com"
-                      className="font-mukta text-[15px] lg:text-[18px] font-medium text-[#F8F3DF] hover:opacity-75 transition-opacity"
+                      className="whitespace-nowrap font-mukta text-[15px] lg:text-[18px] font-medium text-[#F8F3DF] hover:opacity-75 transition-opacity"
                     >
                       support@astrosewa.com
                     </a>
@@ -250,18 +254,16 @@ const Footer: React.FC = () => {
             </div>
 
             {/* Terms & Conditions Section */}
-            <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 lg:gap-8 mt-8">
-              {/* Dividers only on desktop: on a wrapping phone row they dangle at line ends. */}
-              {LEGAL_LINKS.map((link, i) => (
-                <React.Fragment key={link.href}>
-                  {i > 0 ? <div className="hidden w-px h-6 bg-[#F8F3DF] lg:block" /> : null}
-                  <Link
-                    href={link.href}
-                    className="font-mukta text-[14px] lg:text-[20px] font-normal text-[#F8F3DF] hover:opacity-75 transition-opacity underline"
-                  >
-                    {link.label}
-                  </Link>
-                </React.Fragment>
+            {/* No dividers: the row wraps at most widths, and a divider then dangles at the end of a line. */}
+            <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 lg:gap-x-10 lg:gap-y-3 mt-8">
+              {LEGAL_LINKS.map(link => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="font-mukta text-[14px] lg:text-[20px] font-normal text-[#F8F3DF] hover:opacity-75 transition-opacity underline"
+                >
+                  {link.label}
+                </Link>
               ))}
             </div>
           </div>
