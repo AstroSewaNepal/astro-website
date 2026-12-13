@@ -5,6 +5,7 @@ import {
   checkEarningsPage,
   checkEarningsSummary,
   earningAmount,
+  earningDetail,
   earningSource,
   earningStatus,
   earningTime,
@@ -66,8 +67,10 @@ describe('earningsPath', () => {
   });
 
   it('covers the whole To day in the viewer time zone', () => {
-    const q = new URL(earningsPath('a1', { ...base, from: '2026-12-01', to: '2026-12-13' }), 'http://x')
-      .searchParams;
+    const q = new URL(
+      earningsPath('a1', { ...base, from: '2026-12-01', to: '2026-12-13' }),
+      'http://x',
+    ).searchParams;
     expect(q.get('startDate')).toBe(new Date('2026-12-01T00:00:00.000').toISOString());
     expect(q.get('endDate')).toBe(new Date('2026-12-13T23:59:59.999').toISOString());
   });
@@ -116,10 +119,26 @@ describe('display helpers', () => {
   });
 
   it('reads the time written in the description', () => {
-    expect(earningTime(earning({ sourceDescription: 'Paid booking on Dec 3, 2026, 9:05 AM' }))).toBe(
-      '03 Dec 2026, 9:05 AM',
-    );
+    expect(
+      earningTime(earning({ sourceDescription: 'Paid booking on Dec 3, 2026, 9:05 AM' })),
+    ).toBe('03 Dec 2026, 9:05 AM');
     expect(earningTime(earning({ sourceDescription: null }))).toMatch(/^13 Dec 2026, /);
+  });
+
+  it('splits the time out of the description', () => {
+    expect(
+      earningDetail({
+        sourceDescription: 'Paid Public Video Call on Dec 10, 2026, 01:48 PM (Asia/Kathmandu)',
+      }),
+    ).toEqual({ text: 'Paid Public Video Call', zone: 'Asia/Kathmandu' });
+    expect(
+      earningDetail({ sourceDescription: 'Remedy order #TRK-1 placed on Dec 9, 2026, 1:05 PM' }),
+    ).toEqual({ text: 'Remedy order #TRK-1 placed', zone: null });
+    expect(earningDetail({ sourceDescription: 'Rose' })).toEqual({ text: 'Rose', zone: null });
+    expect(earningDetail({ sourceDescription: null })).toEqual({
+      text: 'No description',
+      zone: null,
+    });
   });
 
   it('uses the recommender wording for a remedy commission', () => {
@@ -127,7 +146,11 @@ describe('display helpers', () => {
     expect(own.feeLabel).toBe('Platform fee (20%)');
     expect(own.net).toBe('800.00 NPR');
     const rec = payoutBreakdown(
-      earning({ earningSource: 'remedy', remedyEarningRole: 'recommender', commissionPercentage: 90 }),
+      earning({
+        earningSource: 'remedy',
+        remedyEarningRole: 'recommender',
+        commissionPercentage: 90,
+      }),
     );
     expect(rec.grossLabel).toBe('Order amount');
     expect(rec.netLabel).toBe('Astrologer commission (10%)');

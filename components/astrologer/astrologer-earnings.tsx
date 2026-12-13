@@ -20,6 +20,7 @@ import {
   checkEarningsPage,
   checkEarningsSummary,
   earningAmount,
+  earningDetail,
   earningSource,
   earningStatus,
   earningTime,
@@ -184,12 +185,13 @@ export function AstrologerEarnings() {
         <>
           <ul
             className={clsx(
-              'grid items-start gap-2.5 lg:grid-cols-2 lg:gap-5',
+              // grid-cols-1 + min-w-0 items: cards may shrink below their content on 320 px phones.
+              'grid grid-cols-1 items-start gap-2.5 lg:grid-cols-2 lg:gap-5',
               list.isPlaceholderData && 'opacity-60',
             )}
           >
             {earnings.map(e => (
-              <li key={e.id}>
+              <li key={e.id} className="min-w-0">
                 <EarningCard earning={e} />
               </li>
             ))}
@@ -361,7 +363,8 @@ function EarningCard({ earning }: { earning: Earning }) {
   const source = earningSource(earning);
   const status = earningStatus(earning.status);
   const breakdown = payoutBreakdown(earning);
-  const description = earning.sourceDescription?.trim() || 'No description';
+  // The time is shown once, under Payment Date (with its time zone), not again in the description.
+  const detail = earningDetail(earning);
 
   return (
     <article className="rounded-xl border border-app-primary-100 bg-app-secondary font-app shadow-[0_2px_8px_rgba(28,28,28,0.08)]">
@@ -400,7 +403,7 @@ function EarningCard({ earning }: { earning: Earning }) {
         </span>
 
         <span className="mt-2 line-clamp-2 block text-[14px] font-medium leading-5 text-app-dark">
-          {description}
+          {detail.text}
         </span>
 
         <span className="mt-2.5 flex items-start justify-between gap-3.5">
@@ -419,6 +422,11 @@ function EarningCard({ earning }: { earning: Earning }) {
             <span className="block text-[13px] font-medium leading-[18px] text-app-primary-600">
               {earningTime(earning)}
             </span>
+            {detail.zone ? (
+              <span className="block text-[11px] leading-[16px] text-app-neutral-500">
+                {detail.zone}
+              </span>
+            ) : null}
           </span>
         </span>
 
