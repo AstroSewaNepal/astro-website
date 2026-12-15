@@ -22,8 +22,6 @@ const TEXT = {
   termsOfUse: 'Terms of use',
   and: 'and',
   privacyPolicy: 'Privacy Policy.',
-  zeroTolerance:
-    'AstroSewa has zero tolerance for abusive, hateful or sexually explicit content. You can report or block anyone, and accounts that break these rules are removed.',
   becomeAnAstrologer: 'Become an Astrologer?',
   clickHere: 'Click Here',
   continueAsGuest: 'Continue as guest',
@@ -181,8 +179,6 @@ export function SignInPanel({
           </Link>
         </span>
       </label>
-
-      <p className="mt-4 font-mukta text-sm leading-relaxed text-[#8a7a6a]">{TEXT.zeroTolerance}</p>
 
       <div className="mt-7 flex flex-col items-center gap-3 font-mukta text-[15px]">
         {role === 'client' ? (

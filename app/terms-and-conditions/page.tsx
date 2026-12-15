@@ -466,13 +466,24 @@ const TermsAndConditionsPage = () => {
                   <strong>
                     Content promoting black magic/witchcraft/voodoo or other harmful occult
                     practices
-                  </strong>
+                  </strong>{' '}
                   where illegal or harmful.
+                </li>
+                <li>
+                  <strong>
+                    Abusive, harassing, hateful or sexually explicit messages, comments or content
+                  </strong>{' '}
+                  directed at other users.
                 </li>
               </ul>
               <p className="mt-4">
                 Violations will result in removal, account termination and, where appropriate,
                 reporting to law enforcement.
+              </p>
+              <p className="mt-4">
+                You can report any content or user, and block any user, from within the app and the
+                website. Our team reviews every report and removes content and accounts that break
+                these rules.
               </p>
             </section>
 

@@ -133,6 +133,7 @@ export function ReportDialog({
                 ) : null}
               </fieldset>
               <p className="mt-3 text-[13px] leading-snug text-[#6d6d6d]">
+                AstroSewa has zero tolerance for abusive, hateful or sexually explicit content.
                 Reports are confidential. Our team reviews every report within 24 hours and removes
                 content or accounts that break our Terms of Use.
               </p>
