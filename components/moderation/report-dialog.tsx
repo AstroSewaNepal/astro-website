@@ -94,49 +94,50 @@ export function ReportDialog({
               >
                 Why are you reporting this?
               </p>
-              <fieldset
-                className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto"
-                disabled={submit.isPending}
-              >
-                <legend className="sr-only">Reason</legend>
-                {REPORT_REASONS.map(r => (
-                  <label key={r.value} className="flex cursor-pointer items-center gap-3 py-0.5">
-                    <input
-                      type="radio"
-                      name="report-reason"
-                      value={r.value}
-                      checked={reason === r.value}
-                      onChange={() => setReason(r.value)}
-                      className="h-5 w-5 shrink-0 accent-[#611508]"
+              {/* A plain div scrolls, not the fieldset: fieldsets ignore min-height in a flex column, so on a short
+                  phone the textarea spilled over the note below. The note scrolls with the form; Submit stays put. */}
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+                <fieldset className="flex flex-col gap-2.5" disabled={submit.isPending}>
+                  <legend className="sr-only">Reason</legend>
+                  {REPORT_REASONS.map(r => (
+                    <label key={r.value} className="flex cursor-pointer items-center gap-3 py-0.5">
+                      <input
+                        type="radio"
+                        name="report-reason"
+                        value={r.value}
+                        checked={reason === r.value}
+                        onChange={() => setReason(r.value)}
+                        className="h-5 w-5 shrink-0 accent-[#611508]"
+                      />
+                      <span
+                        className={`text-[16px] text-primary ${reason === r.value ? 'font-bold' : 'font-medium'}`}
+                      >
+                        {r.label}
+                      </span>
+                    </label>
+                  ))}
+                  <label className="mt-1">
+                    <span className="sr-only">Details</span>
+                    <textarea
+                      value={description}
+                      onChange={e => setDescription(e.target.value)}
+                      maxLength={REPORT_DESCRIPTION_MAX}
+                      rows={3}
+                      placeholder="Add details (optional)"
+                      aria-invalid={needsDetails || undefined}
+                      className="w-full resize-none rounded-xl border-[1.5px] border-[#BE7B71] bg-white px-3 py-2 text-[16px] text-[#1C1C1C] outline-none placeholder:text-[#BE7B71] focus:border-primary"
                     />
-                    <span
-                      className={`text-[16px] text-primary ${reason === r.value ? 'font-bold' : 'font-medium'}`}
-                    >
-                      {r.label}
-                    </span>
                   </label>
-                ))}
-                <label className="mt-1">
-                  <span className="sr-only">Details</span>
-                  <textarea
-                    value={description}
-                    onChange={e => setDescription(e.target.value)}
-                    maxLength={REPORT_DESCRIPTION_MAX}
-                    rows={3}
-                    placeholder="Add details (optional)"
-                    aria-invalid={needsDetails || undefined}
-                    className="w-full resize-none rounded-xl border-[1.5px] border-[#BE7B71] bg-white px-3 py-2 text-[16px] text-[#1C1C1C] outline-none placeholder:text-[#BE7B71] focus:border-primary"
-                  />
-                </label>
-                {needsDetails ? (
-                  <p className="-mt-1 text-[13px] text-[#C00303]">Please describe the issue</p>
-                ) : null}
-              </fieldset>
-              <p className="mt-3 text-[13px] leading-snug text-[#6d6d6d]">
-                AstroSewa has zero tolerance for abusive, hateful or sexually explicit content.
-                Reports are confidential. Our team reviews every report within 24 hours and removes
-                content or accounts that break our Terms of Use.
-              </p>
+                  {needsDetails ? (
+                    <p className="-mt-1 text-[13px] text-[#C00303]">Please describe the issue</p>
+                  ) : null}
+                </fieldset>
+                <p className="mt-3 text-[13px] leading-snug text-[#6d6d6d]">
+                  AstroSewa has zero tolerance for abusive, hateful or sexually explicit content.
+                  Reports are confidential. Our team reviews every report within 24 hours and
+                  removes content or accounts that break our Terms of Use.
+                </p>
+              </div>
               {submit.isError ? (
                 <p
                   role="alert"
