@@ -38,7 +38,7 @@ export function HomeScreenBanner({ kind }: { kind: PrivateKind }) {
           className="flex min-w-0 flex-1 items-center gap-3 text-left font-app text-[15px] leading-snug"
         >
           <Smartphone className="h-[22px] w-[22px] shrink-0" strokeWidth={1.75} aria-hidden />
-          <span>Add AstroSewa to your Home Screen</span>
+          <span>Want to use AstroSewa like an app?</span>
         </button>
         <button
           type="button"

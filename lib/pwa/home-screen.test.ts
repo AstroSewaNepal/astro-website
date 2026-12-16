@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { homeScreenDevice } from '@/lib/pwa/home-screen';
+import { homeScreenDevice, safariHasPageMenu } from '@/lib/pwa/home-screen';
 
 const SAFARI_IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
@@ -39,5 +39,20 @@ describe('homeScreenDevice', () => {
     expect(homeScreenDevice(IPAD_DESKTOP_UA, 0)).toBeNull();
     expect(homeScreenDevice(ANDROID_CHROME, 5)).toBeNull();
     expect(homeScreenDevice(WINDOWS_EDGE, 0)).toBeNull();
+  });
+});
+
+describe('safariHasPageMenu', () => {
+  // iOS 26 Safari keeps "iPhone OS 18_6" in its user agent; only Version/ moves on.
+  const SAFARI_26 =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+
+  it('is on for Safari 26 and later', () => {
+    expect(safariHasPageMenu(SAFARI_26)).toBe(true);
+  });
+
+  it('is off for older Safari and for browsers without a Safari version', () => {
+    expect(safariHasPageMenu(SAFARI_IPHONE)).toBe(false);
+    expect(safariHasPageMenu(CHROME_IPHONE)).toBe(false);
   });
 });

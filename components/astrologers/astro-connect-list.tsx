@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
@@ -14,6 +15,7 @@ import { ChipRow } from '@/components/shared/chip-row';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
+import { accountKind } from '@/lib/auth/account';
 import { useFreeChatLink, useFreeChatStatus } from '@/hooks/use-free-chat';
 import {
   ALL_TAGS,
@@ -25,6 +27,7 @@ import {
   searchFromFilters,
 } from '@/lib/astrologers/list';
 import { packagesPath } from '@/lib/booking/packages';
+import { useHeaderSearch } from '@/lib/header-search';
 
 type Tag = { _id?: string; name?: string };
 type Language = { id: string; name: string };
@@ -33,6 +36,18 @@ type Gender = { value: string; label: string };
 const SEARCH_DELAY_MS = 400;
 
 /** Astro Connect (the app's AstroConnectScreen): open to guests; a card's profile asks them to log in. */
+const LIST_MEMORY_KEY = 'astro-connect-list';
+
+/** This session's last Astro Connect query ('' = none or no storage). Client only. */
+function savedListSearch(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return sessionStorage.getItem(LIST_MEMORY_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function AstroConnectList() {
   const backend = useBackendClient();
   const freeChatLink = useFreeChatLink();
@@ -45,13 +60,53 @@ export function AstroConnectList() {
     [searchParams],
   );
   const { countryCode, isResolved } = useBuyerCountry();
+  // Signed in, the phone header is the app's bar with its own search (it opens a search box in the bar here), so the
+  // page starts with the app's row: funnel + chips, no title or search box (boss, 2026-12-16). Desktop is unchanged.
+  const { data: session } = useSession();
+  const kind = accountKind(session?.user?.roles);
+  const appTop = kind === 'client' || kind === 'astrologer';
 
-  const setFilters = (next: Partial<ListFilters>) =>
+  const setFilters = (next: Partial<ListFilters>) => {
+    // A choice made here ends any pending restore (e.g. tapping "All" makes the URL plain on purpose).
+    setArrivalRestore('');
     router.replace(`${pathname}${searchFromFilters({ ...filters, ...next })}`, { scroll: false });
+  };
+
+  // Remember the choices for this browser session (boss, 2026-12-16): coming back from another tab to a plain
+  // /astrologers brings back the last Free chat / category / sort / filters / search. A link that asks for something
+  // (the banner's ?free=1, a header search's ?q=) wins. The list waits for that so it doesn't load everyone first.
+  const plainVisit = !searchParams?.toString();
+  // Read once, on arrival only.
+  const [arrivalRestore, setArrivalRestore] = useState(() =>
+    searchParams?.toString() ? '' : savedListSearch(),
+  );
+  const restoreTo = plainVisit ? arrivalRestore : '';
+  useEffect(() => {
+    if (restoreTo) router.replace(`${pathname}${restoreTo}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per arrival at a plain list
+  }, [restoreTo]);
+  useEffect(() => {
+    if (restoreTo) return;
+    try {
+      sessionStorage.setItem(LIST_MEMORY_KEY, searchFromFilters(filters));
+    } catch {
+      // Private mode without storage: nothing to remember.
+    }
+  }, [filters, restoreTo]);
 
   // The box updates the URL once typing pauses, like the app's debounce.
   const [searchText, setSearchText] = useState(filters.search);
   const typed = useRef(false);
+  // Signed in on phones the header's magnifier is this list's search (the box here shows from desktop up).
+  useHeaderSearch(
+    searchText,
+    value => {
+      typed.current = true;
+      setSearchText(value);
+    },
+    'Search Astrologers',
+    appTop,
+  );
   useEffect(() => {
     if (!typed.current) return;
     const timer = setTimeout(() => {
@@ -96,7 +151,7 @@ export function AstroConnectList() {
     getNextPageParam: last => nextPage(last.pagination, last.astrologers.length),
     placeholderData: keepPreviousData,
     // Wait for the country so prices don't show in NPR first and then switch.
-    enabled: isResolved,
+    enabled: isResolved && !restoreTo,
   });
 
   // A page can repeat an astrologer when the order shifts between pages; show each once (the app does the same).
@@ -130,16 +185,67 @@ export function AstroConnectList() {
       .map(t => ({ id: t._id, label: t.name })),
   ];
   // The "Free chat" chip shows while the client's free chat is available, or while it's on (so it can go off).
+  // With Free chat on, "All" isn't lit: only Free chat is (boss, 2026-12-16). A category stays lit with it.
+  const chipOn = (id: string) =>
+    id === ALL_TAGS ? filters.tag === ALL_TAGS && !filters.freeChat : filters.tag === id;
   const showFreeChatChip = freeChatStatus.data?.state === 'available' || filters.freeChat;
   const loadingFirstPage = !isResolved || (list.isPending && !list.data);
+  const languageOptions = (languages.data?.languages ?? []).map(l => ({
+    value: l.name,
+    label: l.name,
+  }));
+  const genderOptions = Array.isArray(genders.data) ? genders.data : [];
+  const chipButtons = (
+    <>
+      {showFreeChatChip ? (
+        <button
+          type="button"
+          aria-pressed={filters.freeChat}
+          onClick={() => setFilters({ freeChat: !filters.freeChat })}
+          className={clsx(
+            'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
+            filters.freeChat
+              ? 'border-primary bg-primary text-white'
+              : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
+          )}
+        >
+          Free chat
+        </button>
+      ) : null}
+      {chips.map(chip => (
+        <button
+          key={chip.id}
+          type="button"
+          aria-pressed={chipOn(chip.id)}
+          // "All" means everyone: it also turns Free chat off.
+          onClick={() =>
+            setFilters(chip.id === ALL_TAGS ? { tag: ALL_TAGS, freeChat: false } : { tag: chip.id })
+          }
+          className={clsx(
+            'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
+            chipOn(chip.id)
+              ? 'border-primary bg-primary text-white'
+              : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
+          )}
+        >
+          {chip.label}
+        </button>
+      ))}
+    </>
+  );
 
   return (
     <div className="w-full">
-      <h1 className="mb-5 text-[28px] font-normal text-primary lg:text-[34px]">
+      <h1
+        className={clsx(
+          'mb-5 text-[28px] font-normal text-primary lg:text-[34px]',
+          appTop && 'hidden lg:block',
+        )}
+      >
         Talk to Astrologer
       </h1>
 
-      <div className="flex gap-3">
+      <div className={clsx('flex gap-3', appTop && 'hidden lg:flex')}>
         <label className="relative flex-1">
           <span className="sr-only">Search astrologers</span>
           <input
@@ -173,50 +279,43 @@ export function AstroConnectList() {
         </label>
         <FilterSheet
           filters={filters}
-          languages={(languages.data?.languages ?? []).map(l => ({ value: l.name, label: l.name }))}
-          genders={Array.isArray(genders.data) ? genders.data : []}
+          languages={languageOptions}
+          genders={genderOptions}
           onApply={setFilters}
         />
       </div>
 
-      <ChipRow>
-        {showFreeChatChip ? (
-          <button
-            type="button"
-            aria-pressed={filters.freeChat}
-            onClick={() => setFilters({ freeChat: !filters.freeChat })}
-            className={clsx(
-              'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
-              filters.freeChat
-                ? 'border-primary bg-primary text-white'
-                : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
-            )}
-          >
-            Free chat
-          </button>
+      {/* Signed in on phones: the chips and the free chat banner stay pinned under the header while the list
+          scrolls, like the app (boss, 2026-12-16); a solid band so cards slide under it, flush with the header
+          (-mt-3 undoes the page's top padding). */}
+      <div
+        className={clsx(
+          appTop &&
+            'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:-mt-3 max-lg:bg-app-secondary max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:shadow-[0_7px_17px_-10px_rgba(0,0,0,0.18)]',
+        )}
+      >
+        {appTop ? (
+          <div className="flex items-center gap-3 lg:hidden">
+            <FilterSheet
+              variant="icon"
+              filters={filters}
+              languages={languageOptions}
+              genders={genderOptions}
+              onApply={setFilters}
+            />
+            <ChipRow className="min-w-0 flex-1">{chipButtons}</ChipRow>
+          </div>
         ) : null}
-        {chips.map(chip => (
-          <button
-            key={chip.id}
-            type="button"
-            aria-pressed={filters.tag === chip.id}
-            onClick={() => setFilters({ tag: chip.id })}
-            className={clsx(
-              'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
-              filters.tag === chip.id
-                ? 'border-primary bg-primary text-white'
-                : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
-            )}
-          >
-            {chip.label}
-          </button>
-        ))}
-      </ChipRow>
+        <ChipRow className={clsx('mt-4', appTop && 'hidden lg:block')}>{chipButtons}</ChipRow>
 
-      {/* Hidden while the Free chat chip is on (that list is what it offers); a click turns the chip on. */}
-      {filters.freeChat ? null : (
-        <FreeChatBanner className="mt-5" onSelect={() => setFilters({ freeChat: true })} />
-      )}
+        {/* Hidden while the Free chat chip is on (that list is what it offers); a click turns the chip on. */}
+        {filters.freeChat ? null : (
+          <FreeChatBanner
+            className={appTop ? 'mt-3 lg:mt-5' : 'mt-5'}
+            onSelect={() => setFilters({ freeChat: true })}
+          />
+        )}
+      </div>
 
       {/* Phones: the app's one-per-row card. Tablet and desktop: a grid of the wider card. */}
       <ul className="mt-5 flex flex-col gap-3 md:hidden">

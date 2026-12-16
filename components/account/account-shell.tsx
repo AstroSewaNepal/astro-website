@@ -161,6 +161,14 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
       data-account-shell
       className="flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-10 lg:pb-16 xl:px-12"
     >
+      {/* The app's own "Nepali kagaz" (PaperBackground, boss 2026-12-16): its paper-bg photo stretched over the
+          screen at 45% under a 25% cream veil, on the cream page colour. A still layer behind everything, like the
+          app's screen (one photo can't stretch down a long page; background-attachment: fixed fails on iPhone).
+          30 KB, and SiteChrome drops the site's 103 KB texture on these pages. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+        <div className="absolute inset-0 bg-[url('/images/app/paper-bg.webp')] bg-cover bg-center opacity-45" />
+        <div className="absolute inset-0 bg-app-secondary opacity-25" />
+      </div>
       {/* Desktop: fixed full-height sidebar with its own scroll; the page scrolls beside it. SiteChrome pads by
           --account-sidebar-w and the header turns into the top bar (the `shell` variant, globals.css). */}
       <aside

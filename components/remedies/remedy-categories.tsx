@@ -39,7 +39,7 @@ export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) 
         label="Search remedies"
         placeholder="Search remedies..."
       />
-      <FreeChatBanner className="mt-5" />
+      <FreeChatBanner className="mt-5 max-lg:mt-3" pinned />
 
       {categories.isPending ? (
         <div className="flex justify-center py-20" role="status" aria-label="Loading">

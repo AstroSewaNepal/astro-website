@@ -14,6 +14,7 @@ import {
   stableRooms,
   watchingLabel,
 } from '@/lib/live/feed';
+import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { EmptyState } from '@/components/shared/empty-state';
 
 export const LIVE_ROOMS_KEY = ['live', 'rooms'] as const;
@@ -67,14 +68,18 @@ export function LiveFeed() {
           </button>
         </div>
       ) : !shown.length ? (
-        <EmptyState title="No one is live right now" description="Check back soon!">
-          <Link
-            href="/astrologers"
-            className="rounded-full bg-primary px-6 py-2.5 font-app text-[16px] text-white"
-          >
-            Find astrologers
-          </Link>
-        </EmptyState>
+        <>
+          {/* Nobody live: offer the free chat instead (boss, 2026-12-16; web only). Renders nothing without one. */}
+          <FreeChatBanner className="mb-2" pinned />
+          <EmptyState title="No one is live right now" description="Check back soon!">
+            <Link
+              href="/astrologers"
+              className="rounded-full bg-primary px-6 py-2.5 font-app text-[16px] text-white"
+            >
+              Find astrologers
+            </Link>
+          </EmptyState>
+        </>
       ) : (
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-3">
           {shown.map(room => (

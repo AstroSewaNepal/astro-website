@@ -29,6 +29,7 @@ import {
   type SavedMatch,
 } from '@/lib/astro-reports/reports';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useHeaderSearch } from '@/lib/header-search';
 
 const AVATAR = {
   male: '/images/astro-reports/male.png',
@@ -73,6 +74,11 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
   };
 
   const current = TABS.find(t => t.id === tab)!;
+  useHeaderSearch(
+    search,
+    setSearch,
+    tab === 'match' ? 'Search match by name' : 'Search Kundali by name',
+  );
 
   return (
     <div className="flex w-full flex-col pb-24 lg:pb-0">
@@ -80,7 +86,8 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
         Astro Reports
       </h1>
 
-      <label className="relative mb-4 block">
+      {/* Phones: the header's magnifier searches this list; the box shows from desktop up. */}
+      <label className="relative mb-4 block max-lg:hidden">
         <span className="sr-only">Search by name</span>
         <Search
           className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-app-primary-900"

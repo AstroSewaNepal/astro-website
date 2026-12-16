@@ -29,6 +29,15 @@ export function homeScreenDevice(userAgent: string, maxTouchPoints = 0): HomeScr
   return { device: iphone ? 'iphone' : 'ipad', browser };
 }
 
+/**
+ * Safari 26+ (iOS 26) hides Share behind the page menu (the "≡" in the address bar), and Add to Home Screen behind
+ * Share's "View More". Its user agent keeps "iPhone OS 18_6", so the Safari version tells them apart.
+ */
+export function safariHasPageMenu(userAgent: string): boolean {
+  const version = Number(/Version\/(\d+)/.exec(userAgent)?.[1] ?? 0);
+  return version >= 26;
+}
+
 /** True when the page was opened from the Home Screen icon (no browser bars). */
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;

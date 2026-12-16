@@ -9,16 +9,22 @@ import { FREE_CHAT_LIST_PATH } from '@/lib/astrologers/list';
 
 /**
  * The app's FreeChatBanner: "you have a free chat", for clients on home, Astro Connect, My Consultations and Remedies
- * (boss, 2026-12-01; not on live). Stays up the whole time the free chat is available (the server decides:
+ * (boss, 2026-12-01), and on Live when nobody is live (2026-12-16). Stays up the whole time the free chat is available (the server decides:
  * showBanner, false while nobody offers one); no close button. Renders nothing for guests and astrologers. Opens Astro
  * Connect filtered to the astrologers who give free chat; onSelect replaces that (on Astro Connect itself).
  */
 export function FreeChatBanner({
   className,
   onSelect,
+  pinned = false,
 }: {
   className?: string;
   onSelect?: () => void;
+  /**
+   * Phones: stays under the header while the page scrolls (boss, 2026-12-16), on a solid strip so the page slides
+   * under it. Desktop scrolls as usual.
+   */
+  pinned?: boolean;
 }) {
   const status = useFreeChatStatus();
 
@@ -26,7 +32,7 @@ export function FreeChatBanner({
 
   const classes = clsx(
     'flex w-full items-center gap-3 rounded-lg bg-[#720A0B] py-2.5 pl-4 pr-3 text-left text-white',
-    className,
+    !pinned && className,
   );
   const content = (
     <>
@@ -39,7 +45,7 @@ export function FreeChatBanner({
     </>
   );
 
-  return onSelect ? (
+  const banner = onSelect ? (
     <button type="button" onClick={onSelect} className={classes}>
       {content}
     </button>
@@ -47,5 +53,16 @@ export function FreeChatBanner({
     <Link href={FREE_CHAT_LIST_PATH} className={classes}>
       {content}
     </Link>
+  );
+  if (!pinned) return banner;
+  return (
+    <div
+      className={clsx(
+        'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:bg-app-secondary max-lg:px-4 max-lg:py-2 max-lg:shadow-[0_7px_17px_-10px_rgba(0,0,0,0.18)]',
+        className,
+      )}
+    >
+      {banner}
+    </div>
   );
 }

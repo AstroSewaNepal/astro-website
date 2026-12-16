@@ -10,6 +10,7 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { nextPage, PAGE_LIMIT, profilePath } from '@/lib/astrologers/list';
 import { packagesPath } from '@/lib/booking/packages';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useHeaderSearch } from '@/lib/header-search';
 
 /** GET /follow/following items. */
 type Followed = {
@@ -29,6 +30,7 @@ const FOLLOWING_KEY = ['follow', 'following'] as const;
 export function FollowingList() {
   const backend = useBackendClient();
   const [search, setSearch] = useState('');
+  useHeaderSearch(search, setSearch, 'Search by name');
 
   const list = useInfiniteQuery({
     queryKey: FOLLOWING_KEY,
@@ -100,7 +102,8 @@ export function FollowingList() {
         </EmptyState>
       ) : (
         <>
-          <label className="relative mb-5 block">
+          {/* Phones: the header's magnifier searches this list; the box shows from desktop up. */}
+          <label className="relative mb-5 block max-lg:hidden">
             <span className="sr-only">Search by name</span>
             <Search
               className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-app-primary-900"
@@ -194,10 +197,15 @@ function FollowedCard({ astrologer: a }: { astrologer: Followed }) {
             {photo}
           </span>
           <span className="min-w-0 flex-1 pt-1 font-app">
-            <span className="block truncate text-[17px] font-bold text-app-primary-800">{name}</span>
+            <span className="block truncate text-[17px] font-bold text-app-primary-800">
+              {name}
+            </span>
             <span className="mt-1 flex items-center gap-2 text-[13px] text-app-primary-700">
               <span className="inline-flex items-center gap-1 font-semibold">
-                <Star className="h-3.5 w-3.5 fill-app-accent-500 text-app-accent-500" aria-hidden />
+                <Star
+                  className="h-3.5 w-3.5 fill-app-primary-800 text-app-primary-800"
+                  aria-hidden
+                />
                 {a.rating ? a.rating.toFixed(1) : 'New'}
               </span>
               {a.yearsOfExperience ? (

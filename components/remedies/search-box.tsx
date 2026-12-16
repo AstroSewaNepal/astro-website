@@ -1,6 +1,10 @@
 'use client';
 
+import { useSession } from 'next-auth/react';
 import { Search, X } from 'lucide-react';
+
+import { useHeaderSearch } from '@/lib/header-search';
+import { accountKind } from '@/lib/auth/account';
 
 /** The site's pill search box (as Astro Connect). */
 export function SearchBox({
@@ -14,8 +18,14 @@ export function SearchBox({
   label: string;
   placeholder: string;
 }) {
+  // Signed in, phones have the app's header bar: its magnifier searches here and this box shows from desktop up.
+  // Guests keep the box (their header has no search).
+  const { data: session } = useSession();
+  const kind = accountKind(session?.user?.roles);
+  const signedIn = kind === 'client' || kind === 'astrologer';
+  useHeaderSearch(value, onChange, placeholder, signedIn);
   return (
-    <label className="relative block flex-1">
+    <label className={signedIn ? 'relative block flex-1 max-lg:hidden' : 'relative block flex-1'}>
       <span className="sr-only">{label}</span>
       <input
         type="search"
