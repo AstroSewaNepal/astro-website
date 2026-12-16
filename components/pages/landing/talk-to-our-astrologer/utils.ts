@@ -2,7 +2,6 @@ import { isAstrologerOnline as isOnline } from '@/lib/astrologers/status';
 
 import type { Astrologer, AstrologerPackage, AstrologerTag } from './types';
 
-const MAX_LANGUAGES = 3;
 const MAX_SPECIALIZATIONS = 3;
 const MAX_SERVICES = 2;
 const TOP_ASTROLOGER_LIMIT = 10;
@@ -31,6 +30,7 @@ function getTagNames(tags: AstrologerTag[] | null | undefined, type: string): st
 }
 
 // Signup stores languages as "language" tags; the legacy `language` array only covers older accounts.
+// All of them, like the app (boss, 2026-12-16): the card rows slide sideways when the line is too long.
 export function getDisplayLanguages(
   tags?: AstrologerTag[] | null,
   languages?: string[] | null,
@@ -41,9 +41,7 @@ export function getDisplayLanguages(
     : (languages ?? []).map(item => item.trim()).filter(Boolean);
   if (!list.length) return 'Languages unavailable';
 
-  const shown = list.slice(0, MAX_LANGUAGES);
-  const remaining = list.length - shown.length;
-  return remaining > 0 ? `${shown.join(', ')} +${remaining} more` : shown.join(', ');
+  return list.join(', ');
 }
 
 export function getDisplaySpecializations(services?: string[] | null): string {

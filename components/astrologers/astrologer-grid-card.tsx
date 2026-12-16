@@ -96,7 +96,7 @@ export function AstrologerGridCard({
           </span>
           <span className="mt-1 flex items-center gap-2 text-[13px] text-app-primary-700">
             <span className="inline-flex items-center gap-1 font-semibold">
-              <Star className="h-3.5 w-3.5 fill-app-accent-500 text-app-accent-500" aria-hidden />
+              <Star className="h-3.5 w-3.5 fill-app-primary-800 text-app-primary-800" aria-hidden />
               {rating ? rating.toFixed(1) : 'New'}
             </span>
             {years ? (
