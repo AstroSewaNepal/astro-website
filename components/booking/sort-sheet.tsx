@@ -241,16 +241,24 @@ function DateField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex min-w-0 flex-col gap-1">
       <span className="font-app text-[13px] text-[#6d6d6d]">{label}</span>
-      <input
-        type="date"
-        value={value}
-        min={min ?? '2000-01-01'}
-        max={max}
-        onChange={e => onChange(e.target.value)}
-        className="h-11 w-full rounded-xl border border-[#c9837a] bg-white px-3 font-app text-[16px] text-[#1C1C1C] outline-none focus:border-primary"
-      />
+      <span className="relative block min-w-0">
+        <input
+          type="date"
+          value={value}
+          min={min ?? '2000-01-01'}
+          max={max}
+          onChange={e => onChange(e.target.value)}
+          className="h-11 w-full min-w-0 rounded-xl border border-[#c9837a] bg-[#FCF6E8] px-3 font-app text-[16px] text-[#1C1C1C] outline-none focus:border-primary"
+        />
+        {/* iPhone Safari shows an empty date field blank; say what goes there. Other browsers show their own dd/mm/yyyy. */}
+        {value ? null : (
+          <span className="pointer-events-none absolute inset-y-0 left-3 hidden items-center font-app text-[15px] text-[#9a8f86] [@supports(-webkit-touch-callout:none)]:flex">
+            Select date
+          </span>
+        )}
+      </span>
     </label>
   );
 }

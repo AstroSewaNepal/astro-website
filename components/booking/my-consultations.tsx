@@ -17,7 +17,6 @@ import {
   MessageSquareText,
   RefreshCw,
   Search,
-  UserRound,
   Video,
   X,
 } from 'lucide-react';
@@ -62,6 +61,8 @@ import {
 } from '@/lib/booking/subscriptions';
 import { EmptyState } from '@/components/shared/empty-state';
 import {
+  nameClass,
+  Sep,
   actionsClass,
   CardAvatar as Avatar,
   CardLine as Line,
@@ -72,6 +73,7 @@ import {
   outlineButton,
   solidButton,
 } from '@/components/booking/consultation-card-parts';
+import { useHeaderSearch } from '@/lib/header-search';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -95,6 +97,11 @@ export function MyConsultations({
   const [tab, setTab] = useState<ConsultationTab>(initialTab);
   const [planView, setPlanView] = useState<PlanView>(initialPlans);
   const [searchText, setSearchText] = useState('');
+  useHeaderSearch(
+    searchText,
+    setSearchText,
+    tab === 'subscription' ? 'Search by astrologer name' : 'Search consultations',
+  );
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SortFilter>({
     sort: defaultSort(initialTab),
@@ -164,7 +171,11 @@ export function MyConsultations({
     () => (listTab ? sessionNumbers(items, listTab, planById) : new Map<string, number>()),
     [items, listTab, planById],
   );
-  const shownPlans = filter && Array.isArray(plans.data) ? plans.data : [];
+  // Plans have no backend search: filter the loaded ones by astrologer name (the app filters an astrologer's sold
+  // plans the same way).
+  const shownPlans = (filter && Array.isArray(plans.data) ? plans.data : []).filter(
+    p => !search || (p.astrologer?.fullName ?? '').toLowerCase().includes(search.toLowerCase()),
+  );
 
   // Infinite scroll, as Astro Connect.
   const end = useRef<HTMLDivElement>(null);
@@ -187,45 +198,66 @@ export function MyConsultations({
   const failed = (listTab && list.isError) || (filter && plans.isError);
   const empty = !loading && !failed && items.length === 0 && shownPlans.length === 0;
 
+  // Phones: the header's magnifier searches (every tab); the box shows from desktop up.
+  const searchBox = (
+    <label className="relative block min-w-0 flex-1 max-lg:hidden lg:w-[380px] lg:flex-none">
+      <span className="sr-only">Search</span>
+      <input
+        type="search"
+        value={searchText}
+        onChange={e => setSearchText(e.target.value)}
+        placeholder="Search"
+        enterKeyHint="search"
+        className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary [&::-webkit-search-cancel-button]:hidden"
+      />
+      {searchText ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => setSearchText('')}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-primary"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      ) : (
+        <Search className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
+      )}
+    </label>
+  );
+
   return (
     <div className="flex w-full flex-col">
-      <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
+      {/* Phones: the sort button sits by the title (the search is the header's magnifier), so no row of its own. */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
+        {tab === 'subscription' ? null : (
+          <div className="lg:hidden">
+            <SortSheet
+              value={filters}
+              defaultSort={defaultSort(tab)}
+              active={filtered}
+              onApply={setFilters}
+            />
+          </div>
+        )}
+      </div>
 
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:border-b lg:border-app-primary-400/50 lg:pb-5">
+      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-y-3 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
         {tab === 'subscription' ? (
-          <PillTabs
-            tabs={PLAN_VIEWS}
-            active={planView}
-            onChange={switchPlanView}
-            label="Plans"
-            // Phones: under the tabs; desktop: where the search sits on the other tabs.
-            className="order-2 w-full sm:w-[300px] lg:ml-auto lg:w-[260px] lg:p-1"
-          />
+          // Phones: the Active / Ended switch under the tabs; desktop: the search box and the switch on the right.
+          <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
+            {searchBox}
+            <PillTabs
+              tabs={PLAN_VIEWS}
+              active={planView}
+              onChange={switchPlanView}
+              label="Plans"
+              className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+            />
+          </div>
         ) : (
-          <div className="flex items-center gap-2 lg:order-2 lg:ml-auto">
-            <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
-              <span className="sr-only">Search</span>
-              <input
-                type="search"
-                value={searchText}
-                onChange={e => setSearchText(e.target.value)}
-                placeholder="Search"
-                enterKeyHint="search"
-                className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
-              />
-              {searchText ? (
-                <button
-                  type="button"
-                  aria-label="Clear search"
-                  onClick={() => setSearchText('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-primary"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              ) : (
-                <Search className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
-              )}
-            </label>
+          <div className="flex items-center justify-end gap-2 max-lg:hidden lg:order-2 lg:ml-auto">
+            {searchBox}
             <SortSheet
               value={filters}
               defaultSort={defaultSort(tab)}
@@ -245,7 +277,7 @@ export function MyConsultations({
         />
       </div>
 
-      <FreeChatBanner className="mb-5" />
+      <FreeChatBanner className="mb-5 max-lg:mb-3" pinned />
       <WaitingPackages />
       {loading ? (
         <div className="flex justify-center py-20" role="status" aria-label="Loading">
@@ -269,9 +301,11 @@ export function MyConsultations({
         <EmptyState
           title={
             tab === 'subscription'
-              ? planView === 'ended'
-                ? 'No Ended Subscriptions'
-                : 'No Active Subscriptions'
+              ? search
+                ? 'No plans match your search'
+                : planView === 'ended'
+                  ? 'No Ended Subscriptions'
+                  : 'No Active Subscriptions'
               : search
                 ? 'No consultations match your search'
                 : filtered
@@ -287,7 +321,7 @@ export function MyConsultations({
           }
         />
       ) : (
-        <ul className="grid gap-4 lg:gap-3">
+        <ul className="grid grid-cols-1 gap-4 lg:gap-3">
           {shownPlans.map(p => (
             <li key={p.id}>
               <PlanCard plan={p} number={numbers.get(p.id) ?? 1} />
@@ -326,6 +360,9 @@ export function MyConsultations({
   );
 }
 
+// Under 375px wide the Chat button takes only its text, so "Start Scheduling" keeps one line.
+const narrowChat = 'max-[374px]:flex-none max-[374px]:px-3';
+
 /** The app's SubscriptionEntitlementCard. */
 function PlanCard({ plan, number }: { plan: UserSubscription; number: number }) {
   const name = plan.astrologer?.fullName?.trim() || 'Astrologer';
@@ -336,20 +373,21 @@ function PlanCard({ plan, number }: { plan: UserSubscription; number: number }) 
   return (
     <article className={cardClass}>
       <div className={detailsClass}>
-        <Avatar name={name} photo={photo} href={profile} />
+        <Avatar name={name} photo={photo} href={profile} tier={plan.astrologer?.tierName} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Link
-            href={profile}
-            className="mb-1 truncate font-app text-[16px] font-semibold text-primary"
-          >
+          <Link href={profile} className={nameClass}>
             {name}
           </Link>
           <div className={linesClass}>
             <Line icon={Video}>
-              Subscription #{number} - {plan.plan.consultationMinutes} min consultation
+              Subscription #{number}
+              <Sep />
+              {plan.plan.consultationMinutes} min consultation
             </Line>
             <Line icon={CalendarDays}>
-              {planLabel(plan.plan.durationMonths)} • Ends {shortDate(plan.endAt)}
+              {planLabel(plan.plan.durationMonths)}
+              <Sep />
+              Ends {shortDate(plan.endAt)}
             </Line>
             <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-start">
               <Line icon={Clock3}>
@@ -370,10 +408,19 @@ function PlanCard({ plan, number }: { plan: UserSubscription; number: number }) 
         </div>
       </div>
       <div className={actionsClass}>
-        <Link href={profile} className={outlineButton}>
-          <UserRound className="h-[18px] w-[18px]" aria-hidden />
-          View Profile
-        </Link>
+        {/* The chat history with this astrologer, like Completed's Chat (CEO, 2026-12-16); greyed out before any. */}
+        {plan.chatBookingId ? (
+          <Link href={chatPath(plan.chatBookingId)} className={clsx(outlineButton, narrowChat)}>
+            <MessageSquareText className="h-4 w-4" aria-hidden />
+            Chat
+          </Link>
+        ) : (
+          <button type="button" disabled className={clsx(outlineButton, narrowChat)}>
+            <MessageSquareText className="h-4 w-4" aria-hidden />
+            <span className="max-[374px]:hidden">No chats yet</span>
+            <span className="hidden max-[374px]:inline">Chat</span>
+          </button>
+        )}
         {action.kind === 'schedule' ? (
           <Link href={planSchedulePath(plan.astrologerId, plan.id)} className={solidButton}>
             <CalendarDays className="h-[18px] w-[18px]" aria-hidden />
@@ -435,16 +482,11 @@ function ConsultationCard({
         <Avatar name={name} photo={photo} href={profile} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {profile ? (
-            <Link
-              href={profile}
-              className="mb-1 truncate font-app text-[16px] font-semibold leading-[22px] text-primary"
-            >
+            <Link href={profile} className={nameClass}>
               {name}
             </Link>
           ) : (
-            <span className="mb-1 truncate font-app text-[16px] font-semibold leading-[22px] text-primary">
-              {name}
-            </span>
+            <span className={nameClass}>{name}</span>
           )}
           {planNumber ? (
             <span className="font-app text-[13px] font-bold text-primary">

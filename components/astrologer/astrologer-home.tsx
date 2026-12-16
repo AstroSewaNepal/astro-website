@@ -21,6 +21,7 @@ import clsx from 'clsx';
 import { AstroChakraImage } from '@/components/images';
 import { CancelFreeChatDialog } from '@/components/booking/cancel-free-chat-dialog';
 import {
+  nameClass,
   actionsClass,
   CardAvatar,
   CardLine,
@@ -470,9 +471,7 @@ function BookingCard({
       <div className={detailsClass}>
         <CardAvatar name={name} photo={photo} href={null} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="mb-1 truncate font-app text-[16px] font-semibold leading-[22px] text-primary">
-            {name}
-          </span>
+          <span className={nameClass}>{name}</span>
           <div className={linesClass}>
             {lines.map((line, i) =>
               i === lines.length - 1 && chip ? (
