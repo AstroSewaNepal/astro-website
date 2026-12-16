@@ -428,3 +428,49 @@ export function houseTextPosition(num: number): { x: number; y: number } {
   const [top, right, bottom, left] = margins[num] ?? [0, 0, 0, 0];
   return { x: x + right - left, y: y + bottom - top };
 }
+
+/**
+ * Every row of the PanchangaTable (the app's transformPanchanga, used for each person on the match result), skipping
+ * IshtaKaala; objects show their Name or StdTime.
+ */
+export function getPanchangaRows(payload: unknown): DetailRow[] {
+  const table = getPanchangaFromPayload(payload);
+  return (
+    Object.entries(table)
+      .filter(([key]) => key !== 'IshtaKaala')
+      // "LunarMonth" -> "Lunar Month" (the app shows the raw keys).
+      .map(([key, val]) => ({
+        label: key.replace(/([a-z])([A-Z])/g, '$1 $2'),
+        value: formatPanchangaValue(val),
+      }))
+      .filter(notEmpty)
+  );
+}
+
+export type MatchPrediction = {
+  name: string;
+  nature: string;
+  info: string;
+  description: string;
+  maleInfo: string;
+  femaleInfo: string;
+  score?: number;
+};
+
+/** The match report's predictions without the empty ones (the app's getMatchPredictions). */
+export function getMatchPredictions(
+  list: Array<Record<string, unknown>> | undefined | null,
+): MatchPrediction[] {
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  return (list ?? [])
+    .filter(p => p.Nature !== 'Empty' && p.Name !== 'Empty' && s(p.Name).trim())
+    .map(p => ({
+      name: s(p.Name),
+      nature: s(p.Nature) || 'Neutral',
+      info: s(p.Info),
+      description: s(p.Description),
+      maleInfo: s(p.MaleInfo),
+      femaleInfo: s(p.FemaleInfo),
+      score: typeof p.Score === 'number' ? p.Score : undefined,
+    }));
+}

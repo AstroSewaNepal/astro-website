@@ -18,6 +18,7 @@ const SERVICES = [
     title: 'Match Making',
     description: 'Find your ideal life partner by checking compatibility scores.',
     href: '/kundali-matching',
+    clientHref: '/client/kundali-matching',
     icon: '/images/client-home/matchmaking.png',
   },
   {

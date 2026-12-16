@@ -16,7 +16,7 @@ import {
   PersonIcon,
   UnknownTimeCheck,
 } from '@/components/kundali-app/form-parts';
-import DatePickerDialog from '@/components/pages/free-kundali/date-picker-dialog';
+import { NepaliDatePickerDialog } from '@/components/kundali-app/nepali-date-picker';
 import { AppSelect } from '@/components/shared/app-select';
 import { CityAutocompleteInput } from '@/components/shared/city-autocomplete-input';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -251,11 +251,11 @@ export function KundaliForm({
             </span>
             <CalendarDuoIcon className="h-6 w-6 shrink-0 text-app-primary-800" />
           </button>
-          <DatePickerDialog
+          <NepaliDatePickerDialog
             open={dateOpen}
             onOpenChange={setDateOpen}
             value={dob}
-            onDateSelect={d => {
+            onSelect={d => {
               setDob(d);
               clear('dob');
             }}

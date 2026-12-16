@@ -46,7 +46,7 @@ const TABS: { id: ReportTab; label: string; create: string; createHref: string }
     id: 'match',
     label: 'Match Report',
     create: 'Create Match Making',
-    createHref: '/kundali-matching',
+    createHref: '/client/kundali-matching',
   },
 ];
 

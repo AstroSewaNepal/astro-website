@@ -41,7 +41,7 @@ const FREE_SERVICES = [
   {
     label: 'Matchmaking',
     note: 'Check compatibility for marriage',
-    href: '/kundali-matching',
+    href: '/client/kundali-matching',
     icon: '/images/client-home/matchmaking.png',
   },
   {
