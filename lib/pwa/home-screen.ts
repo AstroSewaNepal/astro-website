@@ -73,3 +73,11 @@ export function takeAutoOpen(): boolean {
     return false;
   }
 }
+
+/**
+ * Inline in the root layout's <head>: the installed app has no landing page (boss, 2026-12-16). When the landing
+ * page is opened from the Home Screen icon, it is swapped for /start before anything is drawn, and /start sends the
+ * user to their home, or to /login when logged out. Covers old iPhone icons that saved "/" instead of the manifest's
+ * /start, and signing out (which loads "/"). Normal browser tabs are untouched.
+ */
+export const STANDALONE_LANDING_SCRIPT = `(function(){try{if(location.pathname!=='/')return;var s=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);if(s)location.replace('/start')}catch(e){}})();`;

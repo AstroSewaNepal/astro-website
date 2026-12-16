@@ -211,6 +211,11 @@ function LandingHeaderClient() {
     signedInKind === 'client' || signedInKind === 'astrologer',
   );
   const onAccountPage = isAccountPage(pathname);
+  // Signed-in client/astrologer: the hamburger opens the account drawer (every page); on public pages Profile goes
+  // home instead of opening it (boss, 2026-12-16).
+  const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
+  const hasAccountDrawer =
+    status === 'authenticated' && (signedInKind === 'client' || signedInKind === 'astrologer');
 
   // updateSession's identity changes with session/loading state, so it's read via a ref to keep this a mount-only effect.
   const updateSessionRef = useRef(updateSession);
@@ -371,7 +376,9 @@ function LandingHeaderClient() {
           ) : null}
           <div className="flex gap-2 acct:gap-1 shell:hidden">
             <div className="block xl:hidden">
-              <NavIcon onClick={openMobileMenu} />
+              <NavIcon
+                onClick={hasAccountDrawer ? () => setAccountDrawerOpen(true) : openMobileMenu}
+              />
             </div>
             <Link href="/">
               <AstroSewaLogo
@@ -389,7 +396,12 @@ function LandingHeaderClient() {
             session?.user &&
             (signedInKind === 'client' || signedInKind === 'astrologer') ? (
               <>
-                <AccountMenu kind={signedInKind} user={session.user} />
+                <AccountMenu
+                  kind={signedInKind}
+                  user={session.user}
+                  drawer={{ open: accountDrawerOpen, onOpenChange: setAccountDrawerOpen }}
+                  profileGoesHome={!onAccountPage}
+                />
                 <NotificationBell kind={signedInKind} />
               </>
             ) : status === 'authenticated' && session?.user ? (

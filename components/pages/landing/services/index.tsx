@@ -9,6 +9,7 @@ import type { Swiper as SwiperType } from 'swiper';
 import ArrowLeft from '@/components/icons/arrow-left';
 import ArrowRight from '@/components/icons/arrow-right';
 import { DOWNLOAD_APP_PAGE, getMobileStoreUrl } from '@/lib/constants/app-store';
+import { ASTROLOGERS_PATH, useAstrologersLink } from '@/hooks/use-astrologers-link';
 import { SERVICES_LIST } from './service.const';
 import Pagination from '@/components/common/pagination';
 
@@ -20,6 +21,7 @@ interface ServicesProps {
 
 const Services = ({ noPaddingBottom }: ServicesProps) => {
   const router = useRouter();
+  const astrologersHref = useAstrologersLink();
   const pathname = usePathname();
   const swiperRef = useRef<SwiperType | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -168,7 +170,9 @@ const Services = ({ noPaddingBottom }: ServicesProps) => {
                     </div>
                     {service.action.type === 'link' && !service.action.scrollTopOnSamePath ? (
                       <Link
-                        href={service.action.href}
+                        href={
+                          service.action.href === ASTROLOGERS_PATH ? astrologersHref : service.action.href
+                        }
                         className="flex justify-center items-center bg-[#691709] border-none rounded-[32px] cursor-pointer transition-all duration-300 hover:bg-[#8b1f0f] hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(105,23,9,0.3)] active:translate-y-0 w-[278px] min-h-[40px] gap-[10px] px-[18px] py-[4px] md:w-full md:h-auto md:gap-2.5 md:px-4 md:py-2"
                       >
                         <span className="font-mukta font-bold text-sm md:text-base lg:text-lg leading-[1.78] text-center text-[#f8f3df]">

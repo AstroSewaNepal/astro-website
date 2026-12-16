@@ -13,6 +13,7 @@ import { LiveHostProvider } from '@/components/live/live-host-provider';
 import { LiveViewerProvider } from '@/components/live/live-viewer-provider';
 import { env } from '@/lib/env';
 import { outsideTripScript } from '@/lib/navigation/outside-trip';
+import { STANDALONE_LANDING_SCRIPT } from '@/lib/pwa/home-screen';
 
 const tiroDevanagari = Tiro_Devanagari_Sanskrit({
   variable: '--font-tiro-devanagari',
@@ -178,6 +179,8 @@ export default function RootLayout({
         {/* Before anything is drawn: Back skips eSewa, HBL and Google pages after paying or signing in
             (lib/navigation/outside-trip.ts). */}
         <script dangerouslySetInnerHTML={{ __html: outsideTripScript(paper.src) }} />
+        {/* Home Screen app: no landing page, straight to home or sign-in (lib/pwa/home-screen.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: STANDALONE_LANDING_SCRIPT }} />
       </head>
       <body
         className={clsx(

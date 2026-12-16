@@ -111,18 +111,29 @@ function DrawerItem({
  * the menu, and the app's "Find us at" links. Phones: from the left like the app; desktop: from the right, next to
  * the button. An astrologer who is not approved yet (sign-up form, under review, switched off) gets only Landing Page
  * and Sign out: every astrologer page shows the onboarding screen until approval (AstrologerGate).
+ *
+ * Signed in, the header's hamburger opens this drawer too, through `drawer` (open state held by the header). On
+ * public pages (landing, blogs...) `profileGoesHome` makes Profile a plain link to the account's home
+ * (boss, 2026-12-16).
  */
-export function AccountMenu({ kind, user }: { kind: PrivateKind; user: AccountUser }) {
-  if (kind === 'client') return <Drawer kind={kind} user={user} limited={false} />;
+export type AccountMenuProps = {
+  kind: PrivateKind;
+  user: AccountUser;
+  drawer?: { open: boolean; onOpenChange: (open: boolean) => void };
+  profileGoesHome?: boolean;
+};
+
+export function AccountMenu({ kind, user, ...rest }: AccountMenuProps) {
+  if (kind === 'client') return <Drawer kind={kind} user={user} limited={false} {...rest} />;
   // The header also sits on public pages, which have no query client.
   return (
     <EnsureQueryProvider>
-      <AstrologerMenu user={user} />
+      <AstrologerMenu user={user} {...rest} />
     </EnsureQueryProvider>
   );
 }
 
-function AstrologerMenu({ user }: { user: AccountUser }) {
+function AstrologerMenu({ user, ...rest }: Omit<AccountMenuProps, 'kind'>) {
   const backend = useBackendClient();
   // Same query as the gate, so account pages read it from the cache.
   const me = useQuery({
@@ -131,19 +142,28 @@ function AstrologerMenu({ user }: { user: AccountUser }) {
   });
   // Until we know, the short menu: no flash of pages that would only show the onboarding screen.
   const approved = !!me.data?.astrologerDetails?.isAstrologerActive;
-  return <Drawer kind="astrologer" user={user} limited={!approved} />;
+  return <Drawer kind="astrologer" user={user} limited={!approved} {...rest} />;
 }
+
+const PROFILE_BUTTON_CLASS =
+  'flex h-[40px] items-center gap-2 rounded-3xl border border-solid border-primary bg-primary py-2 pl-[14px] pr-[6px] text-white lg:h-[44px] lg:pl-[18px]';
 
 function Drawer({
   kind,
   user,
   limited,
+  drawer,
+  profileGoesHome = false,
 }: {
   kind: PrivateKind;
   user: AccountUser;
   limited: boolean;
+  drawer?: AccountMenuProps['drawer'];
+  profileGoesHome?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = drawer ? drawer.open : ownOpen;
+  const setOpen = drawer ? drawer.onOpenChange : setOwnOpen;
   const pathname = usePathname() ?? '';
   const nav = ACCOUNT_NAV[kind];
   const close = () => setOpen(false);
@@ -154,13 +174,17 @@ function Drawer({
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      <DialogPrimitive.Trigger
-        className="flex h-[40px] items-center gap-2 rounded-3xl border border-solid border-primary bg-primary py-2 pl-[14px] pr-[6px] text-white lg:h-[44px] lg:pl-[18px]"
-        style={{ borderWidth: '0.36px' }}
-      >
-        <span className="font-mukta text-sm leading-7 md:text-lg lg:text-xl">Profile</span>
-        <UserAvatar user={user} className="h-7 w-7 lg:h-8 lg:w-8" />
-      </DialogPrimitive.Trigger>
+      {profileGoesHome ? (
+        <Link href={homeHref} className={PROFILE_BUTTON_CLASS} style={{ borderWidth: '0.36px' }}>
+          <span className="font-mukta text-sm leading-7 md:text-lg lg:text-xl">Profile</span>
+          <UserAvatar user={user} className="h-7 w-7 lg:h-8 lg:w-8" />
+        </Link>
+      ) : (
+        <DialogPrimitive.Trigger className={PROFILE_BUTTON_CLASS} style={{ borderWidth: '0.36px' }}>
+          <span className="font-mukta text-sm leading-7 md:text-lg lg:text-xl">Profile</span>
+          <UserAvatar user={user} className="h-7 w-7 lg:h-8 lg:w-8" />
+        </DialogPrimitive.Trigger>
+      )}
 
       <DialogPrimitive.Portal>
         {/* Same motion as the header's hamburger menu: light dim, 300 ms slide (globals.css). */}

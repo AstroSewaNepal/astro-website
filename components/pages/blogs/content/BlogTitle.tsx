@@ -1,9 +1,12 @@
 'use client';
 import React from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import Image from 'next/image';
 // import { EyeIcon, FacebookIcon, TwitterIcon, LinkedinIcon } from '@/components/images/icons';
 import { BsFacebook, BsLinkedin, BsTwitterX } from 'react-icons/bs';
+
+import { accountHome } from '@/lib/auth/account';
 
 const ChevronIcon = () => (
   <svg
@@ -39,6 +42,9 @@ const BlogTitle: React.FC<BlogTitleProps> = ({
   date = 'August 20, 2022',
   // views = '8523',
 }) => {
+  // Logged-in users go to their own home; the landing page is only reached by the logo or 'Landing Page'.
+  const { data: session } = useSession();
+  const homeHref = session?.user ? accountHome(session.user.roles) : '/';
   // Get current page URL
   const getCurrentUrl = () => {
     if (typeof window !== 'undefined') {
@@ -72,7 +78,7 @@ const BlogTitle: React.FC<BlogTitleProps> = ({
       <div className="flex items-center gap-4 flex-wrap">
         <div className="flex items-center gap-1">
           <Link
-            href="/"
+            href={homeHref}
             className="font-mukta text-base font-medium leading-7 text-[#5B5B5B] hover:text-primary hover:underline transition-all"
           >
             Home
