@@ -27,7 +27,8 @@ const LandingHero: React.FC = () => {
         <div className="mt-11 flex flex-row items-center gap-2 md:gap-6">
           <Link
             href={astrologersHref}
-            className="border border-solid border-moonlight-600 rounded-3xl px-3 md:px-8 py-2 md:py-3 flex items-center cursor-pointer justify-center gap-2 flex-1 md:flex-none whitespace-nowrap">
+            className="border border-solid border-moonlight-600 rounded-3xl px-3 md:px-8 py-2 md:py-3 flex items-center cursor-pointer justify-center gap-2 flex-1 md:flex-none whitespace-nowrap"
+          >
             <p className="font-mukta text-base md:text-lg lg:text-2xl leading-7 text-moonlight-600 font-normal">
               Book Consultation
             </p>

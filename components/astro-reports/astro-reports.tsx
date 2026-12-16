@@ -40,7 +40,7 @@ const TABS: { id: ReportTab; label: string; create: string; createHref: string }
     id: 'kundali',
     label: 'Kundali Report',
     create: 'Create New Kundali',
-    createHref: '/free-kundali',
+    createHref: '/client/kundali',
   },
   {
     id: 'match',

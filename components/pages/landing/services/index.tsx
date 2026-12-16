@@ -171,7 +171,9 @@ const Services = ({ noPaddingBottom }: ServicesProps) => {
                     {service.action.type === 'link' && !service.action.scrollTopOnSamePath ? (
                       <Link
                         href={
-                          service.action.href === ASTROLOGERS_PATH ? astrologersHref : service.action.href
+                          service.action.href === ASTROLOGERS_PATH
+                            ? astrologersHref
+                            : service.action.href
                         }
                         className="flex justify-center items-center bg-[#691709] border-none rounded-[32px] cursor-pointer transition-all duration-300 hover:bg-[#8b1f0f] hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(105,23,9,0.3)] active:translate-y-0 w-[278px] min-h-[40px] gap-[10px] px-[18px] py-[4px] md:w-full md:h-auto md:gap-2.5 md:px-4 md:py-2"
                       >

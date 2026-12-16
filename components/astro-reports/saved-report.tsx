@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Pencil } from 'lucide-react';
 
-import KundaliFormSection from '@/components/pages/free-kundali/kundali-form-section';
-import KundaliResultSection from '@/components/pages/free-kundali/kundali-result-section';
+import { KundaliForm } from '@/components/kundali-app/kundali-form';
+import { KundaliResult } from '@/components/kundali-app/kundali-result';
 import KundaliMatchingFormSection from '@/components/pages/kundali-matcing/kundali-matching-form-section';
 import KundaliMatchingResultSection from '@/components/pages/kundali-matcing/kundali-matching-result-section';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -89,14 +89,17 @@ export function SavedReport({
 
   if (mode === 'edit') {
     return tab === 'kundali' ? (
-      <KundaliFormSection
-        edit={{ id, prefill: kundaliPrefill(report.data as SavedKundali), onSaved }}
-      />
+      // The native app's form (boss, 2026-12-16); matches still use the website's until theirs is built.
+      <KundaliForm edit={{ id, prefill: kundaliPrefill(report.data as SavedKundali), onSaved }} />
     ) : (
       <KundaliMatchingFormSection
         edit={{ id, prefill: matchPrefill(report.data as SavedMatch), onSaved }}
       />
     );
+  }
+
+  if (tab === 'kundali' && kundali) {
+    return <KundaliResult result={kundali} editHref={reportEditPath(tab, id)} />;
   }
 
   return (
@@ -110,11 +113,7 @@ export function SavedReport({
           Edit
         </Link>
       </div>
-      {tab === 'kundali' ? (
-        <KundaliResultSection result={kundali} />
-      ) : (
-        <KundaliMatchingResultSection result={match} />
-      )}
+      <KundaliMatchingResultSection result={match} />
     </div>
   );
 }

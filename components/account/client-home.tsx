@@ -29,13 +29,13 @@ const FREE_SERVICES = [
   {
     label: 'Horoscope',
     note: 'Daily, weekly and monthly readings',
-    href: '/horoscope',
+    href: '/client/horoscope',
     icon: '/images/client-home/horoscope.png',
   },
   {
     label: 'Kundali Chart',
     note: 'Your birth chart in seconds',
-    href: '/free-kundali',
+    href: '/client/kundali',
     icon: '/images/client-home/kundali.png',
   },
   {
@@ -337,7 +337,7 @@ function WelcomeHero({ firstName }: { firstName?: string }) {
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            href="/free-kundali"
+            href="/client/kundali"
             className="inline-flex items-center rounded-full border border-white/40 px-6 py-3 font-app text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
           >
             Free Kundali
