@@ -18,6 +18,8 @@ export const OPEN_KEYS = [
   'reminderMinutes',
   // A call push: its tap joins the call, like the app's ring (the chat reads ?call=).
   'callType',
+  // gift_received: a paid gift opens the astrologer's earnings.
+  'paid',
   'fresh',
 ] as const;
 

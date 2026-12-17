@@ -10,6 +10,8 @@ const OPEN_KEYS = [
   'notificationUserRole',
   'reminderMinutes',
   'callType',
+  // gift_received: a paid gift opens the astrologer's earnings.
+  'paid',
 ];
 
 // Safari (iPhone/iPad/Mac) revokes push for a site that gets a push and shows nothing, so there every push shows.

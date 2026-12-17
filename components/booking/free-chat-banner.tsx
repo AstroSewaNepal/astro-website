@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { ChevronRight, MessageCircle } from 'lucide-react';
@@ -21,8 +22,9 @@ export function FreeChatBanner({
   className?: string;
   onSelect?: () => void;
   /**
-   * Phones: stays under the header while the page scrolls (boss, 2026-12-16), on a solid strip so the page slides
-   * under it. Desktop scrolls as usual.
+   * Phones: stays under the header while the page scrolls (boss, 2026-12-16). The solid strip behind it shows only
+   * while it is stuck there (so the page slides under it); at rest it sits on the page like any banner (boss,
+   * 2026-12-17). Desktop scrolls as usual.
    */
   pinned?: boolean;
 }) {
@@ -55,14 +57,39 @@ export function FreeChatBanner({
     </Link>
   );
   if (!pinned) return banner;
+  return <PinnedStrip className={className}>{banner}</PinnedStrip>;
+}
+
+/** Sticky wrapper under the header (phones) that paints its strip only once it is stuck. */
+function PinnedStrip({ className, children }: { className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const check = () => {
+      if (getComputedStyle(node).position !== 'sticky') return setStuck(false);
+      // Stuck = sitting at its sticky top (the header's height), not below it.
+      setStuck(node.getBoundingClientRect().top <= parseFloat(getComputedStyle(node).top) + 0.5);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, []);
   return (
     <div
+      ref={ref}
       className={clsx(
-        'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:bg-app-secondary max-lg:px-4 max-lg:py-2 max-lg:shadow-[0_7px_17px_-10px_rgba(0,0,0,0.18)]',
+        'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:px-4 max-lg:py-2 transition-[background-color,box-shadow] duration-150',
+        stuck && 'max-lg:bg-app-secondary max-lg:shadow-[0_7px_17px_-10px_rgba(0,0,0,0.18)]',
         className,
       )}
     >
-      {banner}
+      {children}
     </div>
   );
 }

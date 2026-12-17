@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useSession } from 'next-auth/react';
@@ -217,6 +218,7 @@ export function ManagePackages({ initialTab }: { initialTab: PackageTab }) {
     <div className="flex w-full flex-col">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h1 className="font-raleway text-[24px] font-semibold text-primary lg:font-app lg:text-[30px] lg:font-bold lg:text-app-primary-900">
+          <BackChevron className="mr-1 align-middle" />
           Manage Packages
         </h1>
         {addButton('hidden h-11 px-6 text-[16px] lg:flex')}

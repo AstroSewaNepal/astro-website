@@ -13,6 +13,7 @@ export function ChipRow({
   className = 'mt-4',
   rowClassName = 'gap-2 pb-1',
   contained = false,
+  small = false,
 }: {
   children: React.ReactNode;
   /** The wrapper (spacing above). */
@@ -24,6 +25,8 @@ export function ChipRow({
    * every width, and the desktop arrows sit small inside the edges.
    */
   contained?: boolean;
+  /** With `contained`: a single line of text (the profile's detail rows): 20 px arrows, a shorter fade. */
+  small?: boolean;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
@@ -50,9 +53,9 @@ export function ChipRow({
     row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.7, behavior: 'smooth' });
   const arrow = clsx(
     'absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full border border-app-primary-100 bg-app-secondary text-primary shadow-[0_6px_14px_-8px_rgba(92,56,23,0.6)] transition-colors hover:bg-white lg:flex',
-    contained ? 'h-6 w-6' : 'h-9 w-9',
+    small ? 'h-5 w-5' : contained ? 'h-6 w-6' : 'h-9 w-9',
   );
-  const arrowIcon = contained ? 'h-4 w-4' : 'h-5 w-5';
+  const arrowIcon = small ? 'h-3.5 w-3.5' : contained ? 'h-4 w-4' : 'h-5 w-5';
 
   return (
     <div className={clsx('relative', contained && 'min-w-0', className)}>

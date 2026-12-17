@@ -1,5 +1,7 @@
 'use client';
 
+import { canUseShareSheet } from '@/lib/share';
+import { BackChevron } from '@/components/account/subpage-back';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Minus, Plus, Share2, ShoppingCart } from 'lucide-react';
@@ -62,6 +64,7 @@ export function RemediesHeader({
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
       <h1 className="min-w-0 truncate text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         {title}
       </h1>
       <div className="flex shrink-0 items-center gap-2">
@@ -187,7 +190,7 @@ export function ShareRemedyButton({
     const url = `${window.location.origin}${remedyPath(remedy.id)}`;
     const off = remedy.discount > 0 ? ` (${remedy.discount}% OFF)` : '';
     const text = `Check out "${remedy.name}" on AstroSewa!\n${moneyLabel(price.currency, price.value)}${off}`;
-    if (navigator.share) {
+    if (canUseShareSheet()) {
       try {
         await navigator.share({ title: remedy.name, text, url });
         return;

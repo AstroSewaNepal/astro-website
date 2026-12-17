@@ -1,3 +1,4 @@
+import { BackChevron } from '@/components/account/subpage-back';
 import Link from 'next/link';
 import { Ban, Trash2 } from 'lucide-react';
 
@@ -12,6 +13,7 @@ export function SecurityInfo({ kind }: { kind: PrivateKind }) {
   return (
     <div className="mx-auto w-full max-w-[640px]">
       <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Security
       </h1>
 

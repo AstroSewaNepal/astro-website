@@ -14,6 +14,13 @@ const BOOKING = '6aed7b60748e60cd62664d2f';
 const ASTRO = '6ab37aca5655ebb0131eae91';
 
 describe('notificationHref', () => {
+  it('opens a paid gift in the astrologer earnings, a free one on home', () => {
+    const paid = { type: 'gift_received', data: { paid: 'true' } };
+    const free = { type: 'gift_received', data: { paid: 'false' } };
+    expect(notificationHref(paid, 'astrologer')).toBe('/astrologer/earnings');
+    expect(notificationHref(free, 'astrologer')).toBe('/astrologer');
+  });
+
   it('booking: client -> My Consultations, astrologer -> home (like the app)', () => {
     const n = { type: 'connection_schedule', data: { connectionScheduleId: BOOKING } };
     expect(notificationHref(n, 'client')).toBe('/client/consultations');

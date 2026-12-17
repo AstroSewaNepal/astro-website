@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -167,6 +168,7 @@ export function MatchForm({
       className="mx-auto flex w-full max-w-[640px] flex-col min-[1280px]:max-w-[1100px]"
     >
       <h1 className="mb-5 text-center font-raleway text-[24px] font-semibold text-app-primary-800 lg:mb-8 lg:text-left lg:text-[30px]">
+        <BackChevron className="mr-1 align-middle" />
         {edit ? 'Update Match Making' : 'Kundali Matchmaking'}
       </h1>
 

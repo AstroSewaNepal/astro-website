@@ -1,5 +1,6 @@
 'use client';
 
+import { SubpageTitle } from '@/components/account/subpage-back';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 
@@ -33,5 +34,10 @@ export function AstrologerEditProfile() {
       </div>
     );
   }
-  return <AstrologerSignupForm me={me.data} status={null} mode="edit" />;
+  return (
+    <>
+      <SubpageTitle title="Edit Profile" />
+      <AstrologerSignupForm me={me.data} status={null} mode="edit" />
+    </>
+  );
 }

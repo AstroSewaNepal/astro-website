@@ -1059,3 +1059,18 @@ a *,
     transform: translateY(100%);
   }
 }
+
+/* Sub-page titles with the back chevron (components/account/subpage-back.tsx): on phones and tablets the app bar's
+   back arrow replaces it (boss, 2026-12-17) and the title is centred, like the native app; from lg up the chevron
+   stays beside the title (the desktop bar has no back). */
+@media (width < 64rem) {
+  h1:has(> [data-back-chevron]) {
+    flex: 1 1 0%;
+    min-width: 0;
+    text-align: center;
+    justify-content: center;
+  }
+  h1 > [data-back-chevron] {
+    display: none;
+  }
+}

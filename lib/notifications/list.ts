@@ -41,6 +41,9 @@ export function announceNotificationsChanged() {
 /** Someone bought the astrologer's subscription plan (backend SUBSCRIPTION_PURCHASED_NOTIFICATION). */
 export const SUBSCRIPTION_PURCHASED_TYPE = 'subscription_purchased';
 
+/** A client sent the astrologer a gift from their profile (backend GIFT_RECEIVED_NOTIFICATION); data.paid 'true'|'false'. */
+export const GIFT_RECEIVED_TYPE = 'gift_received';
+
 /** Booking news (new, moved, cancelled, reminders) is saved and pushed with this type. */
 export const BOOKING_NOTIFICATION_TYPE = 'connection_schedule';
 
@@ -93,6 +96,9 @@ export function notificationHref(
     case SUBSCRIPTION_PURCHASED_TYPE:
       // A client bought the astrologer's plan: their Subscriptions tab lists it.
       return kind === 'client' ? home : astrologerConsultationsPath('subscriptions');
+    case GIFT_RECEIVED_TYPE:
+      // A paid gift shows in the astrologer's earnings; a free one has no page of its own.
+      return kind === 'astrologer' && data.paid === 'true' ? '/astrologer/earnings' : home;
     default:
       return home;
   }

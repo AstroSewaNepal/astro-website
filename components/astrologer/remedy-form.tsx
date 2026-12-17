@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -186,6 +187,7 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-[920px] flex-col">
       <h1 className="mb-5 font-raleway text-[24px] font-semibold text-primary lg:font-app lg:text-[30px] lg:font-bold lg:text-app-primary-900">
+        <BackChevron className="mr-1 align-middle" />
         {saved ? 'Update Remedy' : 'Add New Remedy'}
       </h1>
 

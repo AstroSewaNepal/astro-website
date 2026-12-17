@@ -207,12 +207,14 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
             note="Go live and take paid calls from viewers."
             live
           >
+            {/* A neat pill sized to its label, play icon first, where the other cards have their switch (boss,
+                2026-12-17: the full-width bar with "Start" squeezed left looked odd). */}
             <Link
               href={ASTROLOGER_LIVE_PATH}
-              className="flex items-center gap-1 rounded-full bg-primary px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary lg:px-6 lg:py-2 lg:text-[15px]"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary transition-colors hover:bg-app-primary-900 lg:px-6 lg:py-2.5 lg:text-[15px]"
             >
-              {liveNow ? 'Open' : 'Start'}
               <PlayIcon className="h-[11px] w-[11px]" />
+              {liveNow ? 'Open Live' : 'Go Live'}
             </Link>
           </ControlCard>
         </div>

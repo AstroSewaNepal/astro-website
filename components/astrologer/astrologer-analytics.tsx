@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
@@ -54,10 +55,21 @@ export function AstrologerAnalytics() {
       <h1 className="font-raleway text-[24px] font-semibold text-primary lg:font-app lg:text-[30px] lg:font-bold lg:text-app-primary-900">
         Overview
       </h1>
-      {/* The app's currency box is fixed to NPR (disabled there). */}
-      <span className="rounded-full border border-app-primary-400 bg-app-secondary px-4 py-1.5 font-app text-[14px] font-semibold text-primary">
-        NPR
-      </span>
+      {/* A currency dropdown like the language one (boss, 2026-12-17): NPR is the only choice until earnings come
+          in other currencies; USD / INR become more options here. */}
+      <label className="relative">
+        <span className="sr-only">Currency</span>
+        <select
+          defaultValue="NPR"
+          className="h-[34px] cursor-pointer appearance-none rounded-full border border-app-primary-400 bg-app-secondary pl-4 pr-9 font-app text-[14px] font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+        >
+          <option value="NPR">NPR</option>
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary"
+          aria-hidden
+        />
+      </label>
     </div>
   );
   const tabs = (

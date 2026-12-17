@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, UserRound } from 'lucide-react';
@@ -34,6 +35,7 @@ export function BlockedUsers() {
   return (
     <div className="mx-auto w-full max-w-[640px] font-app">
       <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Blocked users
       </h1>
       {done ? (

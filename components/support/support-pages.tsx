@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -48,12 +49,12 @@ export function SupportHome({ kind }: { kind: PrivateKind }) {
     { label: 'Policies', href: supportPath(kind, 'policies'), icon: FileText },
   ];
   return (
-    <div className="mx-auto w-full max-w-[560px] lg:mx-0">
+    <div className="mx-auto w-full max-w-[560px]">
       <h1 className="text-[30px] font-normal leading-tight text-primary lg:text-[36px]">
         Hi, {firstName || 'there'}!
       </h1>
-      <p className="mb-5 mt-1 max-w-[340px] font-app text-[20px] leading-snug text-[#B5655F]">
-        How would you want to get help from us?
+      <p className="mb-5 mt-1 font-app text-[20px] leading-snug text-[#B5655F]">
+        How can we help you?
       </p>
       <ul className="divide-y divide-dashed divide-[#611508]/25 border-y border-dashed border-[#611508]/25">
         {items.map(item => (
@@ -73,8 +74,11 @@ export function SupportHome({ kind }: { kind: PrivateKind }) {
 /** The app's ContactDetailsScreen: tap to call or email. */
 export function SupportContact() {
   return (
-    <div className="mx-auto w-full max-w-[560px] lg:mx-0">
-      <h1 className={titleClass}>Contact Details</h1>
+    <div className="mx-auto w-full max-w-[560px]">
+      <h1 className={titleClass}>
+        <BackChevron className="mr-1 align-middle" />
+        Contact Details
+      </h1>
       <p className="mb-2 font-app text-[18px] font-semibold text-primary">Reach us directly</p>
       <ul className="divide-y divide-dashed divide-[#611508]/25 border-y border-dashed border-[#611508]/25">
         {SUPPORT_PHONES.map(phone => (
@@ -101,8 +105,11 @@ export function SupportContact() {
 /** The website's legal pages, from one place in the account (the app links the same pages). */
 export function SupportPolicies() {
   return (
-    <div className="mx-auto w-full max-w-[560px] lg:mx-0">
-      <h1 className={titleClass}>Policies</h1>
+    <div className="mx-auto w-full max-w-[560px]">
+      <h1 className={titleClass}>
+        <BackChevron className="mr-1 align-middle" />
+        Policies
+      </h1>
       <ul className="divide-y divide-dashed divide-[#611508]/25 border-y border-dashed border-[#611508]/25">
         {POLICY_LINKS.map(link => (
           <li key={link.href}>
@@ -235,12 +242,11 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
   }
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="mx-auto flex w-full max-w-[560px] flex-col gap-4 lg:mx-0"
-    >
-      <h1 className={cn(titleClass, 'mb-0')}>Email Us</h1>
+    <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
+      <h1 className={cn(titleClass, 'mb-0')}>
+        <BackChevron className="mr-1 align-middle" />
+        Email Us
+      </h1>
       <p className="font-app text-[19px] font-semibold text-primary">
         Get in Touch with Astro Sewa
       </p>

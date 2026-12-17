@@ -20,9 +20,7 @@ import {
 import { tagNames, tierLabel, tierStyle } from '@/lib/astrologers/profile';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
 import { TierIcon } from '@/components/astrologers/tier-icon';
-
-/** Expertise chips shown before "+N". */
-const MAX_CHIPS = 3;
+import { ChipRow } from '@/components/shared/chip-row';
 
 /**
  * Astro Connect card for tablet and desktop (phones use the app's AstrologerAppCard): photo with the online dot and
@@ -53,8 +51,6 @@ export function AstrologerGridCard({
   const years = astrologer.yearsOfExperience;
   const skills = tagNames(astrologer.tags, 'skill');
   const expertise = tagNames(astrologer.tags, 'expertise');
-  const chips = expertise.slice(0, MAX_CHIPS);
-  const moreChips = expertise.length - chips.length;
 
   const cheapest = getLowestPackage(astrologer.packages);
   const free = cheapest?.discountedPrice?.value === 0;
@@ -126,22 +122,19 @@ export function AstrologerGridCard({
         </span>
       </MaybeLink>
 
-      {chips.length ? (
-        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Expertise">
-          {chips.map(chip => (
-            <li
+      {/* Every expertise in one sliding row (no "+N"), with a fade and small arrows where there's more (boss,
+          2026-12-17). */}
+      {expertise.length ? (
+        <ChipRow contained small className="mt-4" rowClassName="gap-1.5">
+          {expertise.map(chip => (
+            <span
               key={chip}
-              className="rounded-full bg-app-primary-800/[0.07] px-2.5 py-1 font-app text-[12px] font-semibold text-app-primary-800"
+              className="shrink-0 whitespace-nowrap rounded-full bg-app-primary-800/[0.07] px-2.5 py-1 font-app text-[12px] font-semibold text-app-primary-800"
             >
               {chip}
-            </li>
+            </span>
           ))}
-          {moreChips > 0 ? (
-            <li className="rounded-full px-1.5 py-1 font-app text-[12px] text-app-primary-600">
-              +{moreChips}
-            </li>
-          ) : null}
-        </ul>
+        </ChipRow>
       ) : null}
 
       <div className="mt-auto pt-4">
@@ -177,19 +170,20 @@ export function AstrologerGridCard({
           ) : null}
         </div>
 
-        {/* Both open the packages, like the app's card. */}
+        {/* Both open the packages, like the app's card. Schedule is the solid one, as on the app card (boss,
+            2026-12-17). */}
         <div className="mt-3 flex gap-2">
-          <Action href={bookHref} label={`Schedule session with ${name}`}>
+          <Action href={bookHref} primary label={`Schedule session with ${name}`}>
             <CalendarDays className="h-4 w-4" aria-hidden />
             Schedule
           </Action>
           {freeChatHref ? (
-            <Action href={freeChatHref} primary label={`Free chat with ${name}`}>
+            <Action href={freeChatHref} label={`Free chat with ${name}`}>
               <MessageCircle className="h-4 w-4" aria-hidden />
               Free chat
             </Action>
           ) : (
-            <Action href={bookHref} primary label={`Connect with ${name}`}>
+            <Action href={bookHref} label={`Connect with ${name}`}>
               <Phone className="h-4 w-4" aria-hidden />
               Connect Now
             </Action>

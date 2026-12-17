@@ -8,7 +8,7 @@ import { Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { AstrologerAppCard } from '@/components/astrologers/astrologer-app-card';
-import { FilterSheet } from '@/components/astrologers/filter-sheet';
+import { FilterSheet, ResetFiltersButton } from '@/components/astrologers/filter-sheet';
 import { AstrologerGridCard } from '@/components/astrologers/astrologer-grid-card';
 import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { ChipRow } from '@/components/shared/chip-row';
@@ -283,6 +283,7 @@ export function AstroConnectList() {
           genders={genderOptions}
           onApply={setFilters}
         />
+        <ResetFiltersButton filters={filters} onReset={setFilters} />
       </div>
 
       {/* Signed in on phones: the chips and the free chat banner stay pinned under the header while the list
@@ -303,6 +304,7 @@ export function AstroConnectList() {
               genders={genderOptions}
               onApply={setFilters}
             />
+            <ResetFiltersButton variant="compact" filters={filters} onReset={setFilters} />
             <ChipRow className="min-w-0 flex-1">{chipButtons}</ChipRow>
           </div>
         ) : null}

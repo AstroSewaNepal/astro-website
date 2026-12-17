@@ -35,10 +35,24 @@ export type Consultation = {
 
 export type ConsultationTab = 'upcoming' | 'completed' | 'subscription';
 
-export const CONSULTATION_TABS: { id: ConsultationTab; label: string }[] = [
+/**
+ * The two main tabs of My Consultations, both roles (boss, 2026-12-17): Per Session (single bookings, with its own
+ * Upcoming / Completed switch; the astrologer's is Completed / Cancelled) and Subscriptions (plans, Active / Ended).
+ * Links keep the old ?tab= ids, so pushes and saved links open the same place.
+ */
+export type ConsultationGroup = 'session' | 'subscription';
+
+export const CONSULTATION_GROUPS: { id: ConsultationGroup; label: string }[] = [
+  { id: 'session', label: 'Per Session' },
+  { id: 'subscription', label: 'Subscriptions' },
+];
+
+export type SessionTab = Exclude<ConsultationTab, 'subscription'>;
+
+/** The client's Per Session switch. */
+export const SESSION_TABS: { id: SessionTab; label: string }[] = [
   { id: 'upcoming', label: 'Upcoming' },
   { id: 'completed', label: 'Completed' },
-  { id: 'subscription', label: 'Subscription' },
 ];
 
 export function consultationTab(value: string | string[] | undefined | null): ConsultationTab {

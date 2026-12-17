@@ -1,5 +1,6 @@
 'use client';
 
+import { canUseShareSheet } from '@/lib/share';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -524,7 +525,7 @@ function HostActions({
   const share = async () => {
     const url = `${window.location.origin}${livePath(me.id)}`;
     try {
-      if (navigator.share) {
+      if (canUseShareSheet()) {
         await navigator.share({ title: `${me.name} is live on AstroSewa`, url });
         return;
       }

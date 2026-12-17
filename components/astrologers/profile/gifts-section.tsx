@@ -41,7 +41,7 @@ export function GiftsSection({
             <button
               type="button"
               onClick={() => setSelected(gift)}
-              className="flex w-[104px] flex-col items-center gap-1.5 rounded-[20px] border border-[#e3c9b5] bg-[#fbf6ee] px-2 pb-3 pt-3 text-center transition-colors hover:bg-[#f6ecdc]"
+              className="flex w-[104px] flex-col items-center gap-1.5 rounded-[20px] border border-app-primary-100 bg-app-secondary px-2 pb-3 pt-3 text-center transition-colors hover:bg-app-primary-100/40"
             >
               <GiftImage gift={gift} size={72} />
               <span className="line-clamp-1 w-full text-[14px] font-semibold text-[#4a1a1a]">

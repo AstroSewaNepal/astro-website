@@ -1,3 +1,4 @@
+import { BackChevron } from '@/components/account/subpage-back';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -8,6 +9,7 @@ export function HoroscopeList() {
   return (
     <div className="flex w-full flex-col">
       <h1 className="text-center text-[28px] font-normal text-primary lg:text-left lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Horoscopes
       </h1>
       <p className="mb-8 mt-4 text-center font-raleway text-[22px] font-semibold leading-7 text-app-primary-800 lg:mb-10">

@@ -13,7 +13,8 @@ import {
   topicAverages,
 } from '@/lib/astrologers/profile';
 
-const card = 'rounded-[20px] border border-[#e3c9b5] bg-[#fbf6ee] p-5';
+// Same cream and border as the profile's other cards (boss, 2026-12-17).
+const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-4';
 const REVIEWS_SHOWN = 3;
 
 /** The app's AstrologerRatingSection: average and one bar per rated topic. */

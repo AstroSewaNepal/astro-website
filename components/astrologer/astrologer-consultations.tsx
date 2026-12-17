@@ -27,12 +27,13 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
-  ASTROLOGER_CONSULTATION_TABS,
+  ASTROLOGER_SESSION_TABS,
   astrologerConsultationsPath,
   astrologerPlansPath,
   soldPlanLeft,
   soldPlanState,
   type AstrologerConsultationTab,
+  type AstrologerSessionTab,
   type SoldPlan,
 } from '@/lib/astrologer/consultations';
 import {
@@ -42,6 +43,8 @@ import {
   type AstrologerBooking,
 } from '@/lib/astrologer/home';
 import {
+  CONSULTATION_GROUPS,
+  type ConsultationGroup,
   PAGE_LIMIT,
   PLAN_VIEWS,
   searchPath,
@@ -87,8 +90,15 @@ export function AstrologerConsultations({
     return () => clearTimeout(timer);
   }, [searchText]);
 
+  // Per Session reopens on the switch last used there.
+  const [lastSession, setLastSession] = useState<AstrologerSessionTab>(
+    initialTab === 'subscriptions' ? 'completed' : initialTab,
+  );
+  const group: ConsultationGroup = tab === 'subscriptions' ? 'subscription' : 'session';
+
   const switchTab = (next: AstrologerConsultationTab) => {
     setTab(next);
+    if (next !== 'subscriptions') setLastSession(next);
     // Keeps the tab on refresh; the history API skips a server render.
     window.history.replaceState(null, '', astrologerConsultationsPath(next, planView));
   };
@@ -195,10 +205,11 @@ export function AstrologerConsultations({
       </div>
 
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-y-3 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
-        {onPlans ? (
-          // Phones: the Active / Ended switch under the tabs; desktop: the search box and the switch on the right.
-          <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
-            {searchBox}
+        {/* Phones: the group's own switch under the main tabs; desktop: the search box, the switch (and sort) on the
+            right. */}
+        <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
+          {searchBox}
+          {onPlans ? (
             <PillTabs
               tabs={PLAN_VIEWS}
               active={planView}
@@ -206,23 +217,31 @@ export function AstrologerConsultations({
               label="Plans"
               className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
             />
-          </div>
-        ) : (
-          <div className="flex items-center justify-end gap-2 max-lg:hidden lg:order-2 lg:ml-auto">
-            {searchBox}
-            <SortSheet
-              value={filters}
-              defaultSort={DEFAULT_SORT}
-              active={filtered}
-              onApply={setFilters}
-            />
-          </div>
-        )}
+          ) : (
+            <>
+              <PillTabs
+                tabs={ASTROLOGER_SESSION_TABS}
+                active={tab as AstrologerSessionTab}
+                onChange={switchTab}
+                label="Sessions"
+                className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+              />
+              <div className="max-lg:hidden">
+                <SortSheet
+                  value={filters}
+                  defaultSort={DEFAULT_SORT}
+                  active={filtered}
+                  onApply={setFilters}
+                />
+              </div>
+            </>
+          )}
+        </div>
 
         <PillTabs
-          tabs={ASTROLOGER_CONSULTATION_TABS}
-          active={tab}
-          onChange={switchTab}
+          tabs={CONSULTATION_GROUPS}
+          active={group}
+          onChange={next => switchTab(next === 'subscription' ? 'subscriptions' : lastSession)}
           label="Consultations"
           splitOnDesktop
           className="lg:order-1"
