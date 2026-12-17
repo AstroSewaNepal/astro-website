@@ -318,10 +318,12 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
       className="flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-6 lg:pb-16 xl:px-8"
     >
       {/* The app's own "Nepali kagaz" (PaperBackground, boss 2026-12-16): its paper-bg photo stretched over the
-          screen at 45% under a 25% cream veil, on the cream page colour. A still layer behind everything, like the
+          screen at 45% under a 25% cream veil. A still layer behind everything, like the
           app's screen (one photo can't stretch down a long page; background-attachment: fixed fails on iPhone).
           30 KB, and SiteChrome drops the site's 103 KB texture on these pages. */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
+      {/* Under it the app's own base (React Navigation's default #F2F2F2, not cream): on cream the paper read a shade
+          too yellow next to the app (boss, 2026-12-17). */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#f2f2f2]">
         <div className="absolute inset-0 bg-[url('/images/app/paper-bg.webp')] bg-cover bg-center opacity-45" />
         <div className="absolute inset-0 bg-app-secondary opacity-25" />
       </div>
