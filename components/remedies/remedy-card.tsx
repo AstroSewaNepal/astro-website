@@ -48,9 +48,10 @@ export function RemedyCard({ remedy }: { remedy: Remedy }) {
           </h3>
           <ShareRemedyButton remedy={remedy} price={price} className="relative z-[1] h-6 w-6" />
         </div>
-        {remedy.astrologer?.astrologerName ? (
-          <p className="truncate text-[12px] text-primary">by {remedy.astrologer.astrologerName}</p>
-        ) : null}
+        {/* Products the admin adds have no astrologer: they're Astro Sewa's own (boss, 2026-12-17). */}
+        <p className="truncate text-[12px] text-primary">
+          by {remedy.astrologer?.astrologerName || 'Astro Sewa'}
+        </p>
         {remedy.category?.title ? (
           <p className="truncate text-[12px] text-[#79787A]">{remedy.category.title}</p>
         ) : null}

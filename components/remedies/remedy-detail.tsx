@@ -174,7 +174,7 @@ function Detail({ remedy }: { remedy: Remedy }) {
             <InfoTile
               icon={UserRound}
               label="Sold by"
-              value={remedy.astrologer?.astrologerName || 'AstroSewa'}
+              value={remedy.astrologer?.astrologerName || 'Astro Sewa'}
             />
           </ul>
 

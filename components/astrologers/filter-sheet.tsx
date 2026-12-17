@@ -173,18 +173,13 @@ export function FilterSheet({
           </div>
 
           <div className="mt-4 flex gap-3">
+            {/* Cancel only closes: Reset moved beside the Filter button (boss, 2026-12-17). */}
             <button
               type="button"
-              onClick={() =>
-                apply({
-                  sort: DEFAULT_FILTERS.sort,
-                  languages: DEFAULT_FILTERS.languages,
-                  gender: DEFAULT_FILTERS.gender,
-                })
-              }
+              onClick={() => setOpen(false)}
               className="h-[48px] flex-1 rounded-full border border-[#720A0B] font-app text-[17px] text-[#720A0B]"
             >
-              Reset
+              Cancel
             </button>
             <button
               type="button"
@@ -234,6 +229,49 @@ function Choice({
         {checked && type === 'checkbox' ? <Check className="h-3.5 w-3.5" /> : null}
       </span>
       {label}
+    </button>
+  );
+}
+
+/**
+ * Reset beside the Filter button: back to the default sort with no language or gender (boss, 2026-12-17). The pill
+ * sits greyed out while nothing is applied; the compact one (phones, beside the funnel) only shows while something is.
+ */
+export function ResetFiltersButton({
+  filters,
+  onReset,
+  variant = 'pill',
+}: {
+  filters: ListFilters;
+  onReset: (next: Draft) => void;
+  variant?: 'pill' | 'compact';
+}) {
+  const active = activeFilterCount(filters) > 0;
+  const reset = () =>
+    onReset({
+      sort: DEFAULT_FILTERS.sort,
+      languages: DEFAULT_FILTERS.languages,
+      gender: DEFAULT_FILTERS.gender,
+    });
+  if (variant === 'compact') {
+    return active ? (
+      <button
+        type="button"
+        onClick={reset}
+        className="h-[34px] shrink-0 rounded-[13px] border border-app-primary-800 px-3 font-app text-[14px] text-app-primary-800"
+      >
+        Reset
+      </button>
+    ) : null;
+  }
+  return (
+    <button
+      type="button"
+      onClick={reset}
+      disabled={!active}
+      className="flex h-[48px] shrink-0 items-center rounded-full border border-[#c9837a] px-5 font-app text-[16px] text-primary transition-opacity disabled:cursor-default disabled:opacity-40"
+    >
+      Reset
     </button>
   );
 }

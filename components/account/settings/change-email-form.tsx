@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -96,6 +97,7 @@ export function ChangeEmailForm({ kind }: { kind: PrivateKind }) {
   return (
     <div className="mx-auto w-full max-w-[560px]">
       <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Change Email
       </h1>
 

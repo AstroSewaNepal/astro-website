@@ -1,5 +1,7 @@
 'use client';
 
+import { canUseShareSheet } from '@/lib/share';
+import { SubpageTitle } from '@/components/account/subpage-back';
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -48,9 +50,11 @@ import { BackendError } from '@/lib/backend/client';
 import { packagesPath } from '@/lib/booking/packages';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
 import { Stars } from '@/components/astrologers/profile/stars';
+import { ChipRow } from '@/components/shared/chip-row';
 import { TierIcon } from '@/components/astrologers/tier-icon';
 
-const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-5';
+// Compact (boss, 2026-12-17): 16 px padding and gaps.
+const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-4';
 
 /**
  * The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile), for logged-in clients.
@@ -126,45 +130,48 @@ export function AstrologerProfile({
 
   // Desktop (Figma): main column + a right column with the price and the ratings. Phones: one column in that order.
   return (
-    <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-      <div className="lg:col-start-1 lg:row-start-1">
-        <HeaderCard
-          astrologer={astrologer}
-          astrologerId={astrologerId}
-          name={name}
-          own={own}
-          // The profile API has no overall rating: average the reviews this page loads anyway.
-          rating={reviews.isPending ? null : averageRating(reviewList)}
-        />
-      </div>
-      <div className="lg:col-start-2 lg:row-start-1">
-        <PriceCard astrologer={astrologer} astrologerId={astrologerId} own={own} />
-      </div>
-      <div className="lg:col-start-1 lg:row-start-2">
-        <About bio={astrologer.bio} />
-      </div>
-      {/* The app's order: about, gifts, photos. `empty:hidden` drops the gap when there are no gifts. */}
-      <div className="min-w-0 empty:hidden lg:col-start-1 lg:row-start-3">
-        {own ? null : (
-          <GiftsSection
+    <>
+      <SubpageTitle title="Astrologer Profile" />
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <div className="lg:col-start-1 lg:row-start-1">
+          <HeaderCard
+            astrologer={astrologer}
             astrologerId={astrologerId}
-            astrologerName={name}
-            countryCode={countryCode}
+            name={name}
+            own={own}
+            // The profile API has no overall rating: average the reviews this page loads anyway.
+            rating={reviews.isPending ? null : averageRating(reviewList)}
           />
-        )}
-      </div>
-      {astrologer.media?.length ? (
-        <div className="min-w-0 lg:col-start-1 lg:row-start-4">
-          <PhotoGallery photos={astrologer.media} name={name} />
         </div>
-      ) : null}
-      <div className="lg:col-start-2 lg:row-span-4 lg:row-start-2">
-        <RatingsSummary reviews={reviewList} />
+        <div className="lg:col-start-2 lg:row-start-1">
+          <PriceCard astrologer={astrologer} astrologerId={astrologerId} own={own} />
+        </div>
+        <div className="lg:col-start-1 lg:row-start-2">
+          <About bio={astrologer.bio} />
+        </div>
+        {/* The app's order: about, gifts, photos. `empty:hidden` drops the gap when there are no gifts. */}
+        <div className="min-w-0 empty:hidden lg:col-start-1 lg:row-start-3">
+          {own ? null : (
+            <GiftsSection
+              astrologerId={astrologerId}
+              astrologerName={name}
+              countryCode={countryCode}
+            />
+          )}
+        </div>
+        {astrologer.media?.length ? (
+          <div className="min-w-0 lg:col-start-1 lg:row-start-4">
+            <PhotoGallery photos={astrologer.media} name={name} />
+          </div>
+        ) : null}
+        <div className="lg:col-start-2 lg:row-span-4 lg:row-start-2">
+          <RatingsSummary reviews={reviewList} />
+        </div>
+        <div className="lg:col-start-1 lg:row-start-5">
+          {reviews.isPending ? null : <ReviewsList reviews={reviewList} />}
+        </div>
       </div>
-      <div className="lg:col-start-1 lg:row-start-5">
-        {reviews.isPending ? null : <ReviewsList reviews={reviewList} />}
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -273,24 +280,29 @@ function HeaderCard({
                 className="flex min-w-0 items-center gap-2 font-app text-[14px] text-app-primary-900 sm:text-[15px]"
               >
                 <row.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                <span
-                  className={clsx(
-                    'min-w-0 flex-1 whitespace-nowrap lg:whitespace-normal',
-                    // Like the app: one line that slides sideways on phones and tablets; wraps on desktop.
-                    row.slide
-                      ? 'overflow-x-auto [scrollbar-width:none] lg:overflow-visible [&::-webkit-scrollbar]:hidden'
-                      : 'truncate lg:overflow-visible',
-                  )}
-                >
-                  {row.text}
-                </span>
+                {row.slide ? (
+                  // Like the app: one line that slides sideways, desktop too, with a fade and small arrows where
+                  // there's more (boss, 2026-12-17).
+                  <ChipRow
+                    contained
+                    small
+                    className="min-w-0 flex-1"
+                    rowClassName="whitespace-nowrap"
+                  >
+                    {row.text}
+                  </ChipRow>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate whitespace-nowrap">{row.text}</span>
+                )}
               </li>
             ))}
           </ul>
         </div>
       </div>
 
-      <div className="mt-5 flex gap-3 @min-[520px]:absolute @min-[520px]:right-5 @min-[520px]:top-5 @min-[520px]:mt-0">
+      {/* Phones: under a dotted line, close to the stars (boss, 2026-12-17); wide cards: beside the name. 4 px above
+          the line: the last detail row's line height already leaves ~4 px under its text, so both sides read 8 px. */}
+      <div className="mt-1 flex gap-3 border-t border-dashed border-app-primary-800/25 pt-2 @min-[520px]:absolute @min-[520px]:right-4 @min-[520px]:top-4 @min-[520px]:mt-0 @min-[520px]:border-0 @min-[520px]:pt-0">
         {own ? (
           <>
             <Link
@@ -370,7 +382,7 @@ function ShareButton({ astrologerId, name }: { astrologerId: string; name: strin
   const share = async () => {
     const url = profileShareUrl(window.location.origin, astrologerId);
     const text = 'Check out this astrologer profile on AstroSewa!';
-    if (navigator.share) {
+    if (canUseShareSheet()) {
       try {
         await navigator.share({ title: name, text, url });
         return;
@@ -445,7 +457,7 @@ function PriceCard({
           {!free && cheapest.consultationMinutes ? (
             <span className="text-[16px] font-semibold text-primary">
               {' '}
-              / {cheapest.consultationMinutes}m
+              / {cheapest.consultationMinutes} min
             </span>
           ) : null}
         </p>
@@ -455,7 +467,7 @@ function PriceCard({
       {/* Both open the packages, like the app's card (Connect Now has no instant call of its own). Connect Now reads
           Free chat while the client's free chat is open with this astrologer. */}
       {own ? null : (
-        <div className="mt-4 flex gap-3">
+        <div className="mt-3 flex gap-3">
           <Link
             href={packagesPath(astrologerId)}
             className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-app text-[16px] text-white"

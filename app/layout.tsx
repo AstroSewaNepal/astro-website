@@ -97,34 +97,11 @@ export const metadata: Metadata = {
     ],
   },
   icons: {
-    icon: [
-      {
-        url: '/light_favicon.svg',
-        type: 'image/svg+xml',
-        sizes: 'any',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/dark_favicon.svg',
-        type: 'image/svg+xml',
-        sizes: 'any',
-        media: '(prefers-color-scheme: light)',
-      },
-    ],
-    shortcut: [
-      {
-        url: '/light_favicon.svg',
-        type: 'image/svg+xml',
-        sizes: 'any',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/dark_favicon.svg',
-        type: 'image/svg+xml',
-        sizes: 'any',
-        media: '(prefers-color-scheme: light)',
-      },
-    ],
+    // One SVG that switches itself: maroon "A" on light browser themes, cream on dark (its own CSS media query).
+    // Two icons picked by media= only switched on a full page load in Chrome, so moving into the web app left the
+    // maroon one on a dark tab bar (boss, 2026-12-17).
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' }],
+    shortcut: [{ url: '/favicon.svg', type: 'image/svg+xml', sizes: 'any' }],
     // iPhones ignore SVG here and would screenshot the page instead; this is the iOS app's icon.
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },

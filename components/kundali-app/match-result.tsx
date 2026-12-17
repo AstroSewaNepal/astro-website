@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
@@ -98,6 +99,7 @@ export function MatchResult({
     <div className="flex w-full flex-col">
       <div className="relative flex items-center justify-center">
         <h1 className="text-center font-raleway text-[24px] font-semibold text-app-primary-800 lg:text-[30px]">
+          <BackChevron className="mr-1 align-middle" />
           Matchmaking Result
         </h1>
         {editHref ? (

@@ -8,7 +8,7 @@ import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { BackendError } from '@/lib/backend/client';
-import { planSchedulePath } from '@/lib/booking/packages';
+import { consultationsPath } from '@/lib/booking/consultations';
 import { livePath } from '@/lib/live/feed';
 import { type LiveReturnNote, leaveLiveReturnNote } from '@/lib/live/return-note';
 import {
@@ -23,7 +23,7 @@ import {
 } from '@/lib/payments/checkout';
 import { type PendingPayment, markPayment, recallPayment } from '@/lib/payments/pending';
 import { CART_QUERY_KEY } from '@/lib/remedies/cart';
-import { ORDERS_PATH, REMEDIES_PATH } from '@/lib/remedies/catalogue';
+import { ORDERS_PATH } from '@/lib/remedies/catalogue';
 import {
   WAITING_PACKAGES_PATH,
   type WaitingPackage,
@@ -217,7 +217,6 @@ function Verdict({
         />
       );
     case 'done': {
-      const resultId = status.fulfilment?.resultId ?? null;
       // Bought inside a stream and done: straight back to it, like the app (the stream says what happened). Only
       // problems and waits stay on this page.
       if (inStream && astrologerId && (kind === 'live-call' || kind === 'gift')) {
@@ -247,76 +246,21 @@ function Verdict({
           />
         );
       }
-      if (kind === 'package') {
-        return (
-          <Result
-            icon="good"
-            title="Appointment booked"
-            text={`Your ${via} payment went through and your appointment is booked.`}
-            actions={[{ href: '/client/consultations', label: 'My Consultations' }]}
-          />
-        );
-      }
+      // Every other purchase, done: on to where it shows, like the stream ones (boss, 2026-12-17). Only problems and
+      // waits stay on this page.
+      if (kind === 'package') return <GoOn href="/client/consultations" to="My Consultations" />;
       if (kind === 'plan') {
-        return (
-          <Result
-            icon="good"
-            title="Plan activated"
-            text={`Your ${via} payment went through and your ${pending?.title ?? 'subscription'} plan is active.`}
-            actions={
-              astrologerId && resultId
-                ? [
-                    { href: planSchedulePath(astrologerId, resultId), label: 'Book a Session' },
-                    { href: '/client/consultations', label: 'My Consultations', quiet: true },
-                  ]
-                : [{ href: '/client/consultations', label: 'My Consultations' }]
-            }
-          />
-        );
+        return <GoOn href={consultationsPath('subscription')} to="your subscriptions" />;
       }
-      if (kind === 'remedy') {
-        const tracking = status.fulfilment?.reference;
-        return (
-          <Result
-            icon="good"
-            title="Order placed"
-            text={`Your ${via} payment went through and your order is placed.${
-              tracking ? ` Tracking number: ${tracking}.` : ''
-            } We'll email you updates.`}
-            actions={[
-              { href: ORDERS_PATH, label: 'My Orders' },
-              { href: REMEDIES_PATH, label: 'Continue Shopping', quiet: true },
-            ]}
-          />
-        );
-      }
+      if (kind === 'remedy') return <GoOn href={ORDERS_PATH} to="My Orders" />;
       if (kind === 'gift') {
-        return (
-          <Result
-            icon="good"
-            title="Gift sent!"
-            text={`${pending?.title ?? 'Your gift'} was sent. Thank you for your support.`}
-            actions={
-              inStream
-                ? [backToStream]
-                : [
-                    {
-                      href: astrologerId ? `/astrologer-profile/${astrologerId}` : '/astrologers',
-                      label: astrologerId ? 'Back to Profile' : 'Astro Connect',
-                    },
-                  ]
-            }
-          />
+        return astrologerId ? (
+          <GoOn href={`/astrologer-profile/${astrologerId}`} to="the profile" />
+        ) : (
+          <GoOn href="/astrologers" to="Astrologers" />
         );
       }
-      return (
-        <Result
-          icon="good"
-          title="Payment successful"
-          text={`Your ${via} payment went through.`}
-          actions={[{ href: '/client/payments', label: 'My Payments' }]}
-        />
-      );
+      return <GoOn href="/client/payments" to="My Payments" />;
     }
     case 'deliveryFailed':
       if (kind === 'package') return <PackageNotBooked pidx={pidx} via={via} reason={reason} />;
@@ -357,6 +301,15 @@ function Verdict({
         />
       );
   }
+}
+
+/** A finished purchase: says so for a moment and moves on, replacing this page in the history (Back skips it). */
+function GoOn({ href, to }: { href: string; to: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(href);
+  }, [href, router]);
+  return <Result icon="wait" title="Payment confirmed" text={`Taking you to ${to}...`} />;
 }
 
 /** Leaves the stream its note (lib/live/return-note) and goes back to it, replacing this page in the history. */

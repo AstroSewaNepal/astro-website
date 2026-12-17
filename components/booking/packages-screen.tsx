@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -93,6 +94,7 @@ export function PackagesScreen({
   return (
     <div className="flex w-full flex-col">
       <h1 className="mb-5 text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Consultation Packages
       </h1>
 

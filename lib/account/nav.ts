@@ -54,7 +54,8 @@ export const LANDING_NAV_ITEM: AccountNavItem = { label: 'Landing Page', href: '
 const landing = LANDING_NAV_ITEM;
 
 const c = {
-  astroConnect: { label: 'Astro Connect', href: '/astrologers', icon: AstrologersTabIcon },
+  // "Astrologers" everywhere, like the tab (boss, 2026-12-17).
+  astroConnect: { label: 'Astrologers', href: '/astrologers', icon: AstrologersTabIcon },
   live: { label: 'Live', href: '/live', icon: LiveTabIcon },
   remedies: { label: 'Remedies', href: '/remedies', icon: RemediesTabIcon },
   consultations: { label: 'My Consultations', href: '/client/consultations', icon: RecurringIcon },

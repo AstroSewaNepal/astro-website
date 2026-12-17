@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -57,6 +58,7 @@ export function HoroscopeDetail({ initialSign, initialType }: Props) {
   return (
     <div className="flex w-full flex-col">
       <h1 className="text-center text-[28px] font-normal text-primary lg:text-left lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Horoscope
       </h1>
 

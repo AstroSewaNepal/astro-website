@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useState } from 'react';
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
@@ -49,6 +50,7 @@ export function DeleteAccountForm({ kind }: { kind: PrivateKind }) {
   return (
     <div className="mx-auto w-full max-w-[640px]">
       <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
         Delete Account
       </h1>
       <p className="font-app text-[16px] leading-relaxed text-app-neutral-700">{DELETE_WARNING}</p>

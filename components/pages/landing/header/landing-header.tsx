@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import clsx from 'clsx';
 import { ChevronLeft, Search } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
@@ -23,7 +23,7 @@ import { HOROSCOPE_SIGNS } from '@/lib/types/horoscope';
 import { AccountMenu } from '@/components/account/account-menu';
 import { ShellSearch } from '@/components/account/shell-search';
 import { NotificationBell } from '@/components/notifications/notification-bell';
-import { isAccountPage, type PrivateKind } from '@/lib/account/nav';
+import { isAccountPage, isClientShellPage, parentPage, type PrivateKind } from '@/lib/account/nav';
 import { type HeaderSearchTarget, useHeaderSearchTarget } from '@/lib/header-search';
 import { accountKind } from '@/lib/auth/account';
 
@@ -213,8 +213,8 @@ function LandingHeaderClient() {
     signedInKind === 'client' || signedInKind === 'astrologer',
   );
   const onAccountPage = isAccountPage(pathname);
-  // Signed-in client/astrologer: the hamburger opens the account drawer (every page); on public pages Profile goes
-  // home instead of opening it (boss, 2026-12-16).
+  // Signed-in client/astrologer: the hamburger opens the account drawer (every page); Profile always goes to the
+  // account's home (boss, 2026-12-16 public pages, 2026-12-17 everywhere: desktop has the sidebar instead).
   const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
   // The header's live height as --site-header-h, so page bars can stick right under it (Astro Connect's chips).
   const headerRef = useRef<HTMLElement>(null);
@@ -387,7 +387,7 @@ function LandingHeaderClient() {
           'acct:before:hidden',
           // Account pages: a slim frosted app bar that stays pinned; on desktop the logo and menu live in the sidebar.
           'acct:border-b acct:border-app-primary-100/70 acct:bg-app-secondary/80 acct:px-4 acct:py-2.5 acct:backdrop-blur-md',
-          'shell:max-w-none shell:px-10 shell:py-3',
+          'shell:max-w-none shell:px-6 xl:shell:px-8 shell:py-3',
         )}
       >
         {hasAccountDrawer ? (
@@ -434,7 +434,6 @@ function LandingHeaderClient() {
                   kind={signedInKind}
                   user={session.user}
                   drawer={{ open: accountDrawerOpen, onOpenChange: setAccountDrawerOpen }}
-                  profileGoesHome={!onAccountPage}
                 />
                 <NotificationBell kind={signedInKind} />
               </>
@@ -749,10 +748,13 @@ function LandingHeaderClient() {
   );
 }
 
+const noSubscribe = () => () => {};
+
 /**
  * Signed-in clients and astrologers on phones and tablets: the app's HomeScreenHeader (boss, 2026-12-16). Menu icon
  * (opens the account drawer), the logo centred in the free space, then the language pill, search and the bell; no
  * Profile button (the drawer has it). Sizes and colours from the app: 24 px icons in primary400, 100 px logo.
+ * Sub-pages swap the menu icon for a back arrow to their parent page (boss, 2026-12-17).
  */
 function AppHeaderBar({
   onMenu,
@@ -764,6 +766,18 @@ function AppHeaderBar({
   kind: PrivateKind;
 }) {
   const pathname = usePathname();
+  // The query can change where back goes (schedule from a booking or a plan); the server render goes by the path.
+  const query = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.search,
+    () => null,
+  );
+  // Web app pages only: elsewhere (blogs...) "one level up" isn't a real page.
+  const path = pathname ?? '';
+  const backHref =
+    isAccountPage(path) || isClientShellPage(path)
+      ? parentPage(path, query === null ? null : new URLSearchParams(query))
+      : null;
   // Every page, like the app's Astro Connect: the magnifier turns this bar into a back arrow + search box. It drives
   // the page's own list search when the page has one (useHeaderSearch), else it searches astrologers. It stays open
   // while the page has a search typed (e.g. arriving at Astro Connect with ?q=).
@@ -798,23 +812,33 @@ function AppHeaderBar({
 
   return (
     <div className="flex items-center xl:hidden shell:hidden">
-      <button
-        type="button"
-        onClick={onMenu}
-        aria-label="Open menu"
-        className="-m-1 shrink-0 rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
-      >
-        {/* The app's menu.svg */}
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path
-            d="M10 6H20M4 12H20H7M4 18H14"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+      {backHref ? (
+        <Link
+          href={backHref}
+          aria-label="Back"
+          className="-m-1 shrink-0 rounded-full p-1 text-app-primary-800 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+        >
+          <ChevronLeft className="h-6 w-6" aria-hidden />
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label="Open menu"
+          className="-m-1 shrink-0 rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+        >
+          {/* The app's menu.svg */}
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path
+              d="M10 6H20M4 12H20H7M4 18H14"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      )}
       <Link href="/" aria-label="AstroSewa" className="mx-4 flex min-w-0 flex-1 justify-center">
         <AstroSewaLogo className="w-[100px] max-w-full text-[#611508]" />
       </Link>

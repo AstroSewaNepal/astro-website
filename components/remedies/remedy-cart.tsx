@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -201,7 +202,10 @@ export function RemedyCart() {
   if (items.length === 0) {
     return (
       <div className="flex w-full flex-col">
-        <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Cart</h1>
+        <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">
+          <BackChevron className="mr-1 align-middle" />
+          My Cart
+        </h1>
         <EmptyState title="Your Cart is Empty" description="Add some remedies to get started.">
           <Link
             href={REMEDIES_PATH}
@@ -230,7 +234,10 @@ export function RemedyCart() {
 
   return (
     <div className="flex w-full flex-col">
-      <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Cart</h1>
+      <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
+        My Cart
+      </h1>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-4">

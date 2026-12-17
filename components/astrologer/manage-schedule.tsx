@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -142,8 +143,11 @@ export function ManageSchedule() {
     (weekHasHours(week) || (changed?.deleteDays.length ?? 0) > 0);
 
   return (
-    <div className="flex w-full flex-col lg:max-w-[760px]">
+    // Desktop: one compact column in the middle, about a day row wide (boss, 2026-12-17: the wide form left a gap on
+    // the right and pushed the +/- far from the times).
+    <div className="flex w-full flex-col lg:mx-auto lg:max-w-[490px]">
       <h1 className="mb-5 font-raleway text-[24px] font-semibold text-primary lg:font-app lg:text-[30px] lg:font-bold lg:text-app-primary-900">
+        <BackChevron className="mr-1 align-middle" />
         Manage Schedule
       </h1>
 
@@ -278,7 +282,7 @@ function DayRow({
           {label}
         </span>
         {ranges.length === 0 ? (
-          <div className="flex min-h-10 flex-1 items-center justify-between gap-2">
+          <div className="flex min-h-10 flex-1 items-center justify-between gap-2 lg:justify-start lg:gap-3">
             <span className="rounded-full border border-app-primary-400 px-3 py-1 font-app text-[13px] text-app-angry-500">
               Unavailable
             </span>
@@ -306,7 +310,7 @@ function DayRow({
                       invalid={!!error}
                       onChange={end => update(range.id, { end })}
                     />
-                    <div className="ml-auto flex w-[64px] shrink-0 justify-end gap-2">
+                    <div className="ml-auto flex w-[64px] shrink-0 justify-end gap-2 lg:ml-1 lg:justify-start">
                       <button
                         type="button"
                         aria-label={`Remove ${timeLabel(range.start)} to ${timeLabel(range.end)} on ${label}`}

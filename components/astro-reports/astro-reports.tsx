@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { EllipsisVertical, Loader2, Pencil, Search, Trash2 } from 'lucide-react';
+import { EllipsisVertical, Loader2, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 
 import { ConfirmDialog } from '@/components/account/confirm-dialog';
 import { PillTabs } from '@/components/booking/pill-tabs';
@@ -82,9 +82,20 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
 
   return (
     <div className="flex w-full flex-col pb-24 lg:pb-0">
-      <h1 className="mb-5 text-center text-[28px] font-normal text-primary lg:text-left lg:text-[34px]">
-        Astro Reports
-      </h1>
+      {/* Desktop: Create sits beside the title, always in view; under the list it kept moving away as more reports
+          loaded on scroll (boss, 2026-12-17). Phones keep it pinned above the bottom tabs. */}
+      <div className="mb-5 flex items-center justify-center gap-4 lg:justify-between">
+        <h1 className="text-center text-[28px] font-normal text-primary lg:text-left lg:text-[34px]">
+          Astro Reports
+        </h1>
+        <Link
+          href={current.createHref}
+          className="hidden h-[44px] shrink-0 items-center gap-2 rounded-full bg-primary px-6 font-app text-[16px] text-white lg:flex"
+        >
+          <Plus className="h-5 w-5" aria-hidden />
+          {current.create}
+        </Link>
+      </div>
 
       {/* Phones: the header's magnifier searches this list; the box shows from desktop up. */}
       <label className="relative mb-4 block max-lg:hidden">
@@ -117,11 +128,11 @@ export function AstroReports({ initialTab }: { initialTab: ReportTab }) {
         <ReportList key={`m-${query}`} tab="match" query={query} />
       )}
 
-      {/* Phone: pinned above the bottom tabs like the app's footer button. Desktop: under the list. */}
-      <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 px-4 lg:static lg:mt-6 lg:px-0">
+      {/* Phone: pinned above the bottom tabs like the app's footer button (desktop: beside the title). */}
+      <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 px-4 lg:hidden">
         <Link
           href={current.createHref}
-          className="mx-auto flex h-[52px] w-full max-w-[560px] items-center justify-center rounded-full bg-primary font-app text-[18px] text-white shadow-[0_8px_24px_rgba(97,21,8,0.25)] lg:mx-0 lg:w-auto lg:max-w-none lg:px-10 lg:shadow-none"
+          className="mx-auto flex h-[52px] w-full max-w-[560px] items-center justify-center rounded-full bg-primary font-app text-[18px] text-white shadow-[0_8px_24px_rgba(97,21,8,0.25)]"
         >
           {current.create}
         </Link>

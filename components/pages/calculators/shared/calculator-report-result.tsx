@@ -1,5 +1,6 @@
 'use client';
 
+import { canUseShareSheet } from '@/lib/share';
 import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -116,7 +117,7 @@ export default function CalculatorReportResult<T extends CalculatorReportResultD
     };
 
     try {
-      if (navigator.share && navigator.canShare?.(shareData)) {
+      if (canUseShareSheet() && navigator.canShare?.(shareData)) {
         await navigator.share(shareData);
         return;
       }

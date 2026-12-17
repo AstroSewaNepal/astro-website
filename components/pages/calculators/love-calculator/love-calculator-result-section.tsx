@@ -1,5 +1,6 @@
 'use client';
 
+import { canUseShareSheet } from '@/lib/share';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -102,7 +103,7 @@ export default function LoveCalculatorResultSection() {
     };
 
     try {
-      if (navigator.share && navigator.canShare?.(shareData)) {
+      if (canUseShareSheet() && navigator.canShare?.(shareData)) {
         await navigator.share(shareData);
         return;
       }

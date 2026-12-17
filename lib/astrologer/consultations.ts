@@ -4,10 +4,12 @@ import type { UserSubscription } from '@/lib/booking/subscriptions';
 
 export type AstrologerConsultationTab = 'completed' | 'cancelled' | 'subscriptions';
 
-export const ASTROLOGER_CONSULTATION_TABS: { id: AstrologerConsultationTab; label: string }[] = [
+export type AstrologerSessionTab = Exclude<AstrologerConsultationTab, 'subscriptions'>;
+
+/** The astrologer's Per Session switch (main tabs: CONSULTATION_GROUPS in lib/booking/consultations). */
+export const ASTROLOGER_SESSION_TABS: { id: AstrologerSessionTab; label: string }[] = [
   { id: 'completed', label: 'Completed' },
   { id: 'cancelled', label: 'Cancelled' },
-  { id: 'subscriptions', label: 'Subscriptions' },
 ];
 
 export function astrologerConsultationTab(

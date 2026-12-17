@@ -1,13 +1,23 @@
 'use client';
 
-import { Suspense } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, ChevronDown, ChevronLeft, Pencil } from 'lucide-react';
 import clsx from 'clsx';
 
+import { type AccountUser, UserAvatar } from '@/components/account/account-menu';
+import { SubpageBackProvider } from '@/components/account/subpage-back';
+import { useBackendClient } from '@/hooks/use-backend-client';
+import type { AstrologerMe } from '@/lib/account/astrologer-onboarding';
+import { ME_QUERY_KEY } from '@/lib/account/profile';
+import { MANAGE_REMEDIES_PATH } from '@/lib/astrologer/remedies';
 import { AstroChakraImage } from '@/components/images';
 import AstroSewaLogo from '@/components/logo';
+import { SOCIALS } from '@/components/pages/landing/footer';
 
 import {
   ACCOUNT_NAV,
@@ -17,22 +27,20 @@ import {
   type PrivateKind,
 } from '@/lib/account/nav';
 
+const noSubscribe = () => () => {};
+
+/** The old back row, for sub-pages that don't put a back chevron beside their title yet. */
 function BackLink({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="mb-3 inline-flex items-center gap-1 font-app text-[15px] text-app-primary-900 lg:text-[17px]"
+      // Phones and tablets: the app bar's back arrow covers it.
+      className="mb-3 inline-flex items-center gap-1 font-app text-[15px] text-app-primary-900 max-lg:hidden lg:text-[17px]"
     >
       <ChevronLeft className="h-5 w-5" aria-hidden />
       back
     </Link>
   );
-}
-
-function SearchAwareBackLink({ pathname }: { pathname: string }) {
-  const search = useSearchParams();
-  const href = parentPage(pathname, search ? new URLSearchParams(search.toString()) : null);
-  return href ? <BackLink href={href} /> : null;
 }
 
 /** Home is active only on itself; other items also cover their sub-pages. */
@@ -77,6 +85,83 @@ function SidebarItem({ item, active }: { item: AccountNavItem; active: boolean }
   );
 }
 
+const ASTROLOGER_SETTINGS_HREF = '/astrologer/settings';
+
+/**
+ * The astrologer's Settings in the sidebar, with its "go to" pages one click away under it (boss, 2026-12-17): Manage
+ * Packages, Manage Schedule and, when an admin turned it on, Manage Remedies. The switches (free chat,
+ * notifications), Security and Sign out stay on the Settings page. Open on those pages, closed elsewhere; the arrow
+ * opens or closes it by hand.
+ */
+function SidebarSettingsGroup({ item, pathname }: { item: AccountNavItem; pathname: string }) {
+  const backend = useBackendClient();
+  // The approval gate already loaded this; it only says whether Manage Remedies is on.
+  const me = useQuery({
+    queryKey: ME_QUERY_KEY,
+    queryFn: () => backend.get<AstrologerMe>('/users/me'),
+  });
+  const children = [
+    { label: 'Manage Packages', href: '/astrologer/packages' },
+    { label: 'Manage Schedule', href: '/astrologer/schedule' },
+    ...(me.data?.astrologerDetails?.isRemedyManagementEnabled
+      ? [{ label: 'Manage Remedies', href: MANAGE_REMEDIES_PATH }]
+      : []),
+  ];
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const activeChild = children.find(child => under(child.href))?.href ?? null;
+  const onSettings = under(ASTROLOGER_SETTINGS_HREF);
+  // A hand toggle holds on the page it was made on; moving to another page goes back to the default.
+  const [toggle, setToggle] = useState<{ path: string; open: boolean } | null>(null);
+  const open = toggle?.path === pathname ? toggle.open : onSettings || !!activeChild;
+  return (
+    <>
+      <div className="relative">
+        <SidebarItem item={item} active={onSettings} />
+        <button
+          type="button"
+          aria-label={open ? 'Hide settings pages' : 'Show settings pages'}
+          aria-expanded={open}
+          onClick={() => setToggle({ path: pathname, open: !open })}
+          className={clsx(
+            'absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors',
+            onSettings
+              ? 'text-white hover:bg-white/15'
+              : 'text-app-primary-800 hover:bg-app-primary-800/[0.08]',
+          )}
+        >
+          <ChevronDown
+            className={clsx('h-4 w-4 transition-transform', open && 'rotate-180')}
+            aria-hidden
+          />
+        </button>
+      </div>
+      {open ? (
+        <ul className="mb-1 ml-[30px] mt-0.5 flex flex-col gap-0.5 border-l border-dashed border-app-primary-800/25 pl-3">
+          {children.map(child => {
+            const active = child.href === activeChild;
+            return (
+              <li key={child.href}>
+                <Link
+                  href={child.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={clsx(
+                    'block rounded-lg px-3 py-1.5 font-app text-[14.5px] transition-colors',
+                    active
+                      ? 'bg-app-primary-800/[0.09] font-semibold text-primary'
+                      : 'text-app-primary-900 hover:bg-app-primary-800/[0.07] hover:text-primary',
+                  )}
+                >
+                  {child.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 /** Bottom of the client sidebar: the app's main action, so the menu never ends in empty space. */
 function SidebarPromo() {
   return (
@@ -100,6 +185,60 @@ function SidebarPromo() {
         <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
       </span>
     </Link>
+  );
+}
+
+/** The drawer's profile block, same layout: centred photo, name, email and a solid Edit/View Profile button. */
+function SidebarProfile({
+  user,
+  profile,
+}: {
+  user: AccountUser;
+  profile: { label: string; href: string };
+}) {
+  return (
+    <div className="shrink-0 border-b border-dashed border-app-primary-800/20 pb-4 pt-4 text-center">
+      <UserAvatar
+        user={user}
+        className="mx-auto h-[72px] w-[72px]"
+        fallbackClassName="bg-app-primary-100 text-[24px]"
+      />
+      <p className="mt-2 truncate font-app text-[17px] font-bold text-app-primary-800">
+        {user.name}
+      </p>
+      <p className="truncate font-app text-[13px] text-app-primary-400">{user.email}</p>
+      <Link
+        href={profile.href}
+        className="mt-3 inline-flex items-center gap-2 rounded-full bg-app-primary-800 px-5 py-2 font-app text-[15px] text-white transition-colors hover:bg-app-primary-900"
+      >
+        {profile.label}
+        <Pencil className="h-4 w-4" aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+/** The drawer's "Find us at" links, at the foot of the sidebar. */
+function SidebarSocials() {
+  return (
+    <div className="mt-3 shrink-0 border-t border-dashed border-app-primary-800/20 px-3 pb-5 pt-3">
+      <p className="font-app text-[13px] font-bold text-app-primary-800">Find us at</p>
+      <ul className="mt-2 flex justify-between gap-1">
+        {SOCIALS.map(s => (
+          <li key={s.href}>
+            <a
+              href={s.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={s.label}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-[0_4px_10px_-6px_rgba(92,56,23,0.5)] transition-transform hover:-translate-y-0.5"
+            >
+              <Image src={s.logo} alt="" className="h-4 w-4 object-contain" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -154,12 +293,29 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
   const pathname = usePathname() ?? '';
   const nav = ACCOUNT_NAV[kind];
   const homeHref = nav.tabs[0].href;
-  const parent = hasOwnBack(pathname) ? null : parentPage(pathname);
+  // The query can change where back goes (schedule from a booking or a plan): read on the client, the path alone
+  // decides in the server render. `mounted` is false in that render too.
+  const query = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.search,
+    () => null,
+  );
+  const mounted = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+  const search = query === null ? null : new URLSearchParams(query);
+  const parent = hasOwnBack(pathname) ? null : parentPage(pathname, search);
+  const { data: session } = useSession();
+  const user = session?.user;
 
   return (
     <div
       data-account-shell
-      className="flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-10 lg:pb-16 xl:px-12"
+      // Desktop side padding kept small beside the sidebar (boss, 2026-12-17: the gap after it was too wide); the top
+      // bar matches it (landing-header shell:px-6 xl:shell:px-8).
+      className="flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-6 lg:pb-16 xl:px-8"
     >
       {/* The app's own "Nepali kagaz" (PaperBackground, boss 2026-12-16): its paper-bg photo stretched over the
           screen at 45% under a 25% cream veil, on the cream page colour. A still layer behind everything, like the
@@ -179,7 +335,14 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
         <Link href="/" className="block px-7 pb-4 pt-7" aria-label="Astro Sewa landing page">
           <AstroSewaLogo className="h-auto w-[150px] text-app-primary-800" />
         </Link>
-        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-4 [scrollbar-width:thin]">
+        <div
+          aria-hidden
+          className="mx-4 shrink-0 border-t border-dashed border-app-primary-800/20"
+        />
+        {/* Desktop has no Profile drawer (boss, 2026-12-17): its profile block and socials live here instead, all in
+            one scrolling column under the logo. */}
+        <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 [scrollbar-width:thin]">
+          {user ? <SidebarProfile user={user} profile={nav.profile} /> : null}
           {nav.sidebar.map((group, i) => (
             <ul
               key={i}
@@ -190,30 +353,38 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
             >
               {group.map(item => (
                 <li key={item.href}>
-                  <SidebarItem item={item} active={isActive(pathname, item, homeHref)} />
+                  {kind === 'astrologer' && item.href === ASTROLOGER_SETTINGS_HREF ? (
+                    <SidebarSettingsGroup item={item} pathname={pathname} />
+                  ) : (
+                    <SidebarItem item={item} active={isActive(pathname, item, homeHref)} />
+                  )}
                 </li>
               ))}
             </ul>
           ))}
-          {kind === 'client' ? (
-            // Hidden on short screens (a 768px-tall laptop), where it would push the menu into scrolling.
-            <div className="mt-auto pt-3 [@media(max-height:860px)]:hidden">
-              <SidebarPromo />
-            </div>
-          ) : null}
+          {/* Pinned to the bottom when the column has room to spare. */}
+          <div className="mt-auto">
+            {kind === 'client' ? (
+              // Only on tall screens: on laptops it would push the menu into scrolling.
+              <div className="pt-3 [@media(max-height:1180px)]:hidden">
+                <SidebarPromo />
+              </div>
+            ) : null}
+            <SidebarSocials />
+          </div>
         </nav>
       </aside>
 
       <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 py-3 font-app lg:py-8">
         {/* Only sub-pages get back (it goes up one level): first-level pages have the sidebar on desktop and the
-            tabs/drawer on phones, where back would just repeat Home. */}
-        {parent ? (
-          // The query can change where back goes; until it's read (static render) the path alone decides.
-          <Suspense fallback={<BackLink href={parent} />}>
-            <SearchAwareBackLink pathname={pathname} />
-          </Suspense>
-        ) : null}
-        {children}
+            tabs/drawer on phones, where back would just repeat Home. Pages put it beside their title (BackChevron);
+            the old row only shows, once mounted, where none did. */}
+        <SubpageBackProvider
+          href={parent}
+          render={claimed => (parent && mounted && !claimed ? <BackLink href={parent} /> : null)}
+        >
+          {children}
+        </SubpageBackProvider>
       </main>
 
       <nav

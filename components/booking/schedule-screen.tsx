@@ -1,5 +1,6 @@
 'use client';
 
+import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -511,7 +512,10 @@ export function ScheduleScreen({
 
   return (
     <div className="flex w-full flex-col">
-      <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">Schedule Appointment</h1>
+      <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">
+        <BackChevron className="mr-1 align-middle" />
+        Schedule Appointment
+      </h1>
       <p className="mb-5 mt-1 font-app text-[15px] text-[#6d6d6d]">{subtitle}</p>
 
       {today ? (

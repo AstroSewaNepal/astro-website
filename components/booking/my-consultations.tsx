@@ -30,8 +30,11 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import { profilePath } from '@/lib/astrologers/list';
 import {
-  CONSULTATION_TABS,
+  CONSULTATION_GROUPS,
+  type ConsultationGroup,
   PLAN_VIEWS,
+  SESSION_TABS,
+  type SessionTab,
   astrologerShown,
   clockTime,
   consultationLines,
@@ -114,8 +117,15 @@ export function MyConsultations({
     return () => clearTimeout(timer);
   }, [searchText]);
 
+  // Per Session reopens on the switch last used there.
+  const [lastSession, setLastSession] = useState<SessionTab>(
+    initialTab === 'subscription' ? 'upcoming' : initialTab,
+  );
+  const group: ConsultationGroup = tab === 'subscription' ? 'subscription' : 'session';
+
   const switchTab = (next: ConsultationTab) => {
     setTab(next);
+    if (next !== 'subscription') setLastSession(next);
     // Each tab starts on its own default order; the date range stays (the app's handleTabChange).
     setFilters(f => ({ ...f, sort: defaultSort(next) }));
     // Keeps the tab on refresh and on back from a profile; the history API skips a server render.
@@ -243,10 +253,11 @@ export function MyConsultations({
       </div>
 
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-y-3 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
-        {tab === 'subscription' ? (
-          // Phones: the Active / Ended switch under the tabs; desktop: the search box and the switch on the right.
-          <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
-            {searchBox}
+        {/* Phones: the group's own switch under the main tabs; desktop: the search box, the switch (and sort) on the
+            right. */}
+        <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
+          {searchBox}
+          {tab === 'subscription' ? (
             <PillTabs
               tabs={PLAN_VIEWS}
               active={planView}
@@ -254,23 +265,31 @@ export function MyConsultations({
               label="Plans"
               className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
             />
-          </div>
-        ) : (
-          <div className="flex items-center justify-end gap-2 max-lg:hidden lg:order-2 lg:ml-auto">
-            {searchBox}
-            <SortSheet
-              value={filters}
-              defaultSort={defaultSort(tab)}
-              active={filtered}
-              onApply={setFilters}
-            />
-          </div>
-        )}
+          ) : (
+            <>
+              <PillTabs
+                tabs={SESSION_TABS}
+                active={tab}
+                onChange={switchTab}
+                label="Sessions"
+                className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+              />
+              <div className="max-lg:hidden">
+                <SortSheet
+                  value={filters}
+                  defaultSort={defaultSort(tab)}
+                  active={filtered}
+                  onApply={setFilters}
+                />
+              </div>
+            </>
+          )}
+        </div>
 
         <PillTabs
-          tabs={CONSULTATION_TABS}
-          active={tab}
-          onChange={switchTab}
+          tabs={CONSULTATION_GROUPS}
+          active={group}
+          onChange={next => switchTab(next === 'subscription' ? 'subscription' : lastSession)}
           label="Consultations"
           splitOnDesktop
           className="lg:order-1"

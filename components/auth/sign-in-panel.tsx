@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -151,11 +152,13 @@ export function SignInPanel({
       </form>
 
       {shownError ? (
+        // Reads as an error (boss, 2026-12-17): a maroon-tinted box with an alert icon, in the app's palette.
         <div
           role="alert"
-          className="mt-4 rounded-2xl border border-primary/25 bg-[#fbf7ee] px-5 py-4 text-center font-mukta text-[15px] text-[#4a1a1a]"
+          className="mt-4 flex items-start gap-3 rounded-2xl border border-primary/50 bg-primary/[0.08] px-4 py-3.5 text-left font-mukta text-[15px] text-primary"
         >
-          {signInErrorMessage(shownError, role)}
+          <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          <span>{signInErrorMessage(shownError, role)}</span>
         </div>
       ) : null}
 

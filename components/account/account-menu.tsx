@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -24,9 +23,9 @@ import {
 import { ME_QUERY_KEY } from '@/lib/account/profile';
 import { EnsureQueryProvider } from '@/providers/ensure-query-provider';
 
-type AccountUser = { name?: string | null; email?: string | null; image?: string | null };
+export type AccountUser = { name?: string | null; email?: string | null; image?: string | null };
 
-function UserAvatar({
+export function UserAvatar({
   user,
   className,
   fallbackClassName = 'bg-white text-sm',
@@ -90,20 +89,17 @@ function DrawerItem({
 }
 
 /**
- * Header "Profile" button for clients and astrologers; opens the app's drawer as a side sheet: the profile card,
- * the menu, and the app's "Find us at" links. Phones: from the left like the app; desktop: from the right, next to
- * the button. An astrologer who is not approved yet (sign-up form, under review, switched off) gets only Landing Page
- * and Sign out: every astrologer page shows the onboarding screen until approval (AstrologerGate).
- *
- * Signed in, the header's hamburger opens this drawer too, through `drawer` (open state held by the header). On
- * public pages (landing, blogs...) `profileGoesHome` makes Profile a plain link to the account's home
- * (boss, 2026-12-16).
+ * Header "Profile" button for clients and astrologers, plus the app's drawer (side sheet from the left: profile
+ * card, menu, "Find us at"). Profile is a plain link to the account's home; only the header's hamburger opens the
+ * drawer, through `drawer` (open state held by the header). Desktop has no drawer: the left sidebar carries the
+ * profile card and the socials (boss, 2026-12-17). An astrologer who is not approved yet (sign-up form, under
+ * review, switched off) gets only Landing Page and Sign out: every astrologer page shows the onboarding screen until
+ * approval (AstrologerGate).
  */
 export type AccountMenuProps = {
   kind: PrivateKind;
   user: AccountUser;
-  drawer?: { open: boolean; onOpenChange: (open: boolean) => void };
-  profileGoesHome?: boolean;
+  drawer: { open: boolean; onOpenChange: (open: boolean) => void };
 };
 
 export function AccountMenu({ kind, user, ...rest }: AccountMenuProps) {
@@ -136,17 +132,13 @@ function Drawer({
   user,
   limited,
   drawer,
-  profileGoesHome = false,
 }: {
   kind: PrivateKind;
   user: AccountUser;
   limited: boolean;
-  drawer?: AccountMenuProps['drawer'];
-  profileGoesHome?: boolean;
+  drawer: AccountMenuProps['drawer'];
 }) {
-  const [ownOpen, setOwnOpen] = useState(false);
-  const open = drawer ? drawer.open : ownOpen;
-  const setOpen = drawer ? drawer.onOpenChange : setOwnOpen;
+  const { open, onOpenChange: setOpen } = drawer;
   const pathname = usePathname() ?? '';
   const nav = ACCOUNT_NAV[kind];
   const close = () => setOpen(false);
@@ -157,27 +149,20 @@ function Drawer({
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
-      {profileGoesHome ? (
-        <Link href={homeHref} className={PROFILE_BUTTON_CLASS} style={{ borderWidth: '0.36px' }}>
-          <span className="font-mukta text-sm leading-7 md:text-lg lg:text-xl">Profile</span>
-          <UserAvatar user={user} className="h-7 w-7 lg:h-8 lg:w-8" />
-        </Link>
-      ) : (
-        <DialogPrimitive.Trigger className={PROFILE_BUTTON_CLASS} style={{ borderWidth: '0.36px' }}>
-          <span className="font-mukta text-sm leading-7 md:text-lg lg:text-xl">Profile</span>
-          <UserAvatar user={user} className="h-7 w-7 lg:h-8 lg:w-8" />
-        </DialogPrimitive.Trigger>
-      )}
+      <Link href={homeHref} className={PROFILE_BUTTON_CLASS} style={{ borderWidth: '0.36px' }}>
+        <span className="font-mukta text-sm leading-7 md:text-lg lg:text-xl">Profile</span>
+        <UserAvatar user={user} className="h-7 w-7 lg:h-8 lg:w-8" />
+      </Link>
 
       <DialogPrimitive.Portal>
-        {/* Same motion as the header's hamburger menu: light dim, 300 ms slide (globals.css). */}
+        {/* Same motion as the header's hamburger menu: light dim, 300 ms slide (globals.css). Opens from the left
+            like the app; the hamburger that opens it is phone/tablet only. */}
         <DialogPrimitive.Overlay className="fixed inset-0 z-[70] bg-app-primary-950/30 data-[state=closed]:animate-[drawer-fade-out_300ms_ease-out] data-[state=open]:animate-[drawer-fade-in_300ms_ease-out] motion-reduce:animate-none" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           className={clsx(
             'fixed inset-y-0 left-0 z-[71] flex w-[65vw] min-w-[250px] max-w-[300px] flex-col overflow-y-auto rounded-r-[28px] bg-app-secondary px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_20px_60px_-20px_rgba(42,10,5,0.55)] outline-none',
             'data-[state=closed]:animate-[drawer-out_300ms_ease-out] data-[state=open]:animate-[drawer-in_300ms_ease-out] motion-reduce:animate-none',
-            'lg:left-auto lg:right-0 lg:rounded-l-[28px] lg:rounded-r-none lg:[--drawer-from:100%]',
           )}
         >
           <div className="flex shrink-0 items-center justify-between px-1">
