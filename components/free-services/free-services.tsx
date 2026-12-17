@@ -11,18 +11,22 @@ const SERVICES = [
     title: 'Kundali Chart',
     description: 'Enter your birth details to generate your Janam Kundali chart.',
     href: '/free-kundali',
+    clientHref: '/client/kundali',
     icon: '/images/client-home/kundali.png',
   },
   {
     title: 'Match Making',
     description: 'Find your ideal life partner by checking compatibility scores.',
     href: '/kundali-matching',
+    clientHref: '/client/kundali-matching',
     icon: '/images/client-home/matchmaking.png',
   },
   {
     title: 'Horoscope',
     description: 'Read your daily horoscope and plan your day around important dates.',
     href: '/horoscope',
+    // Signed-in clients get the web app's own page (the native app's screen); guests the public one.
+    clientHref: '/client/horoscope',
     icon: '/images/client-home/horoscope.png',
   },
   {
@@ -39,16 +43,21 @@ const SERVICES = [
   },
 ];
 
-export function FreeServices() {
+type Service = (typeof SERVICES)[number] & { clientHref?: string };
+
+export function FreeServices({ isClient = false }: { isClient?: boolean }) {
   return (
     <div className="flex w-full flex-col">
       <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-left lg:text-[34px]">
         Free Services
       </h1>
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        {SERVICES.map(s => (
+        {(SERVICES as Service[]).map(s => (
           <li key={s.href} className="flex">
-            <Link href={s.href} className="group flex w-full flex-col">
+            <Link
+              href={(isClient && s.clientHref) || s.href}
+              className="group flex w-full flex-col"
+            >
               <span className="flex h-[110px] items-center justify-center rounded-[16px] border border-[#e3c9b5] bg-[#fbf6ee] transition-colors group-hover:bg-[#f6ecdc] sm:h-[136px]">
                 <Image
                   src={s.icon}

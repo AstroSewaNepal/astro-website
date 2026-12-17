@@ -11,7 +11,11 @@ export type UserSubscription = {
   astrologer?: {
     fullName?: string | null;
     profilePicture?: { url?: string | null; thumbnail?: { url?: string | null } | null } | null;
+    /** Popular, Rising Star, ... (the buyer's list only). */
+    tierName?: string | null;
   } | null;
+  /** Latest booking between buyer and astrologer: opens their shared chat history. Null = they have no chat yet. */
+  chatBookingId?: string | null;
   plan: { durationMonths: number; consultationMinutes: number; totalConsultations: number };
   totalConsultations: number;
   usedConsultations: number;

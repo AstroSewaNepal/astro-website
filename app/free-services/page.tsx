@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 
+import { auth } from '@/auth';
 import { FreeServices } from '@/components/free-services/free-services';
+import { accountKind } from '@/lib/auth/account';
 
 export const metadata: Metadata = {
   title: 'Free Services',
@@ -9,6 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/free-services' },
 };
 
-export default function FreeServicesPage() {
-  return <FreeServices />;
+export default async function FreeServicesPage() {
+  const session = await auth().catch(() => null);
+  return <FreeServices isClient={accountKind(session?.user?.roles) === 'client'} />;
 }

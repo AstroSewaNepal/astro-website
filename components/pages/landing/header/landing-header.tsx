@@ -2,13 +2,14 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useSession, signOut } from 'next-auth/react';
 import AstroSewaLogo from '@/components/logo';
 import UserLineIcon from '@/components/icons/user/user-line';
 import ChevronDownIcon from '@/components/icons/chevron-down';
 import LanguageEarthIcon from '@/components/icons/language/earth';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import { ELanguage } from '@/components/enums/language.enum';
 import { HOROSCOPE_DATA } from '@/components/pages/landing/today-horoscope/horoscope-data.const';
@@ -22,7 +23,8 @@ import { HOROSCOPE_SIGNS } from '@/lib/types/horoscope';
 import { AccountMenu } from '@/components/account/account-menu';
 import { ShellSearch } from '@/components/account/shell-search';
 import { NotificationBell } from '@/components/notifications/notification-bell';
-import { isAccountPage } from '@/lib/account/nav';
+import { isAccountPage, type PrivateKind } from '@/lib/account/nav';
+import { type HeaderSearchTarget, useHeaderSearchTarget } from '@/lib/header-search';
 import { accountKind } from '@/lib/auth/account';
 
 type NavChild = {
@@ -211,6 +213,26 @@ function LandingHeaderClient() {
     signedInKind === 'client' || signedInKind === 'astrologer',
   );
   const onAccountPage = isAccountPage(pathname);
+  // Signed-in client/astrologer: the hamburger opens the account drawer (every page); on public pages Profile goes
+  // home instead of opening it (boss, 2026-12-16).
+  const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
+  // The header's live height as --site-header-h, so page bars can stick right under it (Astro Connect's chips).
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = headerRef.current;
+    if (!node) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty('--site-header-h', `${node.offsetHeight}px`),
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--site-header-h');
+    };
+  }, []);
+  const hasAccountDrawer =
+    status === 'authenticated' && (signedInKind === 'client' || signedInKind === 'astrologer');
 
   // updateSession's identity changes with session/loading state, so it's read via a ref to keep this a mount-only effect.
   const updateSessionRef = useRef(updateSession);
@@ -351,10 +373,14 @@ function LandingHeaderClient() {
   return (
     <>
       <header
+        ref={headerRef}
         data-site-header
         className={clsx(
           'sticky top-0 z-50 bg-transparent container mx-auto px-6 lg:px-0 transition-[padding] duration-200',
           scrolled ? 'py-3' : 'pt-10 pb-0',
+          // Signed in, phones and tablets: the app's header bar (solid, 24 px sides), not the site's tall top.
+          hasAccountDrawer &&
+            'max-xl:py-4 max-xl:before:opacity-100 max-lg:acct:!px-6 max-lg:acct:!py-4',
           // The frosted bar behind a pinned header spans the whole window, not just the container.
           'before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-b before:border-[#e3c9b5]/70 before:bg-[#fbf7ee]/85 before:backdrop-blur-md before:transition-opacity before:duration-200',
           scrolled ? 'before:opacity-100' : 'before:opacity-0',
@@ -364,14 +390,29 @@ function LandingHeaderClient() {
           'shell:max-w-none shell:px-10 shell:py-3',
         )}
       >
-        <div className="flex items-center justify-between">
+        {hasAccountDrawer ? (
+          <AppHeaderBar
+            onMenu={() => setAccountDrawerOpen(true)}
+            langLabel={langCodeLabel}
+            kind={signedInKind as PrivateKind}
+          />
+        ) : null}
+        <div
+          className={clsx(
+            'flex items-center justify-between',
+            // Signed in: the app bar above replaces this row wherever the hamburger shows.
+            hasAccountDrawer && 'max-xl:hidden shell:flex',
+          )}
+        >
           {/* Not on Astro Connect itself: its own search box sits right under the bar. */}
           {signedInKind === 'client' && !pathname.startsWith('/astrologers') ? (
             <ShellSearch className="hidden shell:flex" />
           ) : null}
           <div className="flex gap-2 acct:gap-1 shell:hidden">
             <div className="block xl:hidden">
-              <NavIcon onClick={openMobileMenu} />
+              <NavIcon
+                onClick={hasAccountDrawer ? () => setAccountDrawerOpen(true) : openMobileMenu}
+              />
             </div>
             <Link href="/">
               <AstroSewaLogo
@@ -389,7 +430,12 @@ function LandingHeaderClient() {
             session?.user &&
             (signedInKind === 'client' || signedInKind === 'astrologer') ? (
               <>
-                <AccountMenu kind={signedInKind} user={session.user} />
+                <AccountMenu
+                  kind={signedInKind}
+                  user={session.user}
+                  drawer={{ open: accountDrawerOpen, onOpenChange: setAccountDrawerOpen }}
+                  profileGoesHome={!onAccountPage}
+                />
                 <NotificationBell kind={signedInKind} />
               </>
             ) : status === 'authenticated' && session?.user ? (
@@ -700,6 +746,156 @@ function LandingHeaderClient() {
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Signed-in clients and astrologers on phones and tablets: the app's HomeScreenHeader (boss, 2026-12-16). Menu icon
+ * (opens the account drawer), the logo centred in the free space, then the language pill, search and the bell; no
+ * Profile button (the drawer has it). Sizes and colours from the app: 24 px icons in primary400, 100 px logo.
+ */
+function AppHeaderBar({
+  onMenu,
+  langLabel,
+  kind,
+}: {
+  onMenu: () => void;
+  langLabel: string;
+  kind: PrivateKind;
+}) {
+  const pathname = usePathname();
+  // Every page, like the app's Astro Connect: the magnifier turns this bar into a back arrow + search box. It drives
+  // the page's own list search when the page has one (useHeaderSearch), else it searches astrologers. It stays open
+  // while the page has a search typed (e.g. arriving at Astro Connect with ?q=).
+  const target = useHeaderSearchTarget();
+  const [searchOpenOn, setSearchOpenOn] = useState<string | null>(null);
+  if (searchOpenOn === pathname || (target?.value ?? '') !== '') {
+    return (
+      <HeaderSearchBar
+        // A fresh box per page, starting from that page's text.
+        key={pathname}
+        target={target}
+        onClose={() => {
+          target?.onChange('');
+          setSearchOpenOn(null);
+        }}
+      />
+    );
+  }
+  const searchIcon = (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M16.893 16.92L19.973 20M19 11.5C19 13.4891 18.2098 15.3968 16.8033 16.8033C15.3968 18.2098 13.4891 19 11.5 19C9.51088 19 7.60322 18.2098 6.1967 16.8033C4.79018 15.3968 4 13.4891 4 11.5C4 9.51088 4.79018 7.60322 6.1967 6.1967C7.60322 4.79018 9.51088 4 11.5 4C13.4891 4 15.3968 4.79018 16.8033 6.1967C18.2098 7.60322 19 9.51088 19 11.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+  const iconClass =
+    '-m-1 rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400';
+
+  return (
+    <div className="flex items-center xl:hidden shell:hidden">
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label="Open menu"
+        className="-m-1 shrink-0 rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+      >
+        {/* The app's menu.svg */}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path
+            d="M10 6H20M4 12H20H7M4 18H14"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      <Link href="/" aria-label="AstroSewa" className="mx-4 flex min-w-0 flex-1 justify-center">
+        <AstroSewaLogo className="w-[100px] max-w-full text-[#611508]" />
+      </Link>
+      <div className="flex shrink-0 items-center gap-3">
+        {/* The web app is English only for now: the app's pill as a label, like the desktop one. */}
+        <span
+          className="flex h-6 items-center gap-px rounded-2xl bg-app-primary-800 px-2 text-white"
+          aria-label={`Language: ${langLabel}`}
+        >
+          <LanguageEarthIcon className="h-3 w-3" />
+          <span className="px-0.5 font-app text-[11px] font-medium leading-none">{langLabel}</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+            <path d="M1.5 3.5h7L5 7.5z" fill="currentColor" />
+          </svg>
+        </span>
+        <button
+          type="button"
+          aria-label="Search"
+          onClick={() => setSearchOpenOn(pathname)}
+          className={iconClass}
+        >
+          {searchIcon}
+        </button>
+        <NotificationBell kind={kind} variant="app" effects={false} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The search bar in the header: back (clears the search and closes) and a box. With a page target it filters that
+ * page's list as you type (the page waits for a pause itself); without one, Enter searches astrologers.
+ */
+function HeaderSearchBar({
+  target,
+  onClose,
+}: {
+  target: HeaderSearchTarget | null;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  // The box keeps its own text so typing never waits for the page's re-render.
+  const [text, setText] = useState(target?.value ?? '');
+
+  return (
+    <div className="flex items-center gap-3 xl:hidden shell:hidden">
+      <button
+        type="button"
+        aria-label="Close search"
+        onClick={onClose}
+        className="-m-1 shrink-0 rounded-full p-1 text-app-primary-800 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+      >
+        <ChevronLeft className="h-6 w-6" aria-hidden />
+      </button>
+      <form
+        role="search"
+        onSubmit={e => {
+          e.preventDefault();
+          const q = text.trim();
+          if (target) target.onChange(text);
+          else if (q) router.push(`/astrologers?q=${encodeURIComponent(q)}`);
+        }}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#D4B196] bg-[#FCF6E8] px-3 py-2"
+      >
+        <Search className="h-5 w-5 shrink-0 text-app-primary-400" aria-hidden />
+        <input
+          type="search"
+          value={text}
+          onChange={e => {
+            setText(e.target.value);
+            target?.onChange(e.target.value);
+          }}
+          placeholder={target?.placeholder ?? 'Search Astrologers'}
+          aria-label={target?.placeholder ?? 'Search astrologers'}
+          enterKeyHint="search"
+          // The app focuses the box when it opens.
+          autoFocus
+          className="min-w-0 flex-1 bg-transparent font-app text-[16px] text-app-neutral-900 outline-none placeholder:text-[#333333] [&::-webkit-search-cancel-button]:hidden"
+        />
+      </form>
+    </div>
   );
 }
 

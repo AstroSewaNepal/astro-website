@@ -93,7 +93,7 @@ export function AstrologerAppCard({
             <span className={`${slideRow} text-[16px] text-app-primary-800`}>{name}</span>
           </MaybeLink>
           <Row icon={Languages}>
-            <span className="min-w-0 flex-1 truncate">
+            <span className={slideRow}>
               {getDisplayLanguages(astrologer.tags, astrologer.language)}
             </span>
           </Row>
@@ -191,7 +191,9 @@ function Action({
 }) {
   const className = clsx(
     'flex h-[38px] flex-1 items-center justify-center gap-2 rounded-full font-app text-[14px] font-medium',
-    primary ? 'bg-app-primary-800 text-app-secondary' : 'border border-app-primary-800 text-app-primary-800',
+    primary
+      ? 'bg-app-primary-800 text-app-secondary'
+      : 'border border-app-primary-800 text-app-primary-800',
   );
   if (!href) {
     return (

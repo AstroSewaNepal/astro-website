@@ -3,12 +3,12 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
-import KundaliFormSection from '@/components/pages/free-kundali/kundali-form-section';
-import KundaliResultSection from '@/components/pages/free-kundali/kundali-result-section';
-import KundaliMatchingFormSection from '@/components/pages/kundali-matcing/kundali-matching-form-section';
-import KundaliMatchingResultSection from '@/components/pages/kundali-matcing/kundali-matching-result-section';
+import { KundaliForm } from '@/components/kundali-app/kundali-form';
+import { KundaliResult } from '@/components/kundali-app/kundali-result';
+import { MatchForm } from '@/components/kundali-app/match-form';
+import { MatchResult } from '@/components/kundali-app/match-result';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { BackendError } from '@/lib/backend/client';
 import {
@@ -87,34 +87,18 @@ export function SavedReport({
     );
   }
 
+  // Both report kinds use the native app's screens (boss, 2026-12-16).
   if (mode === 'edit') {
     return tab === 'kundali' ? (
-      <KundaliFormSection
-        edit={{ id, prefill: kundaliPrefill(report.data as SavedKundali), onSaved }}
-      />
+      <KundaliForm edit={{ id, prefill: kundaliPrefill(report.data as SavedKundali), onSaved }} />
     ) : (
-      <KundaliMatchingFormSection
-        edit={{ id, prefill: matchPrefill(report.data as SavedMatch), onSaved }}
-      />
+      <MatchForm edit={{ id, prefill: matchPrefill(report.data as SavedMatch), onSaved }} />
     );
   }
 
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex justify-end">
-        <Link
-          href={reportEditPath(tab, id)}
-          className="inline-flex items-center gap-2 rounded-full border border-primary px-4 py-2 font-app text-[15px] text-primary hover:bg-primary/5"
-        >
-          <Pencil className="h-4 w-4" aria-hidden />
-          Edit
-        </Link>
-      </div>
-      {tab === 'kundali' ? (
-        <KundaliResultSection result={kundali} />
-      ) : (
-        <KundaliMatchingResultSection result={match} />
-      )}
-    </div>
+  return kundali ? (
+    <KundaliResult result={kundali} editHref={reportEditPath(tab, id)} />
+  ) : (
+    <MatchResult result={match!} editHref={reportEditPath(tab, id)} />
   );
 }

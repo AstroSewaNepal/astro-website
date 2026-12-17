@@ -29,6 +29,15 @@ export function homeScreenDevice(userAgent: string, maxTouchPoints = 0): HomeScr
   return { device: iphone ? 'iphone' : 'ipad', browser };
 }
 
+/**
+ * Safari 26+ (iOS 26) hides Share behind the page menu (the "≡" in the address bar), and Add to Home Screen behind
+ * Share's "View More". Its user agent keeps "iPhone OS 18_6", so the Safari version tells them apart.
+ */
+export function safariHasPageMenu(userAgent: string): boolean {
+  const version = Number(/Version\/(\d+)/.exec(userAgent)?.[1] ?? 0);
+  return version >= 26;
+}
+
 /** True when the page was opened from the Home Screen icon (no browser bars). */
 export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
@@ -73,3 +82,11 @@ export function takeAutoOpen(): boolean {
     return false;
   }
 }
+
+/**
+ * Inline in the root layout's <head>: the installed app has no landing page (boss, 2026-12-16). When the landing
+ * page is opened from the Home Screen icon, it is swapped for /start before anything is drawn, and /start sends the
+ * user to their home, or to /login when logged out. Covers old iPhone icons that saved "/" instead of the manifest's
+ * /start, and signing out (which loads "/"). Normal browser tabs are untouched.
+ */
+export const STANDALONE_LANDING_SCRIPT = `(function(){try{if(location.pathname!=='/')return;var s=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);if(s)location.replace('/start')}catch(e){}})();`;

@@ -4,7 +4,7 @@ import {
   ServiceTalkToAstrologer,
   ServiceTodayHoroscope,
 } from '@/components/images/services';
-import { DOWNLOAD_APP_PAGE } from '@/lib/constants/app-store';
+import { ASTROLOGERS_PATH } from '@/hooks/use-astrologers-link';
 
 export type ServiceAction = { type: 'link'; href: string; scrollTopOnSamePath?: boolean };
 
@@ -29,7 +29,8 @@ export const SERVICES_LIST: Array<{
       'Book a live chat or call with a verified Vedic astrologer. Discuss love, career, health, or any question on your mind and get a reading based on your actual birth chart.',
     buttonText: 'Talk to an Astrologer',
     icon: ServiceTalkToAstrologer,
-    action: { type: 'link', href: DOWNLOAD_APP_PAGE },
+    // Swapped for the sign-in link when signed out (useAstrologersLink in index.tsx)
+    action: { type: 'link', href: ASTROLOGERS_PATH },
   },
   {
     id: 3,
@@ -37,7 +38,7 @@ export const SERVICES_LIST: Array<{
       'Not ready for a full consultation? Submit one specific question and get a focused, personal answer from our astrologers without booking a full session.',
     buttonText: 'Ask a Question',
     icon: ServiceAskQuestion,
-    action: { type: 'link', href: DOWNLOAD_APP_PAGE },
+    action: { type: 'link', href: ASTROLOGERS_PATH },
   },
   {
     id: 4,

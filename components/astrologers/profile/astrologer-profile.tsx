@@ -37,6 +37,7 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useFreeChatLink } from '@/hooks/use-free-chat';
 import {
+  averageRating,
   profileShareUrl,
   type RatingReview,
   tagNames,
@@ -46,6 +47,7 @@ import {
 import { BackendError } from '@/lib/backend/client';
 import { packagesPath } from '@/lib/booking/packages';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
+import { Stars } from '@/components/astrologers/profile/stars';
 import { TierIcon } from '@/components/astrologers/tier-icon';
 
 const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-5';
@@ -126,7 +128,14 @@ export function AstrologerProfile({
   return (
     <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="lg:col-start-1 lg:row-start-1">
-        <HeaderCard astrologer={astrologer} astrologerId={astrologerId} name={name} own={own} />
+        <HeaderCard
+          astrologer={astrologer}
+          astrologerId={astrologerId}
+          name={name}
+          own={own}
+          // The profile API has no overall rating: average the reviews this page loads anyway.
+          rating={reviews.isPending ? null : averageRating(reviewList)}
+        />
       </div>
       <div className="lg:col-start-2 lg:row-start-1">
         <PriceCard astrologer={astrologer} astrologerId={astrologerId} own={own} />
@@ -164,11 +173,13 @@ function HeaderCard({
   astrologerId,
   name,
   own,
+  rating,
 }: {
   astrologer: Astrologer;
   astrologerId: string;
   name: string;
   own: boolean;
+  rating: number | null;
 }) {
   const router = useRouter();
   // The ⋮ menu adds a third button to the top-right group: keep the name clear of it.
@@ -183,6 +194,7 @@ function HeaderCard({
       key: 'languages',
       icon: Languages,
       text: getDisplayLanguages(astrologer.tags, astrologer.language),
+      slide: true,
     },
     {
       key: 'skills',
@@ -204,47 +216,52 @@ function HeaderCard({
   ];
 
   return (
-    <section className={clsx(card, 'relative')}>
+    // Buttons beside the name only when the card itself is wide enough (it narrows next to the desktop sidebar).
+    <section className={clsx(card, 'relative @container')}>
       {/* The app's card: photo on the left, the details beside it (also on phones). */}
       <div className="flex items-start gap-4">
-        <div className="relative shrink-0">
-          <div className="relative h-[88px] w-[88px] overflow-hidden rounded-full ring-2 ring-app-neutral-300 sm:h-[120px] sm:w-[120px]">
-            <Image
-              src={photo || AstrologerImage}
-              alt={name}
-              fill
-              sizes="(max-width: 640px) 88px, 120px"
-              className="object-cover"
-              unoptimized={Boolean(photo)}
-              priority
-            />
-          </div>
-          <span
-            className={clsx(
-              'absolute right-1 top-1 h-4 w-4 rounded-full border-2 border-app-secondary sm:right-2 sm:top-2',
-              online ? 'bg-app-green' : 'bg-app-neutral-400',
-            )}
-            aria-label={online ? 'Online' : 'Offline'}
-          />
-          {tier ? (
+        {/* Like the app: the tier badge sits on the photo's lower edge with the stars under it. */}
+        <div className="flex shrink-0 flex-col items-center gap-3">
+          <div className="relative">
+            <div className="relative h-[88px] w-[88px] overflow-hidden rounded-full ring-2 ring-app-neutral-300 sm:h-[120px] sm:w-[120px]">
+              <Image
+                src={photo || AstrologerImage}
+                alt={name}
+                fill
+                sizes="(max-width: 640px) 88px, 120px"
+                className="object-cover"
+                unoptimized={Boolean(photo)}
+                priority
+              />
+            </div>
             <span
-              className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-3 py-0.5 font-app text-xs font-semibold"
-              style={{ backgroundColor: badge.bg, color: badge.text }}
-            >
-              <TierIcon name={astrologer.tier?.name} className="h-3.5 w-3.5 shrink-0" />
-              {tier}
-            </span>
-          ) : null}
+              className={clsx(
+                'absolute right-1 top-1 h-4 w-4 rounded-full border-2 border-app-secondary sm:right-2 sm:top-2',
+                online ? 'bg-app-green' : 'bg-app-neutral-400',
+              )}
+              aria-label={online ? 'Online' : 'Offline'}
+            />
+            {tier ? (
+              <span
+                className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-3 py-0.5 font-app text-xs font-semibold"
+                style={{ backgroundColor: badge.bg, color: badge.text }}
+              >
+                <TierIcon name={astrologer.tier?.name} className="h-3.5 w-3.5 shrink-0" />
+                {tier}
+              </span>
+            ) : null}
+          </div>
+          {rating === null ? null : <Stars rating={rating} size={16} />}
         </div>
 
         <div className="min-w-0 flex-1">
           <div
             className={clsx(
               'flex items-center gap-2',
-              withMenu ? 'sm:pr-[225px]' : 'sm:pr-[170px]',
+              withMenu ? '@min-[520px]:pr-[225px]' : '@min-[520px]:pr-[170px]',
             )}
           >
-            <h1 className="min-w-0 overflow-x-auto whitespace-nowrap font-app text-[20px] font-semibold leading-tight text-app-primary-900 [scrollbar-width:none] sm:text-[24px] lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
+            <h1 className="min-w-0 overflow-x-auto whitespace-nowrap font-app text-[20px] font-semibold leading-tight text-app-primary-900 [scrollbar-width:none] sm:text-[24px] sm:@max-[400px]:text-[20px] lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
               {name}
             </h1>
             {astrologer.isAstrologerActive ? <VerifiedBadge size={20} /> : null}
@@ -273,12 +290,12 @@ function HeaderCard({
         </div>
       </div>
 
-      <div className="mt-5 flex gap-3 sm:absolute sm:right-5 sm:top-5 sm:mt-0">
+      <div className="mt-5 flex gap-3 @min-[520px]:absolute @min-[520px]:right-5 @min-[520px]:top-5 @min-[520px]:mt-0">
         {own ? (
           <>
             <Link
               href="/astrologer/profile/edit"
-              className="flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 font-app text-[16px] text-white sm:flex-none"
+              className="flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 font-app text-[16px] text-white @min-[520px]:flex-none"
             >
               <PencilLine className="h-4 w-4" aria-hidden />
               Edit Profile
@@ -338,7 +355,7 @@ function FollowButton({ astrologerId }: { astrologerId: string }) {
       disabled={status.isPending || toggle.isPending}
       aria-pressed={following}
       className={clsx(
-        'flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-6 font-app text-[16px] disabled:opacity-60 sm:flex-none',
+        'flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-6 font-app text-[16px] disabled:opacity-60 @min-[520px]:flex-none',
         following ? 'border border-app-primary-400 text-primary' : 'bg-primary text-white',
       )}
     >

@@ -32,11 +32,14 @@ export function FilterSheet({
   languages,
   genders,
   onApply,
+  variant = 'pill',
 }: {
   filters: ListFilters;
   languages: Option[];
   genders: Option[];
   onApply: (next: Draft) => void;
+  /** pill = "Filter" button beside the search box; icon = the app's funnel box before the chips (phones). */
+  variant?: 'pill' | 'icon';
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('sort');
@@ -62,15 +65,35 @@ export function FilterSheet({
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={openSheet}>
-      <DialogPrimitive.Trigger className="flex h-[48px] shrink-0 items-center gap-2 rounded-full border border-[#c9837a] px-5 font-app text-[16px] text-primary">
-        <SlidersHorizontal className="h-5 w-5" aria-hidden />
-        Filter
-        {count ? (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-white">
-            {count}
-          </span>
-        ) : null}
-      </DialogPrimitive.Trigger>
+      {variant === 'icon' ? (
+        <DialogPrimitive.Trigger
+          aria-label={count ? `Sort and filter, ${count} on` : 'Sort and filter'}
+          className="relative flex h-[34px] w-10 shrink-0 items-center justify-center rounded-[13px] border border-app-primary-800 text-app-primary-800"
+        >
+          {/* The app's filter.svg */}
+          <svg width="22" height="22" viewBox="0 0 16 16" fill="none" aria-hidden>
+            <path
+              d="M5.99997 8.17826V14.5003C5.99997 14.5855 6.02178 14.6694 6.06332 14.7438C6.10486 14.8183 6.16475 14.8809 6.2373 14.9257C6.30985 14.9705 6.39265 14.996 6.47783 14.9998C6.56301 15.0035 6.64774 14.9855 6.72397 14.9473L9.72397 13.4473C9.80691 13.4057 9.87666 13.3419 9.9254 13.2629C9.97415 13.184 9.99996 13.093 9.99997 13.0003V8.17826L14.387 2.81726C14.4286 2.76644 14.4598 2.70791 14.4788 2.64503C14.4978 2.58215 14.5043 2.51613 14.4978 2.45076C14.4913 2.38539 14.472 2.32194 14.4409 2.26403C14.4099 2.20612 14.3678 2.15489 14.317 2.11326C14.2661 2.07163 14.2076 2.04042 14.1447 2.02141C14.0819 2.00239 14.0158 1.99595 13.9505 2.00245C13.8851 2.00895 13.8216 2.02827 13.7637 2.05929C13.7058 2.09031 13.6546 2.13244 13.613 2.18326L9.11297 7.68326C9.0398 7.77269 8.99987 7.88471 8.99997 8.00026V12.6913L6.99997 13.6913V8.00026C7.00006 7.88471 6.96013 7.77269 6.88697 7.68326L3.05497 3.00026H11C11.1326 3.00026 11.2598 2.94758 11.3535 2.85381C11.4473 2.76004 11.5 2.63287 11.5 2.50026C11.5 2.36765 11.4473 2.24047 11.3535 2.1467C11.2598 2.05294 11.1326 2.00026 11 2.00026H1.99997C1.90525 2.00019 1.81246 2.02704 1.7324 2.07766C1.65234 2.12829 1.58831 2.20061 1.54777 2.28621C1.50722 2.37182 1.49182 2.46718 1.50336 2.56119C1.5149 2.65521 1.55291 2.74401 1.61297 2.81726L5.99997 8.17826Z"
+              fill="currentColor"
+            />
+          </svg>
+          {count ? (
+            <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-white">
+              {count}
+            </span>
+          ) : null}
+        </DialogPrimitive.Trigger>
+      ) : (
+        <DialogPrimitive.Trigger className="flex h-[48px] shrink-0 items-center gap-2 rounded-full border border-[#c9837a] px-5 font-app text-[16px] text-primary">
+          <SlidersHorizontal className="h-5 w-5" aria-hidden />
+          Filter
+          {count ? (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-white">
+              {count}
+            </span>
+          ) : null}
+        </DialogPrimitive.Trigger>
+      )}
 
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[80] bg-black/45" />

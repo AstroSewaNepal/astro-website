@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react';
 
-/** 0-5 stars with a partly filled last star (the app's quarter steps look the same at this size). */
+/** 0-5 stars with a partly filled last star (the app's quarter steps look the same at this size), in the app's
+ * maroon: primary800 filled on primary200. */
 export function Stars({
   rating,
   size = 16,
@@ -22,7 +23,7 @@ export function Stars({
         return (
           <span key={i} className="relative inline-block" style={{ width: size, height: size }}>
             <Star
-              className="absolute inset-0 text-[#F59236]/30"
+              className="absolute inset-0 text-app-primary-200"
               style={{ width: size, height: size }}
               fill="currentColor"
               strokeWidth={0}
@@ -32,7 +33,7 @@ export function Stars({
               style={{ width: `${fill * 100}%` }}
             >
               <Star
-                className="text-[#F59236]"
+                className="text-app-primary-800"
                 style={{ width: size, height: size }}
                 fill="currentColor"
                 strokeWidth={0}

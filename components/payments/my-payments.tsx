@@ -19,6 +19,7 @@ import {
   transactionsPath,
 } from '@/lib/payments/transactions';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useHeaderSearch } from '@/lib/header-search';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -43,6 +44,7 @@ const STATUS_STYLE: Record<string, string> = {
 export function MyPayments({ initialType = 'all' }: { initialType?: TransactionFilter }) {
   const backend = useBackendClient();
   const [searchText, setSearchText] = useState('');
+  useHeaderSearch(searchText, setSearchText, 'Search payments');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SortFilter<TransactionFilter>>({
     sort: initialType,
@@ -93,10 +95,25 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
 
   return (
     <div className="flex w-full flex-col">
-      <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Payments</h1>
+      {/* Phones: the sort button sits by the title (the search is the header's magnifier), so no row of its own. */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">My Payments</h1>
+        <div className="lg:hidden">
+          <SortSheet
+            value={filters}
+            defaultSort="all"
+            active={filtered}
+            onApply={setFilters}
+            options={TRANSACTION_FILTERS}
+            title="Filter"
+            choiceLabel="Payment type"
+          />
+        </div>
+      </div>
 
-      <div className="mb-5 flex items-center gap-2 lg:justify-end lg:border-b lg:border-app-primary-400/50 lg:pb-5">
-        <label className="relative block min-w-0 flex-1 lg:w-[380px] lg:flex-none">
+      <div className="mb-5 flex items-center justify-end gap-2 max-lg:hidden lg:border-b lg:border-app-primary-400/50 lg:pb-5">
+        {/* Phones: the header's magnifier searches this list; the box shows from desktop up (filter stays). */}
+        <label className="relative block min-w-0 flex-1 max-lg:hidden lg:w-[380px] lg:flex-none">
           <span className="sr-only">Search</span>
           <input
             type="search"
@@ -104,7 +121,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
             onChange={e => setSearchText(e.target.value)}
             placeholder="Search"
             enterKeyHint="search"
-            className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
+            className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary [&::-webkit-search-cancel-button]:hidden"
           />
           {searchText ? (
             <button

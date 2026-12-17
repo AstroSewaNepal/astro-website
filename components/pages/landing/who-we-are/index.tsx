@@ -1,11 +1,27 @@
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 import clsx from 'clsx';
 
 import WhoWeAreCSS from './who-we-are.module.css';
 import { WhoWeAreImage } from '@/components/images';
 import ChevronRight from '@/components/icons/chevron-right';
+
+const LearnMore = ({ className }: { className: string }) => (
+  <Link
+    href="/about-us"
+    className={clsx(
+      'rounded-3xl bg-white max-w-full lg:max-w-[279px] w-full lg:w-auto py-2.5 md:py-3 lg:py-3.5 px-6 md:px-8 items-center justify-center gap-1 transition-all duration-300 hover:bg-gray-50',
+      className,
+    )}
+  >
+    <p className="font-mukta text-base md:text-lg lg:text-xl xl:text-2xl leading-6 md:leading-7 text-primary font-normal">
+      Learn More
+    </p>
+    <ChevronRight className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-primary" />
+  </Link>
+);
 
 const WhoWeAre: React.FC = () => {
   return (
@@ -26,12 +42,7 @@ const WhoWeAre: React.FC = () => {
             more. We combine the depth of classical Jyotish with tools that are simple enough for
             anyone to use.
           </p>
-          <button className="mt-4 md:mt-5 lg:mt-6 rounded-3xl bg-white max-w-full lg:max-w-[279px] w-full lg:w-auto py-2.5 md:py-3 lg:py-3.5 px-6 md:px-8 flex items-center justify-center gap-1 transition-all duration-300 hover:bg-gray-50">
-            <p className="font-mukta text-base md:text-lg lg:text-xl xl:text-2xl leading-6 md:leading-7 text-primary font-normal">
-              Learn More
-            </p>
-            <ChevronRight className="w-4 h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 text-primary" />
-          </button>
+          <LearnMore className="mt-4 hidden md:mt-5 lg:mt-6 lg:flex" />
         </div>
         <div className="flex-shrink-0 w-full lg:w-auto flex justify-center lg:justify-end">
           <Image
@@ -40,6 +51,8 @@ const WhoWeAre: React.FC = () => {
             className="max-w-[250px] md:max-w-[300px] lg:max-w-[350px] xl:max-w-[400px] w-full h-auto"
           />
         </div>
+        {/* Phones and tablets: below the picture (boss, 2026-12-16) */}
+        <LearnMore className="flex lg:hidden" />
       </div>
     </section>
   );

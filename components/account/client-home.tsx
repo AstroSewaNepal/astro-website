@@ -29,19 +29,19 @@ const FREE_SERVICES = [
   {
     label: 'Horoscope',
     note: 'Daily, weekly and monthly readings',
-    href: '/horoscope',
+    href: '/client/horoscope',
     icon: '/images/client-home/horoscope.png',
   },
   {
     label: 'Kundali Chart',
     note: 'Your birth chart in seconds',
-    href: '/free-kundali',
+    href: '/client/kundali',
     icon: '/images/client-home/kundali.png',
   },
   {
     label: 'Matchmaking',
     note: 'Check compatibility for marriage',
-    href: '/kundali-matching',
+    href: '/client/kundali-matching',
     icon: '/images/client-home/matchmaking.png',
   },
   {
@@ -99,11 +99,12 @@ export function ClientHome({ firstName }: { firstName?: string }) {
   });
 
   return (
-    <div className="flex w-full flex-col gap-8 lg:gap-11">
-      {/* No search bar under the greeting: it took too much room; Astro Connect has the search (desktop: top bar). */}
+    // Phones: the app's 16px between sections (boss, 2026-12-16: compact like the app); desktop keeps its air.
+    <div className="flex w-full flex-col gap-4 lg:gap-11">
+      {/* No search bar under the greeting: it took too much room; Astro Connect has the search (desktop: top bar).
+          No "Welcome back" line and a smaller greeting on phones (boss, 2026-12-16). */}
       <div className="lg:hidden">
-        <p className="font-app text-[14px] font-semibold text-app-primary-500">Welcome back</p>
-        <h1 className="font-app text-[27px] font-bold leading-tight text-primary">
+        <h1 className="font-app text-[22px] font-bold leading-tight text-primary">
           {firstName ? `Namaste, ${firstName}` : 'Namaste'}
         </h1>
       </div>
@@ -112,7 +113,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
       {/* Where the app shows its location banner: under the greeting, above Online Astrologers. */}
       <HomeScreenBanner kind="client" />
       <PushBanner kind="client" />
-      <FreeChatBanner />
+      <FreeChatBanner pinned />
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
@@ -241,7 +242,7 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                         {rating ? (
                           <span className="inline-flex items-center gap-0.5">
                             <Star
-                              className="h-3.5 w-3.5 fill-app-accent-500 text-app-accent-500"
+                              className="h-3.5 w-3.5 fill-app-primary-800 text-app-primary-800"
                               aria-hidden
                             />
                             {rating}
@@ -337,7 +338,7 @@ function WelcomeHero({ firstName }: { firstName?: string }) {
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            href="/free-kundali"
+            href="/client/kundali"
             className="inline-flex items-center rounded-full border border-white/40 px-6 py-3 font-app text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
           >
             Free Kundali

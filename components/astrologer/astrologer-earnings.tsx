@@ -32,6 +32,7 @@ import {
   sourceRows,
   SOURCE_LABEL,
 } from '@/lib/astrologer/earnings';
+import { useHeaderSearch } from '@/lib/header-search';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -71,6 +72,7 @@ export function AstrologerEarnings() {
   const userId = session?.user?.id ?? '';
 
   const [searchText, setSearchText] = useState('');
+  useHeaderSearch(searchText, setSearchText, 'Search by client name');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState(EMPTY_FILTERS);
 
@@ -124,17 +126,13 @@ export function AstrologerEarnings() {
 
   return (
     <div className="flex w-full flex-col">
-      <h1 className="mb-4 text-[28px] font-normal text-primary lg:text-[34px]">My Earnings</h1>
-
-      {/* The app puts search and filter in the header, above the totals; desktop keeps them by the list. */}
-      <div className="mb-5 lg:hidden">
-        <SearchAndFilter
-          searchText={searchText}
-          setSearchText={setSearchText}
-          filters={filters}
-          setFilters={setFilters}
-          active={filtered}
-        />
+      {/* The app puts search and filter in the header, above the totals: on phones the filter sits by the title and
+          the search is the header's magnifier. Desktop keeps both by the list. */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">My Earnings</h1>
+        <div className="lg:hidden">
+          <EarningsFilter filters={filters} setFilters={setFilters} active={filtered} />
+        </div>
       </div>
 
       {summary.data ? <SummaryHeader summary={summary.data} /> : null}
@@ -223,8 +221,9 @@ function SearchAndFilter({
   active: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <label className="relative block min-w-0 flex-1 lg:w-[340px] lg:flex-none">
+    <div className="flex items-center justify-end gap-2">
+      {/* Phones: the header's magnifier searches this list; the box shows from desktop up (filter stays). */}
+      <label className="relative block min-w-0 flex-1 max-lg:hidden lg:w-[340px] lg:flex-none">
         <span className="sr-only">Search by client name</span>
         <input
           type="search"
@@ -232,7 +231,7 @@ function SearchAndFilter({
           onChange={e => setSearchText(e.target.value)}
           placeholder="Search"
           enterKeyHint="search"
-          className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary"
+          className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-12 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary lg:h-11 lg:border-primary lg:bg-app-secondary [&::-webkit-search-cancel-button]:hidden"
         />
         {searchText ? (
           <button
@@ -247,18 +246,32 @@ function SearchAndFilter({
           <Search className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
         )}
       </label>
-      <SortSheet
-        value={filters}
-        defaultSort="all"
-        active={active}
-        onApply={setFilters}
-        options={EARNING_FILTERS}
-        title="Sort & Filter"
-        choiceLabel="Earning type"
-        statuses={EARNING_STATUSES}
-        amountRange
-      />
+      <EarningsFilter filters={filters} setFilters={setFilters} active={active} />
     </div>
+  );
+}
+
+function EarningsFilter({
+  filters,
+  setFilters,
+  active,
+}: {
+  filters: SortFilter<EarningFilter>;
+  setFilters: (v: SortFilter<EarningFilter>) => void;
+  active: boolean;
+}) {
+  return (
+    <SortSheet
+      value={filters}
+      defaultSort="all"
+      active={active}
+      onApply={setFilters}
+      options={EARNING_FILTERS}
+      title="Sort & Filter"
+      choiceLabel="Earning type"
+      statuses={EARNING_STATUSES}
+      amountRange
+    />
   );
 }
 

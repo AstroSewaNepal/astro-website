@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Check, Copy, Ellipsis, Share, SquarePlus, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, Ellipsis, Menu, Share, SquarePlus, X } from 'lucide-react';
 
 import type { HomeScreenState } from '@/hooks/use-home-screen';
 import type { PrivateKind } from '@/lib/account/nav';
@@ -14,56 +14,102 @@ const iconClass = 'inline h-[18px] w-[18px] -translate-y-px text-[#0a64d8]';
 const ShareIcon = () => <Share className={iconClass} strokeWidth={2} aria-label="Share" />;
 const AddIcon = () => <SquarePlus className={iconClass} strokeWidth={2} aria-hidden />;
 const MoreIcon = () => <Ellipsis className={iconClass} strokeWidth={2.5} aria-label="More" />;
+const PageMenuIcon = () => <Menu className={iconClass} strokeWidth={2.5} aria-label="Menu" />;
+const ViewMoreIcon = () => (
+  <ChevronDown className={iconClass} strokeWidth={2.5} aria-label="View More" />
+);
 
 function stepsFor(state: HomeScreenState): Step[] {
-  const addSteps: Step[] = [
-    {
-      text: (
-        <>
-          Scroll down and tap <b>Add to Home Screen</b> <AddIcon />.
-        </>
-      ),
-    },
-    {
-      text: (
-        <>
-          Tap <b>Add</b> at the top right.
-        </>
-      ),
-    },
-    {
-      text: (
-        <>
-          Open <b>AstroSewa</b> from the new icon on your Home Screen. If it asks, sign in again.
-        </>
-      ),
-    },
-  ];
+  const openStep: Step = {
+    text: (
+      <>
+        Open <b>AstroSewa</b> from its new icon (sign in again if asked).
+      </>
+    ),
+  };
+  const addStep: Step = {
+    text: (
+      <>
+        Tap <b>Add to Home Screen</b> <AddIcon />, then <b>Add</b>.
+      </>
+    ),
+  };
+  // iPhone Safari 26+ (as tested on an iPhone 16 Pro Max, 2026-12-16): ≡ in the address bar -> Share -> View More.
+  if (state.browser === 'safari' && state.device === 'iphone' && state.pageMenu) {
+    return [
+      {
+        text: (
+          <>
+            Tap <PageMenuIcon /> in the address bar at the bottom.
+          </>
+        ),
+      },
+      {
+        text: (
+          <>
+            Tap <b>Share</b> <ShareIcon />.
+          </>
+        ),
+      },
+      {
+        text: (
+          <>
+            Tap <b>View More</b> <ViewMoreIcon />.
+          </>
+        ),
+      },
+      addStep,
+      openStep,
+    ];
+  }
   if (state.browser === 'safari') {
     const where = state.device === 'ipad' ? 'at the top right' : 'at the bottom of Safari';
     return [
       {
         text: (
           <>
-            Tap the <b>Share</b> button <ShareIcon /> {where}. Can&apos;t see it? Tap <MoreIcon />{' '}
-            first.
+            Tap <b>Share</b> <ShareIcon /> {where} (behind <MoreIcon /> if you can&apos;t see it).
           </>
         ),
       },
-      ...addSteps,
+      addStep,
+      openStep,
     ];
   }
   return [
     {
       text: (
         <>
-          Tap the <b>Share</b> button <ShareIcon /> next to the address bar (or in the <MoreIcon />{' '}
-          menu).
+          Tap <b>Share</b> <ShareIcon /> next to the address bar (or in the <MoreIcon /> menu).
         </>
       ),
     },
-    ...addSteps,
+    addStep,
+    openStep,
   ];
+}
+
+/** Why bother (CEO, 2026-12-16): the web app's pluses over the store app, kept very short. */
+function Advantages({ kind }: { kind: PrivateKind }) {
+  const items = [
+    'No install needed',
+    'Updates on its own',
+    kind === 'astrologer' ? 'Booking & call alerts' : 'Booking & chat alerts',
+    'Almost no storage',
+  ];
+  return (
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-left">
+      {items.map(item => (
+        <li
+          key={item}
+          className="flex items-start gap-1.5 font-app text-[13.5px] leading-snug text-[#4a1a1a]"
+        >
+          <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#15B763]" strokeWidth={2.5} aria-hidden />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function CopyLink() {
@@ -107,12 +153,7 @@ export function HomeScreenGuide({
   /** Opened from the home banner: say the guide stays in Settings, so closing it loses nothing. */
   settingsHint?: boolean;
 }) {
-  const why =
-    kind === 'astrologer'
-      ? 'Open AstroSewa like an app, full screen from its own icon. On iPhone, alerts for new bookings and calls only work when you open AstroSewa from the Home Screen.'
-      : 'Open AstroSewa like an app, full screen from its own icon. On iPhone, notifications only work when you open AstroSewa from the Home Screen.';
-
-  let title = 'Add AstroSewa to your Home Screen';
+  let title = 'Want to use AstroSewa like an app?';
   let body: React.ReactNode;
   if (state.standalone) {
     title = "You're all set";
@@ -124,7 +165,7 @@ export function HomeScreenGuide({
   } else if (state.browser === 'in-app') {
     body = (
       <>
-        <p className="font-app text-[15px] leading-relaxed text-[#4a1a1a]">{why}</p>
+        <Advantages kind={kind} />
         <p className="font-app text-[15px] leading-relaxed text-[#4a1a1a]">
           This app&apos;s browser can&apos;t do it. Tap <MoreIcon /> and choose{' '}
           <b>Open in Safari</b> (or <b>Open in browser</b>), or copy the link and paste it into
@@ -136,8 +177,11 @@ export function HomeScreenGuide({
   } else {
     body = (
       <>
-        <p className="font-app text-[15px] leading-relaxed text-[#4a1a1a]">{why}</p>
-        <ol className="flex flex-col gap-3 text-left">
+        <Advantages kind={kind} />
+        <p className="-mb-1 text-left font-app text-[14px] font-semibold text-[#720A0B]">
+          Add it to your Home Screen:
+        </p>
+        <ol className="flex flex-col gap-2.5 text-left">
           {stepsFor(state).map((step, i) => (
             <li key={i} className="flex gap-3 font-app text-[15px] leading-snug text-[#4a1a1a]">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#720A0B] text-[13px] font-semibold text-white">
@@ -177,7 +221,7 @@ export function HomeScreenGuide({
             height={60}
             className="mx-auto rounded-[14px] shadow-[0_2px_8px_rgba(92,56,23,0.18)]"
           />
-          <DialogPrimitive.Title className="font-app text-[21px] font-semibold leading-snug text-[#720A0B]">
+          <DialogPrimitive.Title className="font-app text-[21px] font-semibold leading-snug text-[#720A0B] text-balance">
             {title}
           </DialogPrimitive.Title>
           {body}
@@ -186,7 +230,7 @@ export function HomeScreenGuide({
           </DialogPrimitive.Close>
           {settingsHint && !state.standalone ? (
             <p className="-mt-1 font-app text-[13px] leading-relaxed text-[#7a5a4a]">
-              No rush: this guide is always in <b>Settings</b>, so it&apos;s fine to close it.
+              You can open this guide again at any time from <b>Settings</b>.
             </p>
           ) : null}
         </DialogPrimitive.Content>

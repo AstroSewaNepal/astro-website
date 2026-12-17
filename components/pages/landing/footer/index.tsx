@@ -60,7 +60,8 @@ const QUICK_LINKS: FooterLink[] = [
   { href: '/free-kundali', label: 'Free Kundali' },
   { href: '/kundali-matching', label: 'Free Kundali Matching' },
   { href: '/horoscope', label: 'Horoscope' },
-  { href: '/', label: 'Talk to Astrologer' },
+  // The astrologer list, not the landing page: logged-in users reach the landing only by the logo or 'Landing Page'.
+  { href: '/astrologers', label: 'Talk to Astrologer' },
   { href: '/puja-bidhi', label: 'Puja Bidhi' },
   { href: '/blogs', label: 'Blog' },
 ];
