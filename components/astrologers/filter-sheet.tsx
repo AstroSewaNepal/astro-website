@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Check, SlidersHorizontal, X } from 'lucide-react';
+import { Check, Funnel, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import {
@@ -85,7 +85,7 @@ export function FilterSheet({
         </DialogPrimitive.Trigger>
       ) : (
         <DialogPrimitive.Trigger className="flex h-[48px] shrink-0 items-center gap-2 rounded-full border border-[#c9837a] px-5 font-app text-[16px] text-primary">
-          <SlidersHorizontal className="h-5 w-5" aria-hidden />
+          <Funnel className="h-5 w-5" aria-hidden />
           Filter
           {count ? (
             <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs text-white">

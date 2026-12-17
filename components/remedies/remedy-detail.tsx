@@ -85,7 +85,9 @@ function Detail({ remedy }: { remedy: Remedy }) {
   const inStock = remedy.stock > 0;
   return (
     <div className="flex w-full flex-col">
-      <div className="mb-3 flex items-center justify-between gap-3">
+      {/* Desktop only (no back in its top bar): "‹ Category" and the cart. Phones: the header's back arrow is the way
+          up and the cart sits beside Share by the name (it doubled up here, Rabin 2026-12-17). */}
+      <div className="mb-3 flex items-center justify-between gap-3 max-lg:hidden">
         {remedy.category?.categoryId ? (
           <Link
             href={paths.category(remedy.category.categoryId)}
@@ -126,6 +128,9 @@ function Detail({ remedy }: { remedy: Remedy }) {
               price={price}
               className="h-[42px] w-[42px] rounded-full border border-[#BE7B71] bg-[#FFFAE6] transition-colors hover:bg-[#F1DBD7]"
             />
+            <div className="shrink-0 empty:hidden lg:hidden">
+              <CartButton />
+            </div>
           </div>
           {remedy.subtitle ? (
             <p className="mt-1 text-[16px] text-[#79787A] lg:text-[17px]">{remedy.subtitle}</p>

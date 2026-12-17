@@ -47,6 +47,7 @@ import {
   type ConsultationGroup,
   PAGE_LIMIT,
   PLAN_VIEWS,
+  priceChip,
   searchPath,
   type PlanView,
   type SortOption,
@@ -330,10 +331,11 @@ export function AstrologerConsultations({
 
 const icons = { video: Video, chat: MessageCircle, date: CalendarDays, time: Clock3 } as const;
 
-/** A past session: the client, length, day, time, the free chat chip and its buttons (the app's SuccessCard). */
+/** A past session: the client, length, day, time with the price / free chat chip, and its buttons (the app's SuccessCard). */
 function PastBookingCard({ booking: b }: { booking: AstrologerBooking }) {
   const { name, photo } = clientShown(b);
-  const chip = bookingChip(b);
+  // Free chats: "Free · 5 min"; paid sessions: their price, "NPR 850 / paid", like the client's card (Rabin, 2026-12-17).
+  const chip = bookingChip(b) ?? (priceChip(b.package) || null);
   return (
     <article className={cardClass}>
       <div className={detailsClass}>
@@ -341,17 +343,25 @@ function PastBookingCard({ booking: b }: { booking: AstrologerBooking }) {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className={nameClass}>{name}</span>
           <div className={linesClass}>
-            {bookingLines(b).map(line => (
-              <CardLine key={line.icon} icon={icons[line.icon]}>
-                {line.text}
-              </CardLine>
-            ))}
+            {bookingLines(b).map(line =>
+              // The chip sits beside the time, like the plan card's beside "1 of 12 used" (Rabin, 2026-12-17).
+              line.icon === 'time' && chip ? (
+                <div
+                  key={line.icon}
+                  className="flex flex-wrap items-center justify-between gap-2 lg:justify-start"
+                >
+                  <CardLine icon={icons[line.icon]}>{line.text}</CardLine>
+                  <span className={clsx(chipClass, '-my-1 text-[12px] lg:my-0 lg:text-[13px]')}>
+                    {chip}
+                  </span>
+                </div>
+              ) : (
+                <CardLine key={line.icon} icon={icons[line.icon]}>
+                  {line.text}
+                </CardLine>
+              ),
+            )}
           </div>
-          {chip ? (
-            <span className={clsx(chipClass, 'mt-1 self-start text-[12px] lg:text-[13px]')}>
-              {chip}
-            </span>
-          ) : null}
         </div>
       </div>
       <div className={actionsClass}>
@@ -371,7 +381,7 @@ function PastBookingCard({ booking: b }: { booking: AstrologerBooking }) {
 
 /**
  * A plan a client bought from this astrologer: who, what (sessions x minutes, plan length, end date), how much is used
- * and paid (chip beside the count, like the client's card). Bottom row: the chat history with this client (CEO,
+ * and paid (chip beside the count, like the client's card). Bottom row: the chat history with this client (solid, CEO,
  * 2026-12-16; greyed out before any booking) and where the plan stands. Sessions are booked by the client.
  */
 function SoldPlanCard({ plan: p }: { plan: SoldPlan }) {
@@ -412,7 +422,7 @@ function SoldPlanCard({ plan: p }: { plan: SoldPlan }) {
       </div>
       <div className={clsx(actionsClass, 'items-center')}>
         {p.chatBookingId ? (
-          <Link href={chatPath(p.chatBookingId, 'astrologer')} className={outlineButton}>
+          <Link href={chatPath(p.chatBookingId, 'astrologer')} className={solidButton}>
             <ChatIcon className="h-[18px] w-[18px]" />
             Chat
           </Link>

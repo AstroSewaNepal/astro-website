@@ -329,7 +329,7 @@ export function ConsultationChat({
   const autoBlocked = autoWanted && !!liveNote;
   useEffect(() => {
     if (!autoCall || (!autoStart && !autoBlocked)) return;
-     
+
     setAutoCallDone(true);
     if (autoBlocked) setCallsNote(liveNote);
     else startCall(autoCall);
@@ -376,7 +376,10 @@ export function ConsultationChat({
       : ASTROLOGER_HOME;
   // Book Again on a client's ended chat, unless the astrologer's account is gone.
   const bookAgain =
-    isClient && phase === 'ended' && booking.data && !astrologerShown(booking.data as Consultation).gone
+    isClient &&
+    phase === 'ended' &&
+    booking.data &&
+    !astrologerShown(booking.data as Consultation).gone
       ? packagesPath(
           booking.data.astrologerId,
           booking.data.subscriptionId ? 'subscription' : 'perSession',
@@ -617,7 +620,8 @@ export function ConsultationChat({
             )}
             <p className="max-w-md text-[14px] text-[#3b3b3b]">{closedNote.text}</p>
             {bookAgain || canReview ? (
-              <div className="mt-1 flex items-center gap-5 text-[14px] font-semibold text-[#720A0B]">
+              // Shaped like the Active / Ended switch (PillTabs) so both read as buttons (boss, 2026-12-17).
+              <div className="mt-1 flex w-full max-w-md gap-1.5 rounded-full border border-app-primary-400 bg-app-secondary p-2 font-raleway text-[14px] font-semibold sm:text-[15px]">
                 {canReview ? (
                   <button
                     type="button"
@@ -625,7 +629,7 @@ export function ConsultationChat({
                       setReviewAsked(true);
                       setReview('pending');
                     }}
-                    className="hover:underline"
+                    className="h-10 min-w-0 flex-1 truncate rounded-full px-2 text-primary transition-colors hover:bg-app-primary-800/5"
                   >
                     Leave a Review
                   </button>
@@ -633,7 +637,7 @@ export function ConsultationChat({
                 {bookAgain ? (
                   <Link
                     href={bookAgain}
-                    className="rounded-full bg-[#720A0B] px-5 py-1.5 text-[#F8F3DF] hover:bg-[#611508]"
+                    className="flex h-10 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-primary px-2 text-app-secondary transition-colors hover:bg-[#611508]"
                   >
                     Book Again
                   </Link>

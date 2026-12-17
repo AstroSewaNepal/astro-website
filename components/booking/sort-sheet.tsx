@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { Funnel, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { SORT_OPTIONS, type SortOption } from '@/lib/booking/consultations';
@@ -64,7 +64,7 @@ export function SortSheet<T extends string = SortOption>({
         aria-label={title === 'Sort & Filter' ? 'Sort and filter' : title}
         className="relative flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-[#c9837a] text-primary lg:h-11 lg:w-11 lg:border-primary lg:bg-[#F8F3DF]"
       >
-        <SlidersHorizontal className="h-5 w-5" aria-hidden />
+        <Funnel className="h-5 w-5" aria-hidden />
         {active ? (
           <span
             className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary"
