@@ -377,7 +377,10 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
         </nav>
       </aside>
 
-      <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 py-3 font-app lg:py-8">
+      <main
+        data-app-main
+        className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 pb-3 pt-2 font-app lg:py-8"
+      >
         {/* Only sub-pages get back (it goes up one level): first-level pages have the sidebar on desktop and the
             tabs/drawer on phones, where back would just repeat Home. Pages put it beside their title (BackChevron);
             the old row only shows, once mounted, where none did. */}

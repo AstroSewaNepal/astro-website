@@ -1074,3 +1074,18 @@ a *,
     display: none;
   }
 }
+
+/* Page titles on phones/tablets (Rabin, 2026-12-17: too much space above and below them). Web-app pages
+   (data-app-main on AccountShell's and ClientShellLayout's <main>, which also start 8px under the header now): a
+   tighter line (28px text on 34px, not the default 42px) and 12px after the title or its row of buttons, instead of
+   each page's own 16-24px. Unlayered, so it beats the mb-* utilities; desktop keeps them. mb-0 titles sit in a gap
+   layout and keep none. */
+@media (width < 64rem) {
+  [data-app-main] h1 {
+    line-height: 1.2;
+  }
+  [data-app-main] :is(.flex-col, :not(.flex)) > h1:not(.mb-0),
+  [data-app-main] .flex:not(.flex-col):has(> h1) {
+    margin-bottom: 0.75rem;
+  }
+}

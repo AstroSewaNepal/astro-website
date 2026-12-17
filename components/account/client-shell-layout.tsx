@@ -15,7 +15,10 @@ export async function ClientShellLayout({ children }: { children: React.ReactNod
       {isClient ? (
         <AccountShell kind="client">{children}</AccountShell>
       ) : (
-        <main className="container mx-auto w-full min-w-0 flex-1 px-4 pb-12 pt-3 font-app lg:px-0">
+        <main
+          data-app-main
+          className="container mx-auto w-full min-w-0 flex-1 px-4 pb-12 pt-2 font-app lg:px-0 lg:pt-3"
+        >
           {children}
         </main>
       )}
