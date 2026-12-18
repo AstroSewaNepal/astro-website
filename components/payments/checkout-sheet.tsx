@@ -62,7 +62,8 @@ export function CheckoutSheet({
   const backend = useBackendClient();
   const router = useRouter();
   const { countryCode } = useBuyerCountry();
-  const [choice, setChoice] = useState<Gateway | null>(null);
+  // 'test': the test server's stand-in payment (no gateway, no money), offered only where the server has it on.
+  const [choice, setChoice] = useState<Gateway | 'test' | null>(null);
   const [qr, setQr] = useState<{
     pidx: string;
     qrMessage: string;
@@ -78,6 +79,16 @@ export function CheckoutSheet({
     enabled: purchase !== null,
   });
   const cardOn = cards.data?.enabled === true;
+  // Test pay exists for live calls only, and only on a server that has it switched on (never production).
+  const testPayFor = purchase?.kind === 'live-call' ? purchase : null;
+  const testPayOffer = useQuery({
+    queryKey: ['payments', 'test-pay-availability'],
+    queryFn: () => backend.bare.get<{ enabled?: boolean }>('/live/payments/test-pay/availability'),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    enabled: testPayFor !== null,
+  });
+  const testPayOn = testPayFor !== null && testPayOffer.data?.enabled === true;
   const localOk = localGatewaysTake(currency);
 
   const start = useMutation({
@@ -116,13 +127,38 @@ export function CheckoutSheet({
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  const busy = start.isPending || leaving;
+  // Test pay: the server records the slot as paid and seats the caller in one step, so it ends like a settled
+  // Fonepay payment (the stream keeps playing).
+  const testPay = useMutation({
+    mutationFn: () =>
+      // The same body as the gateways' (the room, call type and the price shown).
+      backend.bare.post<{ pidx: string; position: number; queueId: string }>(
+        '/live/payments/test-pay/initiate',
+        startRequest(purchase!, 'esewa', countryCode).body,
+      ),
+    onSuccess: seat => {
+      onFonepaySettled?.(seat.pidx, {
+        status: 'Completed',
+        purpose: 'live-call',
+        fulfilment: {
+          status: 'done',
+          resultId: seat.queueId,
+          reference: String(seat.position),
+          message: null,
+        },
+        failureReason: null,
+      });
+    },
+  });
+
+  const busy = start.isPending || leaving || testPay.isPending;
   const close = () => {
     if (busy) return;
     // A fresh sheet next time it opens.
     setChoice(null);
     setQr(null);
     start.reset();
+    testPay.reset();
     onClose();
   };
 
@@ -274,19 +310,48 @@ export function CheckoutSheet({
                 </section>
               ) : null}
 
-              {start.isError ? (
+              {testPayOn ? (
+                <section className="flex flex-col gap-2.5">
+                  <h2 className="font-raleway text-[18px] font-semibold text-primary">
+                    Test Payment
+                  </h2>
+                  <button
+                    type="button"
+                    aria-pressed={choice === 'test'}
+                    disabled={busy}
+                    onClick={() => setChoice('test')}
+                    className={clsx(
+                      'flex w-full flex-col gap-1 rounded-lg border px-4 py-3 text-left',
+                      choice === 'test' ? 'border-2 border-[#BE7B71]' : 'border-primary',
+                    )}
+                  >
+                    <span className="font-raleway text-[16px] font-semibold text-[#1C1C1C]">
+                      Test pay
+                    </span>
+                    <span className="text-[12px] text-[#6d6d6d]">
+                      For testing only: no money is taken.
+                    </span>
+                  </button>
+                </section>
+              ) : null}
+
+              {start.isError || testPay.isError ? (
                 <p
                   role="alert"
                   className="rounded-xl bg-[#fdecea] px-3 py-2 text-[14px] text-[#4a1a1a]"
                 >
-                  {start.error.message || 'Could not start the payment. Please try again.'}
+                  {(start.error ?? testPay.error)?.message ||
+                    'Could not start the payment. Please try again.'}
                 </p>
               ) : null}
 
               <button
                 type="button"
-                disabled={!choice || busy || (choice !== 'card' && !localOk)}
-                onClick={() => choice && start.mutate(choice)}
+                disabled={!choice || busy || (choice !== 'card' && choice !== 'test' && !localOk)}
+                onClick={() => {
+                  if (choice === 'test') testPay.mutate();
+                  else if (choice) start.mutate(choice);
+                }}
                 className="flex h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-[17px] text-white disabled:opacity-60"
               >
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
