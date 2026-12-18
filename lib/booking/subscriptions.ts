@@ -70,7 +70,8 @@ export function shortDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-/** "NPR 10200 / paid" (the app rounds the amount). */
+/** "NPR 10200 / paid" (the app rounds the amount); "Free" for a plan that cost nothing. */
 export function paidLabel(amount: Price | null | undefined): string {
-  return amount ? `${amount.currency} ${Math.round(amount.value)} / paid` : '';
+  if (!amount) return '';
+  return amount.value === 0 ? 'Free' : `${amount.currency} ${Math.round(amount.value)} / paid`;
 }
