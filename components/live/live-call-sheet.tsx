@@ -96,6 +96,11 @@ export function LiveCallSheet({
         priceLabel={priceText ?? ''}
         currency={price?.currency ?? null}
         backHref={livePath(room.astrologerId)}
+        summary={[
+          { label: 'Call type', value: callTypeTitle(purchase.callType) },
+          { label: 'Duration', value: `${CALL_SLOT_MINUTES} minutes` },
+          { label: 'Amount', value: priceText ?? '…' },
+        ]}
         note="You will join the queue after payment. You'll be notified when it's your turn."
         onBack={() => setPaying(false)}
         onClose={close}

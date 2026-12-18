@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { bookedDestination } from '@/lib/live/book-later';
 import { BackendError } from '@/lib/backend/client';
 import { consultationsPath } from '@/lib/booking/consultations';
 import { livePath } from '@/lib/live/feed';
@@ -248,9 +249,10 @@ function Verdict({
       }
       // Every other purchase, done: on to where it shows, like the stream ones (boss, 2026-12-17). Only problems and
       // waits stay on this page.
-      if (kind === 'package') return <GoOn href="/client/consultations" to="My Consultations" />;
+      if (kind === 'package')
+        return <GoOn href="/client/consultations" to="My Consultations" booking />;
       if (kind === 'plan') {
-        return <GoOn href={consultationsPath('subscription')} to="your subscriptions" />;
+        return <GoOn href={consultationsPath('subscription')} to="your subscriptions" booking />;
       }
       if (kind === 'remedy') return <GoOn href={ORDERS_PATH} to="My Orders" />;
       if (kind === 'gift') {
@@ -304,11 +306,23 @@ function Verdict({
 }
 
 /** A finished purchase: says so for a moment and moves on, replacing this page in the history (Back skips it). */
-function GoOn({ href, to }: { href: string; to: string }) {
+function GoOn({ href, to, booking = false }: { href: string; to: string; booking?: boolean }) {
   const router = useRouter();
+  const backend = useBackendClient();
   useEffect(() => {
-    router.replace(href);
-  }, [href, router]);
+    if (!booking) {
+      router.replace(href);
+      return;
+    }
+    // A consultation paid for from a live stream's Book Later: back to the stream when it is still on.
+    let gone = false;
+    void bookedDestination(backend, href).then(dest => {
+      if (!gone) router.replace(dest);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [href, router, backend, booking]);
   return <Result icon="wait" title="Payment confirmed" text={`Taking you to ${to}...`} />;
 }
 

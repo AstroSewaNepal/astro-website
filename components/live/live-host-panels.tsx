@@ -208,11 +208,13 @@ export function HostViewersDialog({
               ) : shown.length === 0 ? (
                 <EmptyNote title="No viewers match your search" hint="Try a different name." />
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-2.5">
                   {shown.map(viewer => (
-                    <li key={viewer.id} className="flex items-center gap-3 rounded-xl border border-app-primary-100 bg-app-neutral-100/70 px-3 py-2">
-                      <Initial name={viewer.name} />
-                      <p className="min-w-0 flex-1 truncate font-app text-[15px] font-medium text-primary">{viewer.name}</p>
+                    <li key={viewer.id} className="flex items-center gap-3 rounded-[8px] border border-[#E5E5E5] bg-white p-3.5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-secondary font-app text-[16px] font-bold text-primary">
+                        {viewer.name.charAt(0).toUpperCase() || '?'}
+                      </span>
+                      <p className="min-w-0 flex-1 truncate font-app text-[14px] font-medium leading-5 text-primary">{viewer.name}</p>
                       <button
                         type="button"
                         onClick={() => {
@@ -220,7 +222,7 @@ export function HostViewersDialog({
                           setTarget(viewer);
                         }}
                         disabled={state.kicking !== null}
-                        className="shrink-0 rounded-full bg-primary px-3.5 py-1.5 font-app text-[13px] font-semibold text-white disabled:opacity-60"
+                        className="flex h-[34px] min-w-[76px] shrink-0 items-center justify-center rounded-[8px] bg-primary px-3 font-app text-[13px] font-semibold text-white disabled:opacity-70"
                       >
                         Remove
                       </button>

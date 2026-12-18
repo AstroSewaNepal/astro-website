@@ -38,6 +38,7 @@ export function CheckoutSheet({
   onClose,
   onBack,
   note,
+  summary,
   onFonepaySettled,
 }: {
   /** null = closed */
@@ -53,6 +54,11 @@ export function CheckoutSheet({
   onBack?: () => void;
   /** A line under the price, before the gateways. */
   note?: string;
+  /**
+   * What is bought as the app's summary card (label on the left, value on the right) in place of the one-line
+   * title and price: the live call's Call type / Duration / Amount.
+   */
+  summary?: { label: string; value: string }[];
   /**
    * The Fonepay QR settled: the caller shows the verdict itself and the buyer stays on this page (a live stream
    * keeps playing). Without it the buyer goes to the return page.
@@ -83,7 +89,8 @@ export function CheckoutSheet({
   const testPayFor = purchase?.kind === 'live-call' ? purchase : null;
   const testPayOffer = useQuery({
     queryKey: ['payments', 'test-pay-availability'],
-    queryFn: () => backend.bare.get<{ enabled?: boolean }>('/live/payments/test-pay/availability'),
+    // Not `bare`: unlike the card route, the test-pay routes answer in the usual { data } envelope.
+    queryFn: () => backend.get<{ enabled?: boolean }>('/live/payments/test-pay/availability'),
     staleTime: 5 * 60 * 1000,
     retry: false,
     enabled: testPayFor !== null,
@@ -132,7 +139,7 @@ export function CheckoutSheet({
   const testPay = useMutation({
     mutationFn: () =>
       // The same body as the gateways' (the room, call type and the price shown).
-      backend.bare.post<{ pidx: string; position: number; queueId: string }>(
+      backend.post<{ pidx: string; position: number; queueId: string }>(
         '/live/payments/test-pay/initiate',
         startRequest(purchase!, 'esewa', countryCode).body,
       ),
@@ -184,7 +191,8 @@ export function CheckoutSheet({
             ) : (
               <span className="w-6" />
             )}
-            <DialogPrimitive.Title className="font-raleway text-[22px] font-semibold text-primary">
+            {/* The app's sheet title: 16/22 semibold maroon. */}
+            <DialogPrimitive.Title className="text-[16px] font-semibold leading-[22px] text-app-primary-800">
               {qr ? 'Pay with Fonepay' : 'Payment Options'}
             </DialogPrimitive.Title>
             <DialogPrimitive.Close
@@ -195,12 +203,36 @@ export function CheckoutSheet({
               <X className="h-5 w-5" />
             </DialogPrimitive.Close>
           </div>
-          <p id="checkout-price" className="mt-1 text-center text-[15px] text-[#4a4a4a]">
-            {title} · <b className="text-primary">{priceLabel}</b>
-          </p>
+          {summary && !qr ? (
+            // The app's summary card: white, 14px padding, rows 10px apart.
+            <dl
+              id="checkout-price"
+              className="mt-3 flex flex-col gap-2.5 rounded-[8px] border border-[#E5E5E5] bg-white p-3.5"
+            >
+              {summary.map(row => (
+                <div key={row.label} className="flex items-center justify-between gap-3">
+                  <dt className="text-[12px] leading-4 text-[#6d6d6d]">{row.label}</dt>
+                  <dd className="text-[14px] font-medium leading-5 text-app-primary-800">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p id="checkout-price" className="mt-1 text-center text-[15px] text-[#4a4a4a]">
+              {title} · <b className="text-primary">{priceLabel}</b>
+            </p>
+          )}
 
           {note && !qr ? (
-            <p className="mt-2 text-center text-[14px] text-[#6d6d6d]">{note}</p>
+            <p
+              className={clsx(
+                'text-[#6d6d6d]',
+                summary ? 'mt-4 text-[12px] leading-5' : 'mt-2 text-center text-[14px]',
+              )}
+            >
+              {note}
+            </p>
           ) : null}
 
           {qr ? (
@@ -219,10 +251,10 @@ export function CheckoutSheet({
             />
           ) : (
             <div className="mt-4 flex min-h-0 flex-col gap-4 overflow-y-auto">
+              {/* The app's method tiles: white, 8px corners, 132 x 80 with the logo over the name; section labels in
+                  16px medium. */}
               <section className="flex flex-col gap-2.5">
-                <h2 className="font-raleway text-[18px] font-semibold text-primary">
-                  Local Payment
-                </h2>
+                <h2 className={SECTION_LABEL}>Local Payment</h2>
                 {!localOk ? (
                   <p className="text-[14px] text-[#6d6d6d]">
                     {cardOn
@@ -230,7 +262,7 @@ export function CheckoutSheet({
                       : `eSewa and Fonepay only accept NPR, and this price is in ${currency}. Payment in ${currency} isn't available yet.`}
                   </p>
                 ) : null}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex gap-2">
                   <Tile
                     selected={choice === 'esewa'}
                     disabled={!localOk || busy}
@@ -246,7 +278,7 @@ export function CheckoutSheet({
                     onClick={() => setChoice('fonepay')}
                     label="Fonepay"
                   >
-                    <span aria-hidden className="text-[18px] font-semibold">
+                    <span aria-hidden className="text-[16px] font-semibold leading-[22px]">
                       <span className="text-[#0a0d12]">fone</span>
                       <span className="text-[#ce2027]">pay</span>
                     </span>
@@ -256,25 +288,23 @@ export function CheckoutSheet({
 
               {cardOn ? (
                 <section className="flex flex-col gap-2.5">
-                  <h2 className="font-raleway text-[18px] font-semibold text-primary">
-                    Global Payment
-                  </h2>
+                  <h2 className={SECTION_LABEL}>Global Payment</h2>
                   <button
                     type="button"
                     aria-pressed={choice === 'card'}
                     disabled={busy}
                     onClick={() => setChoice('card')}
                     className={clsx(
-                      'flex w-full flex-col gap-2 rounded-lg border px-4 py-3 text-left',
-                      choice === 'card' ? 'border-2 border-[#BE7B71]' : 'border-primary',
+                      'flex h-20 w-full flex-col justify-center gap-2 rounded-[8px] border bg-white px-4 text-left',
+                      choice === 'card' ? 'border-2 border-[#BE7B71]' : 'border-app-primary-800',
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-raleway text-[16px] font-semibold text-[#1C1C1C]">
+                      <span className="font-raleway text-[16px] font-semibold leading-[22px] text-app-primary-800">
                         Credit / Debit Card
                       </span>
                       <span
-                        className="flex items-center gap-1.5"
+                        className="flex items-center gap-2"
                         aria-label="Visa, Mastercard, Amex, UnionPay"
                       >
                         {/* eslint-disable @next/next/no-img-element -- static logos */}
@@ -312,20 +342,18 @@ export function CheckoutSheet({
 
               {testPayOn ? (
                 <section className="flex flex-col gap-2.5">
-                  <h2 className="font-raleway text-[18px] font-semibold text-primary">
-                    Test Payment
-                  </h2>
+                  <h2 className={SECTION_LABEL}>Test Payment</h2>
                   <button
                     type="button"
                     aria-pressed={choice === 'test'}
                     disabled={busy}
                     onClick={() => setChoice('test')}
                     className={clsx(
-                      'flex w-full flex-col gap-1 rounded-lg border px-4 py-3 text-left',
-                      choice === 'test' ? 'border-2 border-[#BE7B71]' : 'border-primary',
+                      'flex w-full flex-col gap-1 rounded-[8px] border bg-white px-4 py-3 text-left',
+                      choice === 'test' ? 'border-2 border-[#BE7B71]' : 'border-app-primary-800',
                     )}
                   >
-                    <span className="font-raleway text-[16px] font-semibold text-[#1C1C1C]">
+                    <span className="text-[16px] font-semibold leading-[22px] text-app-primary-800">
                       Test pay
                     </span>
                     <span className="text-[12px] text-[#6d6d6d]">
@@ -352,7 +380,8 @@ export function CheckoutSheet({
                   if (choice === 'test') testPay.mutate();
                   else if (choice) start.mutate(choice);
                 }}
-                className="flex h-[52px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-[17px] text-white disabled:opacity-60"
+                // The app's large button: 58px, Raleway 20/26, light maroon while it can't be pressed.
+                className="flex h-[58px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-raleway text-[20px] font-medium leading-[26px] text-app-secondary disabled:bg-app-primary-400"
               >
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
                 {leaving ? 'Opening the payment page...' : 'Proceed to pay'}
@@ -364,6 +393,8 @@ export function CheckoutSheet({
     </DialogPrimitive.Root>
   );
 }
+
+const SECTION_LABEL = 'text-[16px] font-medium leading-5 text-app-primary-800';
 
 function Tile({
   selected,
@@ -386,15 +417,13 @@ function Tile({
       disabled={disabled}
       onClick={onClick}
       className={clsx(
-        'flex h-[72px] items-center justify-center gap-2 rounded-lg border',
-        selected && !disabled ? 'border-2 border-[#BE7B71]' : 'border-primary',
+        'flex h-20 w-[132px] max-w-[calc(50%-4px)] flex-col items-center justify-center gap-1 rounded-[8px] border bg-white',
+        selected && !disabled ? 'border-2 border-[#BE7B71]' : 'border-app-primary-800',
         disabled && 'opacity-40',
       )}
     >
       {children}
-      {label === 'eSewa' ? (
-        <span className="font-raleway text-[16px] font-semibold text-[#1C1C1C]">eSewa</span>
-      ) : null}
+      <span className="text-[16px] font-semibold leading-[22px] text-app-primary-800">{label}</span>
     </button>
   );
 }

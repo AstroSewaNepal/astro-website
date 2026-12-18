@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Check, Eye, Heart, ListOrdered, Loader2, Mic, MicOff, Minimize2, PhoneOff, Share2, SwitchCamera, Users, Video, VideoOff, Volume2, X } from 'lucide-react';
 
-import { Avatar, Centered, CountdownPill, LiveToast, type LiveToastMessage } from '@/components/live/live-bits';
+import { Avatar, Centered, CountdownPill, LiveQuickActions, LiveToast, MaskIcon, type LiveToastMessage } from '@/components/live/live-bits';
 import { LiveChatFeed, LiveComposer } from '@/components/live/live-chat';
 import { LIVE_ROOMS_KEY } from '@/components/live/live-feed';
 import { LiveGiftFloats } from '@/components/live/live-gift-floats';
@@ -230,10 +230,13 @@ export function LiveHost({ me }: { me: Me }) {
               <div className="pointer-events-auto min-w-0 flex-1">
                 <LiveChatFeed items={feed} className="max-h-[34vh]" roomName={state.room?.roomName} />
               </div>
-              <div className="pointer-events-auto">{actions}</div>
+              {/* The app's rail sits 6px from the screen edge (this block pads 12). */}
+              <div className="pointer-events-auto -mr-1.5">{actions}</div>
             </div>
-            <div className="pointer-events-auto">
-              <LiveComposer onSend={text => session?.sendChat(text) ?? false} />
+            {/* The app's bottom row: the message bar, then the heart count and share. */}
+            <div className="pointer-events-auto flex items-center gap-2">
+              <LiveComposer onSend={text => session?.sendChat(text) ?? false} className="min-w-0 flex-1" />
+              {session ? <HostQuickActions session={session} state={state} me={me} /> : null}
             </div>
           </div>
         ) : null}
@@ -439,43 +442,37 @@ function HostHeader({
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
       {!desktop ? (
+        // The app's host top bar (LiveOverlayHeader): the pill with the LIVE badge, the viewer list, End stream.
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onViewers}
-            aria-label={`${state.viewerCount} watching. Open the viewer list`}
-            className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-full bg-black/50 py-1 pl-1.5 pr-3 text-left"
-          >
-            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-primary">
-              <Avatar url={me.photo} name={me.name} size={32} />
-              <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded border border-white bg-primary px-1 font-app text-[8px] font-bold leading-[11px] text-white">
-                Live
-              </span>
-            </span>
+          <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-full bg-black/50 py-1 pl-2 pr-3">
+            <Avatar url={me.photo} name={me.name} size={36} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-app text-[13px] font-bold text-white">{me.name}</span>
-              <span className="flex items-center gap-1 truncate font-app text-[11px] font-medium text-white/70">
+              <span className="block truncate font-app text-[13px] font-bold leading-[18px] text-white">{me.name}</span>
+              <span className="flex items-center gap-1 truncate font-app text-[11px] font-medium leading-[15px] text-white/70">
                 {price}
                 <Eye className="h-3 w-3 shrink-0" aria-hidden />
                 {compactCount(state.viewerCount)}
               </span>
             </span>
-          </button>
+            <span className="ml-1 shrink-0 rounded-[6px] bg-[#FF2D55] px-2 py-[3px] font-app text-[10px] font-bold leading-[14px] tracking-[0.5px] text-white">
+              LIVE
+            </span>
+          </div>
           <button
             type="button"
-            onClick={onMinimise}
-            aria-label="Minimise: keep the stream in a small window"
+            onClick={onViewers}
+            aria-label={`${state.viewerCount} watching. Open the viewer list`}
             className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
           >
-            <Minimize2 className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+            <MaskIcon name="people" size={18} />
           </button>
           <button
             type="button"
             onClick={onClose}
             aria-label="End stream"
-            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
+            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 font-app text-[15px] font-bold text-white"
           >
-            <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+            ✕
           </button>
         </div>
       ) : (
@@ -489,18 +486,62 @@ function HostHeader({
           <Minimize2 className="h-4 w-4" strokeWidth={2.5} aria-hidden />
         </button>
       )}
-      {banner ? (
-        <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
-          <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          {banner ? (
+            <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
+              <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
+            </div>
+          ) : null}
+          {call?.kickAt ? <CountdownPill endsAt={call.kickAt} /> : null}
         </div>
-      ) : null}
-      {call?.kickAt ? <CountdownPill endsAt={call.kickAt} /> : null}
+        {/* Phones: under End stream, where the app keeps its second top-right button. Web only: keeps the stream in
+            the small window while the astrologer uses the rest of the site. */}
+        {!desktop ? (
+          <button
+            type="button"
+            onClick={onMinimise}
+            aria-label="Minimise: keep the stream in a small window"
+            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
+          >
+            <Minimize2 className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 // ---- Buttons ----
+
+/** The stream's link: the share sheet where there is one, else copied (the label says so for a moment). */
+function useHostShare(me: Me) {
+  const [shared, setShared] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}${livePath(me.id)}`;
+    try {
+      if (canUseShareSheet()) {
+        await navigator.share({ title: `${me.name} is live on AstroSewa`, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      setTimeout(() => setShared(false), 1500);
+    } catch {
+      // Share sheet closed: nothing to do.
+    }
+  };
+  return { shared, share };
+}
+
+/** Phones: the heart count and share beside the message bar, as on the viewer's side. */
+function HostQuickActions({ session, state, me }: { session: HostSession; state: HostState; me: Me }) {
+  const { shared, share } = useHostShare(me);
+  return (
+    <LiveQuickActions liked={state.hasLiked} count={compactCount(state.likeCount)} onLike={() => void session.like()} shared={shared} onShare={() => void share()} />
+  );
+}
 
 function HostActions({
   session,
@@ -521,22 +562,57 @@ function HostActions({
 }) {
   // Front/back only makes sense on phones and tablets.
   const [canFlip] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches);
-  const [shared, setShared] = useState(false);
-  const share = async () => {
-    const url = `${window.location.origin}${livePath(me.id)}`;
-    try {
-      if (canUseShareSheet()) {
-        await navigator.share({ title: `${me.name} is live on AstroSewa`, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShared(true);
-      setTimeout(() => setShared(false), 1500);
-    } catch {
-      // Share sheet closed: nothing to do.
-    }
-  };
+  const { shared, share } = useHostShare(me);
   const waiting = queueBadgeCount(state.queue?.entries);
+  if (!row) {
+    // Phones: the app's host rail (LiveHostControls): Mic, Camera, Flip, Queue and, during a call, End Call. 44px
+    // cream circles with the app's own icons; an off control is faded with a strike through it. Heart and share sit
+    // beside the message bar (HostQuickActions).
+    const railItem = 'relative flex flex-col items-center font-app text-[11px] font-semibold leading-[15px] text-white';
+    const railCircle = 'flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#8B5E3C] bg-[#F5F0E8] text-[#8B5E3C]';
+    const glyph = (name: string, muted: boolean) => (
+      <span className="relative flex items-center justify-center">
+        <MaskIcon name={name} className={muted ? 'opacity-50' : undefined} />
+        {muted ? <span className="absolute h-0.5 w-7 -rotate-45 bg-[#8B5E3C]" aria-hidden /> : null}
+      </span>
+    );
+    const flipOn = canFlip && state.cameraOn;
+    return (
+      <div className="flex flex-col items-center gap-1.5">
+        <button type="button" onClick={() => void session.toggleMic()} className={railItem} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
+          <span className={railCircle}>{glyph(state.micOn ? 'mic-on' : 'mic', !state.micOn)}</span>
+          Mic
+        </button>
+        <button type="button" onClick={() => void session.toggleCamera()} className={railItem} aria-pressed={!state.cameraOn} aria-label={state.cameraOn ? 'Turn camera off' : 'Turn camera on'}>
+          <span className={railCircle}>{glyph(state.cameraOn ? 'camera' : 'camera-off', !state.cameraOn)}</span>
+          Camera
+        </button>
+        <button type="button" onClick={() => void session.flipCamera()} disabled={!flipOn} className={railItem} aria-label="Switch camera">
+          <span className={railCircle}>{glyph('camera-flip', !flipOn)}</span>
+          Flip
+        </button>
+        <button type="button" onClick={onQueue} className={railItem} aria-label={`Call queue, ${waiting} waiting`}>
+          <span className={railCircle}>
+            <MaskIcon name="list-ordered" />
+          </span>
+          {waiting > 0 ? (
+            <span className="absolute -right-1.5 -top-1 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-primary px-1 font-app text-[9px] font-bold leading-none text-white">
+              {waiting}
+            </span>
+          ) : null}
+          Queue
+        </button>
+        {state.call ? (
+          <button type="button" onClick={onEndCall} disabled={state.endingCall} className={railItem} aria-label="End call">
+            <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-primary text-white">
+              <MaskIcon name="end-call" />
+            </span>
+            End Call
+          </button>
+        ) : null}
+      </div>
+    );
+  }
   const item = clsx('relative flex flex-col items-center gap-0.5 font-app text-[11px] font-semibold', row ? 'text-app-primary-900' : 'text-white');
   // Phones: a little smaller, so the whole column fits a short screen with the call's extra button.
   const size = row ? 'h-11 w-11' : 'h-10 w-10';

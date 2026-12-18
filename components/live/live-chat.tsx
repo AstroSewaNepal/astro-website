@@ -207,12 +207,20 @@ export function LiveComposer({
     <form
       onSubmit={submit}
       className={clsx(
-        'flex items-center gap-2 rounded-full py-1 pl-3 pr-1',
-        dark ? 'bg-black/80' : 'border border-[#BE7B71] bg-white',
+        'flex items-center gap-2 rounded-full',
+        // Dark (over the video): the app's LiveMessageBar, 12 x 4 padding around its 32px send button.
+        dark ? 'bg-black/[0.78] px-3 py-1' : 'border border-[#BE7B71] bg-white py-1 pl-3 pr-1',
         className,
       )}
     >
-      <MessageCircle className={clsx('h-5 w-5 shrink-0', dark ? 'text-[#D9B88A]' : 'text-primary')} aria-hidden />
+      {dark ? (
+        // The app's own glyph.
+        <span aria-hidden className="mr-0.5 shrink-0 text-[18px] leading-none">
+          💬
+        </span>
+      ) : (
+        <MessageCircle className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+      )}
       <input
         value={text}
         onChange={e => setText(e.target.value)}
@@ -222,17 +230,29 @@ export function LiveComposer({
         aria-label="Message"
         enterKeyHint="send"
         className={clsx(
-          'h-9 min-w-0 flex-1 bg-transparent font-app text-[15px] focus:outline-none',
-          dark ? 'text-white placeholder:text-white/60' : 'text-[#1C1C1C] placeholder:text-[#8a7a6a]',
+          'min-w-0 flex-1 bg-transparent font-app focus:outline-none',
+          // 16px, not the app's 14: an iPhone zooms the page when a smaller field is focused.
+          dark
+            ? 'h-8 text-[16px] text-white/75 placeholder:text-white/55'
+            : 'h-9 text-[15px] text-[#1C1C1C] placeholder:text-[#8a7a6a]',
         )}
       />
       <button
         type="submit"
         disabled={disabled || !text.trim()}
         aria-label="Send"
-        className={clsx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full disabled:opacity-40', dark ? 'text-white' : 'text-primary')}
+        className={clsx(
+          'flex shrink-0 items-center justify-center rounded-full disabled:opacity-40',
+          dark ? 'h-8 w-8 text-white/75' : 'h-9 w-9 text-primary',
+        )}
       >
-        <SendHorizontal className="h-5 w-5" aria-hidden />
+        {dark ? (
+          <span aria-hidden className="text-[18px] leading-none">
+            ➤
+          </span>
+        ) : (
+          <SendHorizontal className="h-5 w-5" aria-hidden />
+        )}
       </button>
     </form>
   );

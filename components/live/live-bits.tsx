@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
+import { Check, Heart } from 'lucide-react';
 
 import { countdownTone, formatCountdown } from '@/lib/live/ui';
 
@@ -72,4 +73,68 @@ export function Avatar({ url, name, size }: { url?: string | null; name: string;
 
 export function Centered({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={clsx('absolute inset-0 flex flex-col items-center justify-center p-6 text-center', className)}>{children}</div>;
+}
+
+/**
+ * One of the app's own icon files (public/images/live/host) painted in the current text colour, so the web draws
+ * exactly the app's glyphs without a copy of every path.
+ */
+export function MaskIcon({ name, size = 24, className }: { name: string; size?: number; className?: string }) {
+  const url = `url(/images/live/host/${name}.svg)`;
+  return (
+    <span
+      aria-hidden
+      style={{ width: size, height: size, WebkitMaskImage: url, maskImage: url }}
+      className={clsx('block shrink-0 bg-current [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]', className)}
+    />
+  );
+}
+
+/**
+ * Phones: the app's quick actions beside the message bar (LiveChatOverlay), the same for the viewer and the host: a
+ * 44px dark pill with the heart and its count, and a 44px dark circle with the share arrow.
+ */
+export function LiveQuickActions({
+  liked,
+  count,
+  onLike,
+  shared,
+  onShare,
+}: {
+  liked: boolean;
+  count: string;
+  onLike: () => void;
+  shared: boolean;
+  onShare: () => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onLike}
+        disabled={liked}
+        aria-pressed={liked}
+        aria-label="Like"
+        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-[5px] rounded-full bg-black/[0.78] px-3 font-app text-[13px] font-bold text-white"
+      >
+        <Heart className={clsx('h-[18px] w-[18px]', liked && 'fill-[#FF3B30] text-[#FF3B30]')} aria-hidden />
+        {count}
+      </button>
+      <button
+        type="button"
+        onClick={onShare}
+        aria-label={shared ? 'Link copied' : 'Share'}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/[0.78] text-white"
+      >
+        {shared ? (
+          <Check className="h-[18px] w-[18px]" aria-hidden />
+        ) : (
+          // The app's share-arrow.svg at 16px.
+          <svg viewBox="0 0 12 10" className="h-4 w-4" fill="currentColor" aria-hidden>
+            <path d="M12 4.66667L7.33333 0V2.66667C2.66667 3.33333 0.666667 6.66667 0 10C1.66667 7.66667 4 6.6 7.33333 6.6V9.33333L12 4.66667Z" />
+          </svg>
+        )}
+      </button>
+    </>
+  );
 }

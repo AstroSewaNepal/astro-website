@@ -10,6 +10,7 @@ import clsx from 'clsx';
 
 import { CheckoutSheet } from '@/components/payments/checkout-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { bookedDestination } from '@/lib/live/book-later';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useFreeChatAstrologers, useFreeChatStatus } from '@/hooks/use-free-chat';
 import { BackendError } from '@/lib/backend/client';
@@ -824,9 +825,17 @@ function Pill({
 /** A finished booking: says so for a moment and moves on, replacing this screen in the history (Back skips it). */
 function GoOn({ href, title, to }: { href: string; title: string; to: string }) {
   const router = useRouter();
+  const backend = useBackendClient();
   useEffect(() => {
-    router.replace(href);
-  }, [href, router]);
+    // Booked from a live stream's Book Later: back to the stream when it is still on (lib/live/book-later).
+    let gone = false;
+    void bookedDestination(backend, href).then(dest => {
+      if (!gone) router.replace(dest);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [href, router, backend]);
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-16 text-center">
       <Loader2 className="h-12 w-12 animate-spin text-primary" aria-hidden />

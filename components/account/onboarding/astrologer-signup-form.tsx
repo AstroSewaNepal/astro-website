@@ -312,9 +312,8 @@ function SignupEditor({
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto w-full max-w-[620px]">
-      <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">
-        {editing ? 'Edit Profile' : 'Astrologer Sign Up'}
-      </h1>
+      {/* Edit Profile draws its own title with the back chevron (AstrologerEditProfile). */}
+      {editing ? null : <h1 className="mb-6 text-center text-[28px] font-normal text-primary lg:text-[34px]">Astrologer Sign Up</h1>}
 
       {rejection ? (
         <div className="mb-6 rounded-2xl border border-app-angry-500/40 bg-app-angry-100 px-5 py-4 font-app text-[15px] text-app-angry-500">

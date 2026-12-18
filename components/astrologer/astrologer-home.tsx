@@ -240,8 +240,8 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
           <p className="mt-3 flex items-start gap-2 rounded-xl bg-app-primary-50 px-3 py-2 font-app text-[14px] text-app-primary-900 lg:mt-4">
             <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
             <span>
-              Keep AstroSewa open around your consultation times: on the web, a client&apos;s call
-              rings only while a page of the site is open.
+              Please keep AstroSewa open around your consultation times. On the web, a client&apos;s
+              call will ring only while a page of the site is open.
             </span>
           </p>
         ) : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { bookedDestination } from '@/lib/live/book-later';
 import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -101,7 +102,10 @@ export function PackagesScreen({
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['consultations'] });
-      router.push(consultationsPath('subscription'));
+      // From a live stream's Book Later: back to the stream when it is still on (lib/live/book-later).
+      void bookedDestination(backend, consultationsPath('subscription')).then(dest =>
+        router.push(dest),
+      );
     },
     onError: error =>
       setProblem(

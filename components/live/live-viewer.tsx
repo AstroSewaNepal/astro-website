@@ -7,15 +7,19 @@ import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Check, ChevronDown, ChevronUp, EllipsisVertical, Gift, Heart, Loader2, Lock, Minimize2, Phone, Share2, Volume2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Ellipsis, Gift, Heart, ListOrdered, Loader2, Lock, Minimize2, Phone, Share2, Volume2, X } from 'lucide-react';
 
+import { CallIcon, DonateIcon } from '@/components/astrologers/app-card-icons';
 import { ReviewDialog } from '@/components/booking/review-dialog';
+import { packagesPath } from '@/lib/booking/packages';
+import { clearBookLater, noteBookLater } from '@/lib/live/book-later';
 import { useCalls } from '@/components/call/call-provider';
 import { LiveCallSheet } from '@/components/live/live-call-sheet';
 import { LiveChatFeed, LiveComposer } from '@/components/live/live-chat';
 import { LiveGiftFloats } from '@/components/live/live-gift-floats';
 import { LiveGiftSheet } from '@/components/live/live-gift-sheet';
-import { Avatar, Centered, CountdownPill, LiveToast, type LiveToastMessage } from '@/components/live/live-bits';
+import { LiveQueueDialog } from '@/components/live/live-queue-dialog';
+import { Avatar, Centered, CountdownPill, LiveToast, type LiveToastMessage, LiveQuickActions } from '@/components/live/live-bits';
 import { LIVE_ROOMS_KEY } from '@/components/live/live-feed';
 import { ModerationMenu } from '@/components/moderation/moderation-menu';
 import {
@@ -187,6 +191,9 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
   });
   // Changing stream closes the sheet (it belongs to the stream it was opened on).
   const [giftOpen, setGiftOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  // Back on a stream: a Book Later note has nothing left to return to.
+  useEffect(() => clearBookLater(), []);
   const [callRoom, setCallRoom] = useState(current?.roomId ?? null);
   if ((current?.roomId ?? null) !== callRoom) {
     setCallRoom(current?.roomId ?? null);
@@ -375,15 +382,18 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
               <div className="pointer-events-auto min-w-0 flex-1">
                 {state ? <LiveChatFeed items={withoutBlockedComments(feedItems(state.messages, state.gifts, astrologerId), blockedIds)} className="max-h-[38vh]" roomName={current?.roomName} /> : null}
               </div>
-              <div className="pointer-events-auto">
+              {/* The app's rail sits 6px from the screen edge (this block pads 12). */}
+              <div className="pointer-events-auto -mr-1.5">
                 {session && state ? (
-                  <Actions session={session} state={state} room={current} callOff={!!disabledReason} onCall={openCall} onGift={() => setGiftOpen(true)} onEndCall={() => setEndCallOpen(true)} />
+                  <Actions session={session} state={state} room={current} callOff={!!disabledReason} onCall={openCall} onGift={() => setGiftOpen(true)} onEndCall={() => setEndCallOpen(true)} onQueue={() => setQueueOpen(true)} />
                 ) : null}
               </div>
             </div>
             {state && !ended ? <QueueLine state={state} reason={disabledReason} awaiting={!!standby} onOpen={openCall} /> : null}
-            <div className="pointer-events-auto">
-              <LiveComposer onSend={text => session?.sendChat(text) ?? false} disabled={!state || ended} />
+            {/* The app's bottom row: the message bar, then the heart count and share. */}
+            <div className="pointer-events-auto flex items-center gap-2">
+              <LiveComposer onSend={text => session?.sendChat(text) ?? false} disabled={!state || ended} className="min-w-0 flex-1" />
+              {session && state && !ended ? <QuickActions session={session} state={state} room={current} /> : null}
             </div>
           </div>
 
@@ -431,6 +441,7 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
       </div>
       <div className="hidden lg:col-span-2 lg:block">{othersStrip}</div>
 
+      <LiveQueueDialog open={queueOpen} onOpenChange={setQueueOpen} roomId={current?.roomId ?? null} myId={me.id ?? null} />
       <LeaveDialog
         open={leaveOpen}
         onOpenChange={setLeaveOpen}
@@ -549,7 +560,8 @@ function QueueLine({
             : 'bg-[#F1DBD7] text-[#4a1a1a]'
           : highlight
             ? 'pointer-events-auto bg-primary/90 text-white'
-            : 'pointer-events-auto bg-black/50 text-white',
+            : // The app's standing notice: plain centred text over the video, no pill.
+              'pointer-events-auto !text-center font-medium text-white/[0.72]',
       )}
     >
       {text}
@@ -832,34 +844,15 @@ function StreamOptions({ room, triggerClassName }: { room: LiveRoomSummary; trig
       label="Stream options"
       triggerClassName={triggerClassName}
     >
-      <EllipsisVertical className="h-5 w-5" aria-hidden />
+      {/* The app's horizontal dots (Ionicons ellipsis-horizontal, 18px). */}
+      <Ellipsis className="h-[18px] w-[18px]" aria-hidden />
     </ModerationMenu>
   );
 }
 
 
-// ---- Actions (heart, share, call; gift comes with step 6) ----
-
-function Actions({
-  session,
-  state,
-  room,
-  callOff,
-  onCall,
-  onGift,
-  onEndCall,
-  row = false,
-}: {
-  session: LiveSession;
-  state: LiveState;
-  room: LiveRoomSummary | null;
-  /** Call can't be booked now: greyed out, still tappable (the sheet says why), like the app. */
-  callOff: boolean;
-  onCall: () => void;
-  onGift: () => void;
-  onEndCall: () => void;
-  row?: boolean;
-}) {
+/** Share the stream: the phone's share sheet, else copy the link ("Copied" for a moment). */
+function useShareStream(room: LiveRoomSummary | null) {
   const [shared, setShared] = useState(false);
   const share = async () => {
     if (!room) return;
@@ -877,18 +870,62 @@ function Actions({
       // Share sheet closed: nothing to do.
     }
   };
-  const item = clsx('flex flex-col items-center gap-0.5 font-app text-[11px] font-semibold', row ? 'text-[#4a1a1a]' : 'text-white');
+  return { shared, share };
+}
+
+/**
+ * Phones: the app's quick actions beside the message bar (LiveChatOverlay): a 44px dark pill with the heart and its
+ * count, and a 44px dark circle with the share arrow.
+ */
+function QuickActions({ session, state, room }: { session: LiveSession; state: LiveState; room: LiveRoomSummary | null }) {
+  const { shared, share } = useShareStream(room);
+  return (
+    <LiveQuickActions liked={state.hasLiked} count={compactCount(state.likeCount)} onLike={() => void session.like()} shared={shared} onShare={() => void share()} />
+  );
+}
+
+// ---- Actions (heart, share, call; gift comes with step 6) ----
+
+function Actions({
+  session,
+  state,
+  room,
+  callOff,
+  onCall,
+  onGift,
+  onEndCall,
+  onQueue,
+  row = false,
+}: {
+  session: LiveSession;
+  state: LiveState;
+  room: LiveRoomSummary | null;
+  /** Call can't be booked now: greyed out, still tappable (the sheet says why), like the app. */
+  callOff: boolean;
+  onCall: () => void;
+  onGift: () => void;
+  onEndCall: () => void;
+  /** Phones: the rail's Queue button (the list of who is waiting). */
+  onQueue?: () => void;
+  row?: boolean;
+}) {
+  const { shared, share } = useShareStream(room);
+  const item = clsx('flex flex-col items-center font-app text-[11px] font-semibold', row ? 'gap-0.5 text-[#4a1a1a]' : 'text-white');
   const circle = 'flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#8B5E3C] bg-[#F5F0E8] text-[#8B5E3C] disabled:opacity-70';
   return (
-    <div className={clsx('flex items-end', row ? 'flex-row gap-8' : 'flex-col gap-2')}>
-      <button type="button" onClick={() => void session.like()} disabled={state.hasLiked} className={item} aria-pressed={state.hasLiked} aria-label="Like">
-        <span className={circle}>
-          <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-primary text-primary')} aria-hidden />
-        </span>
-        {compactCount(state.likeCount)}
-      </button>
+    // Column (phones): the app's right rail, Gift then Call Now, 6px apart; the heart and share sit beside the
+    // message bar there (QuickActions). Row (desktop): all four in the card.
+    <div className={clsx('flex', row ? 'flex-row items-end gap-8' : 'flex-col items-center gap-1.5')}>
+      {row ? (
+        <button type="button" onClick={() => void session.like()} disabled={state.hasLiked} className={item} aria-pressed={state.hasLiked} aria-label="Like">
+          <span className={circle}>
+            <Heart className={clsx('h-6 w-6', state.hasLiked && 'fill-primary text-primary')} aria-hidden />
+          </span>
+          {compactCount(state.likeCount)}
+        </button>
+      ) : null}
       {/* In my call the column is for the call's buttons. */}
-      {state.phase !== 'in-call' ? (
+      {row && state.phase !== 'in-call' ? (
         <button type="button" onClick={() => void share()} className={item} aria-label="Share">
           <span className={circle}>{shared ? <Check className="h-6 w-6" aria-hidden /> : <Share2 className="h-6 w-6" aria-hidden />}</span>
           {shared ? 'Copied' : 'Share'}
@@ -899,19 +936,41 @@ function Actions({
       {/* Gift: viewers not on the call themselves (the app's rule). */}
       {state.phase !== 'in-call' && state.phase !== 'joining-call' ? (
         <button type="button" onClick={onGift} className={item} aria-label="Send a gift">
-          <span className={circle}>
-            <Gift className="h-6 w-6" aria-hidden />
-          </span>
+          <span className={circle}>{row ? <Gift className="h-6 w-6" aria-hidden /> : <DonateIcon className="h-6 w-6" />}</span>
           Gift
         </button>
       ) : null}
       {state.phase !== 'in-call' && state.phase !== 'joining-call' ? (
         <button type="button" onClick={onCall} className={clsx(item, callOff && !state.me && 'opacity-60')} aria-label={state.me ? 'Your live call' : 'Call Now'}>
-          <span className={circle}>
-            <Phone className="h-6 w-6" aria-hidden />
-          </span>
-          {state.me ? 'Queue' : 'Call'}
+          <span className={circle}>{row ? <Phone className="h-6 w-6" aria-hidden /> : <CallIcon className="h-6 w-6" />}</span>
+          {row ? (state.me ? 'Queue' : 'Call') : 'Call Now'}
         </button>
+      ) : null}
+      {/* Phones, like the app's rail: who is in the call queue. */}
+      {!row && onQueue && state.phase !== 'in-call' && state.phase !== 'joining-call' ? (
+        <button type="button" onClick={onQueue} className={item} aria-label="Call queue">
+          <span className={circle}>
+            <ListOrdered className="h-6 w-6" aria-hidden />
+          </span>
+          Queue
+        </button>
+      ) : null}
+      {/* Phones, like the app's rail: the astrologer's packages, to book a consultation for later. Leaving the page
+          stops watching (Back returns to the stream), so not while I hold a place in the call queue. */}
+      {!row && room && !state.me && state.phase !== 'in-call' && state.phase !== 'joining-call' ? (
+        <Link
+          href={packagesPath(room.astrologerId)}
+          // Remembered, so a finished booking comes back to this stream (lib/live/book-later).
+          onClick={() => noteBookLater(room.astrologerId)}
+          className={item}
+          aria-label="Book a consultation for later"
+        >
+          <span className={circle}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- the app's own artwork */}
+            <img src="/images/live/consultation.svg" alt="" className="h-6 w-6" />
+          </span>
+          Book Later
+        </Link>
       ) : null}
     </div>
   );
