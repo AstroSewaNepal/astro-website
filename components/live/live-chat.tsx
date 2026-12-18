@@ -136,6 +136,10 @@ function CommentLine({
   dark: boolean;
   onAction?: (kind: 'report' | 'block') => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pressAt = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => () => clearTimeout(holdTimer.current), []);
   const bubble = (
     <>
       <span className="mt-0.5 flex h-[25px] w-[25px] shrink-0 items-center justify-center rounded-full bg-primary font-app text-[12px] font-bold text-white">
@@ -157,11 +161,41 @@ function CommentLine({
   );
   const rowClass = clsx('flex max-w-full items-start gap-2', first && 'mt-auto');
   if (!onAction) return <div className={rowClass}>{bubble}</div>;
+  const endHold = () => {
+    clearTimeout(holdTimer.current);
+    pressAt.current = null;
+  };
   const menuItem =
     'flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 font-app text-[15px] text-primary outline-none data-[highlighted]:bg-primary/10';
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className={clsx(rowClass, 'w-fit cursor-pointer outline-none')} aria-label={`Options for ${item.name}'s comment`}>
+    <DropdownMenu.Root modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+      {/* Like the app's comment (onLongPress): a tap does nothing, holding it for half a second opens the menu.
+          A right-click opens it too, and the keyboard still does (Enter on the row). */}
+      <DropdownMenu.Trigger
+        className={clsx(rowClass, 'w-fit select-none outline-none [-webkit-touch-callout:none]')}
+        aria-label={`Options for ${item.name}'s comment. Hold to open`}
+        onPointerDown={e => {
+          // Stops the menu's own open-on-press.
+          e.preventDefault();
+          if (e.button !== 0) return;
+          pressAt.current = { x: e.clientX, y: e.clientY };
+          clearTimeout(holdTimer.current);
+          holdTimer.current = setTimeout(() => setMenuOpen(true), 500);
+        }}
+        onPointerMove={e => {
+          // Scrolling the chat is not a hold.
+          const from = pressAt.current;
+          if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) endHold();
+        }}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
+        onContextMenu={e => {
+          e.preventDefault();
+          endHold();
+          setMenuOpen(true);
+        }}
+      >
         {bubble}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
