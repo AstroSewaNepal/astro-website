@@ -13,9 +13,10 @@ export const metadata: Metadata = {
 
 export default function DownloadAppPage() {
   return (
-    <main className="pt-2 md:pt-4">
+    <main className="pt-4 pb-8 md:pt-8 md:pb-12">
       <div className="container mx-auto px-6 lg:px-0">
-        <DownloadApp className="border-none !pb-0" paddingClassName="py-4 md:py-6 lg:py-8" />
+        {/* noBorder: without it the section pulls itself up 80 px (made to sit under other content), under the nav bar here. */}
+        <DownloadApp noBorder paddingClassName="py-4 md:py-6 lg:py-8" />
       </div>
     </main>
   );

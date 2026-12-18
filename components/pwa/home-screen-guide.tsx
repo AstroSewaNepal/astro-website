@@ -89,8 +89,47 @@ function stepsFor(state: HomeScreenState): Step[] {
   ];
 }
 
+/**
+ * Not on an iPhone/iPad (the App Store badge on a computer or Android phone): steps to follow on the iPhone later.
+ * The iOS version is unknown here, so the steps cover both Safari layouts.
+ */
+function genericSteps(): Step[] {
+  return [
+    {
+      text: (
+        <>
+          Open <b>astrosewa.com</b> in <b>Safari</b>.
+        </>
+      ),
+    },
+    {
+      text: (
+        <>
+          Tap <b>Share</b> <ShareIcon /> (behind <PageMenuIcon /> or <MoreIcon /> if you can&apos;t
+          see it).
+        </>
+      ),
+    },
+    {
+      text: (
+        <>
+          Tap <b>Add to Home Screen</b> <AddIcon /> (under <b>View More</b> on newer iPhones), then{' '}
+          <b>Add</b>.
+        </>
+      ),
+    },
+    {
+      text: (
+        <>
+          Open <b>AstroSewa</b> from its new icon.
+        </>
+      ),
+    },
+  ];
+}
+
 /** Why bother (CEO, 2026-12-16): the web app's pluses over the store app, kept very short. */
-function Advantages({ kind }: { kind: PrivateKind }) {
+function Advantages({ kind = 'client' }: { kind?: PrivateKind }) {
   const items = [
     'No install needed',
     'Updates on its own',
@@ -137,7 +176,8 @@ function CopyLink() {
 
 /**
  * How to add the site to the iPhone/iPad Home Screen, in the app's popup style (LocationAccessPrompt modal): icon,
- * title, why, numbered steps for this browser, one button. Opened by the home banner and the Settings row.
+ * title, why, numbered steps for this browser, one button. Opened by the home banner, the Settings row and the App
+ * Store badges (footer, download section). `state` null = not an iPhone/iPad: the general steps for an iPhone.
  */
 export function HomeScreenGuide({
   state,
@@ -146,8 +186,9 @@ export function HomeScreenGuide({
   onOpenChange,
   settingsHint = false,
 }: {
-  state: HomeScreenState;
-  kind: PrivateKind;
+  state: HomeScreenState | null;
+  /** Which alerts the "why" list names; visitors who may be logged out count as clients. */
+  kind?: PrivateKind;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Opened from the home banner: say the guide stays in Settings, so closing it loses nothing. */
@@ -155,7 +196,30 @@ export function HomeScreenGuide({
 }) {
   let title = 'Want to use AstroSewa like an app?';
   let body: React.ReactNode;
-  if (state.standalone) {
+  const steps = (list: Step[]) => (
+    <ol className="flex flex-col gap-2.5 text-left">
+      {list.map((step, i) => (
+        <li key={i} className="flex gap-3 font-app text-[15px] leading-snug text-[#4a1a1a]">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#720A0B] text-[13px] font-semibold text-white">
+            {i + 1}
+          </span>
+          <span className="pt-0.5">{step.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+  if (!state) {
+    title = 'AstroSewa on your iPhone';
+    body = (
+      <>
+        <Advantages kind={kind} />
+        <p className="-mb-1 text-left font-app text-[14px] font-semibold text-[#720A0B]">
+          On your iPhone or iPad:
+        </p>
+        {steps(genericSteps())}
+      </>
+    );
+  } else if (state.standalone) {
     title = "You're all set";
     body = (
       <p className="font-app text-[15px] leading-relaxed text-[#4a1a1a]">
@@ -181,16 +245,7 @@ export function HomeScreenGuide({
         <p className="-mb-1 text-left font-app text-[14px] font-semibold text-[#720A0B]">
           Add it to your Home Screen:
         </p>
-        <ol className="flex flex-col gap-2.5 text-left">
-          {stepsFor(state).map((step, i) => (
-            <li key={i} className="flex gap-3 font-app text-[15px] leading-snug text-[#4a1a1a]">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#720A0B] text-[13px] font-semibold text-white">
-                {i + 1}
-              </span>
-              <span className="pt-0.5">{step.text}</span>
-            </li>
-          ))}
-        </ol>
+        {steps(stepsFor(state))}
         {state.browser === 'other' ? (
           <p className="font-app text-[13px] leading-relaxed text-[#7a5a4a]">
             No <b>Add to Home Screen</b>? Open astrosewa.com in Safari and try there.
@@ -226,9 +281,9 @@ export function HomeScreenGuide({
           </DialogPrimitive.Title>
           {body}
           <DialogPrimitive.Close className="mt-1 h-[44px] w-full rounded-full bg-[#720A0B] font-app text-[17px] text-white">
-            {state.standalone ? 'Done' : 'Got it'}
+            {state?.standalone ? 'Done' : 'Got it'}
           </DialogPrimitive.Close>
-          {settingsHint && !state.standalone ? (
+          {settingsHint && state && !state.standalone ? (
             <p className="-mt-1 font-app text-[13px] leading-relaxed text-[#7a5a4a]">
               You can open this guide again at any time from <b>Settings</b>.
             </p>

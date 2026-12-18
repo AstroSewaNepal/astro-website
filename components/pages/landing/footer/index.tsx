@@ -14,6 +14,7 @@ import {
   XLogo,
   LinkedinLogo,
 } from '@/components/images';
+import { AppStoreGuideButton } from '@/components/pwa/app-store-guide-button';
 import { PLAY_STORE_URL } from '@/lib/constants/app-store';
 
 const WHATSAPP_URL =
@@ -154,9 +155,9 @@ const Footer: React.FC = () => {
 
               {/* Download Buttons: side by side on phones too */}
               <div className="flex flex-row items-center justify-center lg:justify-start gap-3 lg:gap-4">
-                <div className="w-[133px] h-[44px] bg-black rounded-lg flex items-center justify-center">
+                <AppStoreGuideButton className="w-[133px] h-[44px] bg-black rounded-lg flex items-center justify-center cursor-pointer">
                   <Image src={AppleDownloadImage} alt="Apple Download" width={133} height={44} />
-                </div>
+                </AppStoreGuideButton>
                 <a
                   href={PLAY_STORE_URL}
                   target="_blank"

@@ -2,6 +2,7 @@ import { AppleDownloadImage, DownloadPhoneImage, GoogleDownloadImage } from '@/c
 import clsx from 'clsx';
 import Image from 'next/image';
 import React from 'react';
+import { AppStoreGuideButton } from '@/components/pwa/app-store-guide-button';
 import { PLAY_STORE_URL } from '@/lib/constants/app-store';
 
 type DownloadAppProps = {
@@ -43,15 +44,17 @@ const DownloadApp: React.FC<DownloadAppProps> = ({ className, paddingClassName, 
 
           {/* Download Buttons */}
           <div className="flex flex-col sm:flex-row gap-3 md:gap-4 lg:gap-5 mt-4 md:mt-5 lg:mt-6 justify-center lg:justify-start">
-            {/* Apple Download Button */}
+            {/* Apple Download Button: opens the Add to Home Screen guide (no App Store app) */}
             <div className="flex-shrink-0 w-full sm:w-auto">
-              <Image
-                src={AppleDownloadImage}
-                alt="Apple Download"
-                width={205}
-                height={68}
-                className="w-full sm:w-auto h-auto max-w-[180px] md:max-w-[205px] mx-auto sm:mx-0"
-              />
+              <AppStoreGuideButton className="block w-full max-w-[180px] mx-auto sm:mx-0 sm:w-auto sm:max-w-none cursor-pointer">
+                <Image
+                  src={AppleDownloadImage}
+                  alt="Apple Download"
+                  width={205}
+                  height={68}
+                  className="w-full sm:w-auto h-auto sm:max-w-[180px] md:max-w-[205px]"
+                />
+              </AppStoreGuideButton>
             </div>
 
             {/* Google Play Download Button */}
