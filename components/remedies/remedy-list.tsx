@@ -6,12 +6,14 @@ import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
 import { PinnedTop } from '@/components/account/paper';
+import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import {
   matchesRemedy,
   nextRemediesPage,
   remediesListPath,
+  remedyPrice,
   type Remedy,
   type RemedyCategory,
 } from '@/lib/remedies/catalogue';
@@ -24,6 +26,17 @@ import { EmptyState } from '@/components/shared/empty-state';
 
 type Tag = { _id?: string; name?: string };
 
+/** Sort & filter of a category's products (boss, 2026-12-18; web only, the app has none). */
+type RemedySort = 'default' | 'price_low_high' | 'price_high_low' | 'name_az' | 'discount';
+const SORTS: { id: RemedySort; label: string }[] = [
+  { id: 'default', label: 'Default' },
+  { id: 'price_low_high', label: 'Price: Low to High' },
+  { id: 'price_high_low', label: 'Price: High to Low' },
+  { id: 'name_az', label: 'Name: A - Z' },
+  { id: 'discount', label: 'Biggest Discount' },
+];
+const NO_FILTER: SortFilter<RemedySort> = { sort: 'default', from: '', to: '', min: '', max: '' };
+
 /**
  * The app's RemedyListScreen: one category's products, 10 per page, with search and expertise chips. Like the
  * app, search and chips filter the pages already loaded (the backend list has no search).
@@ -34,6 +47,8 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search);
   const [tag, setTag] = useState<string | null>(null);
+  const [filters, setFilters] = useState<SortFilter<RemedySort>>(NO_FILTER);
+  const filtering = filters.sort !== 'default' || !!filters.min || !!filters.max;
 
   // The title comes from the (cached) category list, so a shared link shows it too.
   const categories = useQuery({
@@ -73,7 +88,21 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
       .flatMap(p => p.remedies)
       .filter(r => (seen.has(r.id) ? false : (seen.add(r.id), true)));
   }, [list.data]);
-  const remedies = all.filter(r => matchesRemedy(r, query, tag));
+  const remedies = useMemo(() => {
+    const min = filters.min ? Number(filters.min) : null;
+    const max = filters.max ? Number(filters.max) : null;
+    const shown = all.filter(r => {
+      if (!matchesRemedy(r, query, tag)) return false;
+      const price = remedyPrice(r).value;
+      return (min === null || price >= min) && (max === null || price <= max);
+    });
+    const price = (r: Remedy) => remedyPrice(r).value;
+    if (filters.sort === 'price_low_high') shown.sort((a, b) => price(a) - price(b));
+    else if (filters.sort === 'price_high_low') shown.sort((a, b) => price(b) - price(a));
+    else if (filters.sort === 'name_az') shown.sort((a, b) => a.name.localeCompare(b.name));
+    else if (filters.sort === 'discount') shown.sort((a, b) => b.discount - a.discount);
+    return shown;
+  }, [all, query, tag, filters]);
 
   const end = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
@@ -89,6 +118,11 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  // The server sends the products page by page in its own order, so a sort or a price range needs all of them:
+  // the remaining pages load in the background while one is on.
+  useEffect(() => {
+    if (filtering && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [filtering, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const chips = [
     { id: null as string | null, label: 'All' },
@@ -102,7 +136,22 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
     <div className="flex w-full flex-col">
       {/* Phones: the title row (cart) and the chips stay put while the products scroll, like the app's screen. */}
       <PinnedTop>
-        <RemediesHeader title={category?.title ?? 'Remedies'} centered />
+        <RemediesHeader
+          title={category?.title ?? 'Remedies'}
+          centered
+          filter={
+            <SortSheet
+              value={filters}
+              defaultSort="default"
+              active={filtering}
+              onApply={setFilters}
+              options={SORTS}
+              dateRange={false}
+              amountRange
+              amountLabel="Price Range"
+            />
+          }
+        />
         <SearchBox
           value={search}
           onChange={setSearch}

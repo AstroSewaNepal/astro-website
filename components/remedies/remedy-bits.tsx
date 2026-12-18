@@ -67,12 +67,15 @@ export function RemediesHeader({
   orders = false,
   action,
   centered = false,
+  filter,
 }: {
   title: string;
   orders?: boolean;
   /** Extra button on the right (the astrologer's Manage Remedies). */
   action?: React.ReactNode;
   centered?: boolean;
+  /** Sort & filter button (a category's products): beside the title, left edge on phones, by the cart on desktop. */
+  filter?: React.ReactNode;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -110,6 +113,7 @@ export function RemediesHeader({
         <BackChevron className="mr-1 align-middle" />
         {title}
       </h1>
+      {filter ? <span className="absolute left-0 top-0 lg:hidden">{filter}</span> : null}
       <div
         className={clsx(
           'flex shrink-0 items-center gap-2',
@@ -117,6 +121,7 @@ export function RemediesHeader({
         )}
       >
         {action}
+        {filter ? <span className="max-lg:hidden">{filter}</span> : null}
         {orders ? <OrdersButton /> : null}
         <CartButton />
       </div>

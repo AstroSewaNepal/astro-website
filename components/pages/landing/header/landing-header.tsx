@@ -423,10 +423,18 @@ function LandingHeaderClient() {
                 onClick={hasAccountDrawer ? () => setAccountDrawerOpen(true) : openMobileMenu}
               />
             </div>
-            <Link href="/">
+            {/* Sign-in on phones: the logo centred in the bar, like the app's sign-in screen (boss, 2026-12-18). */}
+            <Link
+              href="/"
+              className={clsx(
+                onLoginPage &&
+                  'max-lg:absolute max-lg:left-1/2 max-lg:top-1/2 max-lg:w-[110px] max-lg:-translate-x-1/2 max-lg:-translate-y-1/2',
+              )}
+            >
               <AstroSewaLogo
                 className={clsx(
-                  'max-w-[84px] text-[#611508] md:max-w-[100px] w-full mt-1 transition-[max-width] duration-200',
+                  'text-[#611508] md:max-w-[100px] w-full mt-1 transition-[max-width] duration-200',
+                  onLoginPage ? 'max-w-[110px]' : 'max-w-[84px]',
                   scrolled ? 'lg:max-w-[140px]' : 'lg:max-w-[188px]',
                 )}
               />
@@ -501,7 +509,11 @@ function LandingHeaderClient() {
             ) : (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1 rounded-3xl border border-solid border-primary bg-primary text-white px-[15px] py-2 min-w-[93.2794189453125px] h-[40px] lg:min-w-[124px] lg:h-[44px] lg:px-[20px] lg:py-[8px]"
+                // Hidden on the sign-in page itself on phones: it leads here, and its room goes to the centred logo.
+                className={clsx(
+                  'inline-flex items-center gap-1 rounded-3xl border border-solid border-primary bg-primary text-white px-[15px] py-2 min-w-[93.2794189453125px] h-[40px] lg:min-w-[124px] lg:h-[44px] lg:px-[20px] lg:py-[8px]',
+                  onLoginPage && 'max-lg:invisible',
+                )}
                 style={{ borderWidth: '0.36px' }}
               >
                 <UserLineIcon className="w-[17.279px] h-[17.279px]" />
