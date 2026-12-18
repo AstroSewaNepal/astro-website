@@ -22,7 +22,9 @@ import { zodiacEnglishDetailHref } from '@/lib/constants/zodiac-sign-nav';
 import { horoscopeEn, type HoroscopeMessages, useHoroscopeLocaleOptional } from '@/lib/i18n';
 import { HOROSCOPE_SIGNS } from '@/lib/types/horoscope';
 import { AccountMenu } from '@/components/account/account-menu';
+import { LanguageSheet } from '@/components/account/language-sheet';
 import { ShellSearch } from '@/components/account/shell-search';
+import { AstrologerQuickLinks } from '@/components/astrologer/quick-links';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { isAccountPage, isClientShellPage, parentPage, type PrivateKind } from '@/lib/account/nav';
 import { type HeaderSearchTarget, useHeaderSearchTarget } from '@/lib/header-search';
@@ -798,6 +800,7 @@ function AppHeaderBar({
         // A fresh box per page, starting from that page's text.
         key={pathname}
         target={target}
+        kind={kind}
         onClose={() => {
           target?.onChange('');
           setSearchOpenOn(null);
@@ -858,18 +861,15 @@ function AppHeaderBar({
         <AstroSewaLogo className="w-[100px] max-w-full text-app-primary-800" />
       </Link>
       <div className="flex shrink-0 items-center gap-3">
-        {/* The web app is English only for now: the app's pill as a label, like the desktop one. Its own globe and
-            arrow at 16 px, the code in 12 px medium. */}
-        <span
-          className="flex h-6 items-center gap-px rounded-2xl bg-app-primary-800 px-2 text-app-secondary"
-          aria-label={`Language: ${langLabel}`}
-        >
+        {/* The app's pill (its own globe and arrow at 16 px, the code in 12 px medium), opening the app's language
+            sheet. The web app is English only for now, so Nepali can't be picked there (boss, 2026-12-18). */}
+        <LanguageSheet className="flex h-6 items-center gap-px rounded-2xl bg-app-primary-800 px-2 text-app-secondary outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400">
           <GlobeIcon className="h-4 w-4" />
           <span className="font-app text-[12px] font-medium leading-[18px] text-white">
             {langLabel}
           </span>
           <ArrowDownFillIcon className="h-4 w-4" />
-        </span>
+        </LanguageSheet>
         <button
           type="button"
           aria-label="Search"
@@ -886,13 +886,17 @@ function AppHeaderBar({
 
 /**
  * The search bar in the header: back (clears the search and closes) and a box. With a page target it filters that
- * page's list as you type (the page waits for a pause itself); without one, Enter searches astrologers.
+ * page's list as you type (the page waits for a pause itself). Without one: a client's Enter searches astrologers;
+ * an astrologer gets the app's Quick Link screen under the bar, narrowed by what is typed (boss, 2026-12-18: an
+ * astrologer has no use for an astrologer search).
  */
 function HeaderSearchBar({
   target,
+  kind,
   onClose,
 }: {
   target: HeaderSearchTarget | null;
+  kind: PrivateKind;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -915,7 +919,8 @@ function HeaderSearchBar({
           e.preventDefault();
           const q = text.trim();
           if (target) target.onChange(text);
-          else if (q) router.push(`/astrologers?q=${encodeURIComponent(q)}`);
+          else if (q && kind !== 'astrologer')
+            router.push(`/astrologers?q=${encodeURIComponent(q)}`);
         }}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#D4B196] bg-[#FCF6E8] px-3 py-2"
       >
@@ -927,14 +932,20 @@ function HeaderSearchBar({
             setText(e.target.value);
             target?.onChange(e.target.value);
           }}
-          placeholder={target?.placeholder ?? 'Search Astrologers'}
-          aria-label={target?.placeholder ?? 'Search astrologers'}
+          // The app's box says just "Search" on every page.
+          placeholder="Search"
+          aria-label={
+            target?.placeholder ?? (kind === 'astrologer' ? 'Search' : 'Search astrologers')
+          }
           enterKeyHint="search"
           // The app focuses the box when it opens.
           autoFocus
           className="min-w-0 flex-1 bg-transparent font-app text-[16px] text-app-neutral-900 outline-none placeholder:text-[#333333] [&::-webkit-search-cancel-button]:hidden"
         />
       </form>
+      {!target && kind === 'astrologer' ? (
+        <AstrologerQuickLinks text={text} onPick={onClose} />
+      ) : null}
     </div>
   );
 }

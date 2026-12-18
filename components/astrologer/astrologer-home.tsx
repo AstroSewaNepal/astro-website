@@ -6,23 +6,23 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  BellRing,
-  CalendarDays,
-  Clock3,
-  MessageCircle,
-  MessageSquareText,
-  RefreshCw,
-  Video,
-  X,
-} from 'lucide-react';
+import { BellRing, CalendarDays } from 'lucide-react';
 import clsx from 'clsx';
 
+import {
+  ChatIcon,
+  ClockIcon,
+  CrossCircleIcon,
+  EventsIcon,
+  ThreeDotsIcon,
+  VideoCameraIcon,
+} from '@/components/astrologers/app-card-icons';
 import { AstroChakraImage } from '@/components/images';
 import { CancelFreeChatDialog } from '@/components/booking/cancel-free-chat-dialog';
 import {
   nameClass,
   actionsClass,
+  buttonIcon,
   CardAvatar,
   CardLine,
   cardClass,
@@ -60,6 +60,7 @@ import {
   type AstrologerFreeChat,
   type BookingAvailability,
 } from '@/lib/astrologer/home';
+import { astrologerConsultationsPath } from '@/lib/astrologer/consultations';
 import { clockTime, isInProgress } from '@/lib/booking/consultations';
 import { astrologerReschedulePath } from '@/lib/booking/reschedule';
 import { chatPath } from '@/lib/chat/messages';
@@ -67,15 +68,20 @@ import { shortDate } from '@/lib/booking/subscriptions';
 
 import { BroadcastIcon, CalendarDuotoneIcon, CallIcon, PlayIcon } from './home-icons';
 
-type Notice = {
+export type Notice = {
   tone: 'ok' | 'error' | 'info';
   title?: string;
   text: string;
   links?: { href: string; label: string }[];
 };
 
+// Phones: the app's h4-semibold in Raleway (16/22, maroon).
 const sectionTitle =
-  'font-raleway text-[20px] font-semibold text-primary lg:font-app lg:text-[24px] lg:font-bold lg:text-app-primary-900';
+  'font-raleway text-[16px] font-semibold text-app-primary-800 max-lg:leading-[22px] lg:font-app lg:text-[24px] lg:font-bold lg:text-app-primary-900';
+
+/** "View All": the app's body-m-medium (14/20) in maroon, 2 px in from the edge, as on the client Home. */
+const viewAll =
+  'shrink-0 whitespace-nowrap pr-0.5 font-app text-[14px] font-medium leading-5 text-app-primary-800 underline-offset-2 hover:underline lg:text-[15px]';
 
 /**
  * Astrologer Home, as the app's AstrologerHomeScreen: free chat notice, the Schedule / Connect Now / Live cards, and
@@ -169,16 +175,23 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
   const next = upcoming[0];
 
   return (
-    <div className="flex w-full flex-col gap-6 lg:gap-9">
+    // `data-paper-cream`: the app's Home has a cream base under its paper (see AccountShell).
+    // Phones: the app's own gaps (16 under the banners, 24 under the cards, 16 under the heading).
+    // The page fills the screen down to the tab bar (204px = header, the shell's padding and the bar), so an empty
+    // list can sit in the middle of what is left, as the app's does.
+    <div
+      data-paper-cream
+      className="flex w-full flex-col max-lg:min-h-[calc(100dvh-204px-env(safe-area-inset-bottom))] max-lg:pt-2 lg:gap-9"
+    >
       <AstrologerHero firstName={firstName} next={next} bookingOn={bookingOn} />
 
-      <div className="flex flex-col gap-4 empty:hidden">
+      <div className="flex flex-col gap-4 empty:hidden max-lg:mb-4">
         <FreeChatOnBanner userId={userId} />
         <HomeScreenBanner kind="astrologer" />
         <PushBanner kind="astrologer" />
       </div>
 
-      <section aria-label="Availability">
+      <section aria-label="Availability" className="max-lg:mb-6">
         <div className="flex gap-[5px] lg:grid lg:grid-cols-3 lg:gap-5">
           <ControlCard
             icon={<CalendarDuotoneIcon className="h-3.5 w-3.5 lg:h-6 lg:w-6" />}
@@ -211,10 +224,13 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
                 2026-12-17: the full-width bar with "Start" squeezed left looked odd). */}
             <Link
               href={ASTROLOGER_LIVE_PATH}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-1 font-raleway text-[14px] font-semibold text-app-secondary transition-colors hover:bg-app-primary-900 lg:px-6 lg:py-2.5 lg:text-[15px]"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-app-primary-800 px-4 py-1 font-app text-[14px] font-semibold text-app-secondary transition-colors hover:bg-app-primary-900 max-lg:leading-5 lg:gap-2 lg:px-6 lg:py-2.5 lg:font-raleway lg:text-[15px]"
             >
-              <PlayIcon className="h-[11px] w-[11px]" />
-              {liveNow ? 'Open Live' : 'Go Live'}
+              {/* Phones: the app's button, "Start" then its 11px play icon 4px away (Rabin, 2026-12-18: "Go Live"
+                  did not fit the narrow card). Desktop: play icon first, "Go Live". */}
+              <PlayIcon className="h-[11px] w-[11px] max-lg:order-last max-lg:ml-1" />
+              <span className="lg:hidden">{liveNow ? 'Open' : 'Start'}</span>
+              <span className="max-lg:hidden">{liveNow ? 'Open Live' : 'Go Live'}</span>
             </Link>
           </ControlCard>
         </div>
@@ -231,8 +247,14 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
         ) : null}
       </section>
 
-      <section>
-        <h2 className={clsx(sectionTitle, 'mb-4')}>Upcoming Consultations</h2>
+      <section className="max-lg:flex max-lg:flex-1 max-lg:flex-col">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className={clsx(sectionTitle, 'min-w-0')}>Upcoming Consultations</h2>
+          {/* Boss, 2026-12-18: opens the Consultations tab on Upcoming. Styled as the client Home's "View All". */}
+          <Link href={astrologerConsultationsPath()} className={viewAll}>
+            View All
+          </Link>
+        </div>
         {bookings.isPending ? (
           <BookingSkeleton />
         ) : bookings.isError ? (
@@ -265,6 +287,9 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
           <EmptyState
             title="No upcoming consultations"
             description="Confirmed upcoming consultations will appear here."
+            // Phones: centred in the room under the heading (62px = the shell's padding above the tab bar, which
+            // the app's list does not have), both texts the app's 20/26.
+            className="max-lg:flex-1 max-lg:justify-center max-lg:pb-0 max-lg:pt-[62px] max-lg:[&>p]:text-[20px] max-lg:[&>p]:text-balance max-lg:[&>p]:leading-[26px]"
           />
         )}
       </section>
@@ -355,18 +380,18 @@ function ControlCard({
     >
       <div
         className={clsx(
-          'flex items-center gap-2 lg:gap-3',
+          'flex min-w-0 max-w-full items-center gap-2 lg:gap-3',
           live ? 'text-app-angry-500' : 'text-primary',
         )}
       >
         <span className="contents lg:flex lg:h-11 lg:w-11 lg:shrink-0 lg:items-center lg:justify-center lg:rounded-full lg:bg-current/10">
           {icon}
         </span>
-        <span className="truncate font-raleway text-[12px] font-bold lg:font-app lg:text-[19px]">
+        <span className="truncate font-raleway text-[12px] font-bold max-lg:leading-5 lg:font-app lg:text-[19px]">
           {title}
         </span>
       </div>
-      <hr className="w-full border-app-neutral-300 lg:hidden" />
+      <hr className="w-full border-dashed border-app-primary-400 lg:hidden" />
       <p className="hidden font-app text-[14px] leading-snug text-app-neutral-600 lg:block">
         {note}
       </p>
@@ -394,18 +419,20 @@ function OnOffSwitch({
         checked={checked}
         disabled={disabled}
         onCheckedChange={onChange}
-        className="inline-flex h-7 w-[50px] shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed data-[state=checked]:bg-primary data-[state=unchecked]:bg-app-neutral-300"
+        // The app's Switch: a 50 x 28 track, the 22px knob 4px in when off and 26px in when on; greyed out when
+        // it can't be used (its neutral400 track, neutral600 knob).
+        className="inline-flex h-7 w-[50px] shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-primary-800 focus-visible:ring-offset-2 disabled:cursor-not-allowed data-[state=checked]:bg-app-primary-800 data-[state=unchecked]:bg-app-neutral-300 disabled:bg-app-neutral-400!"
       >
-        <SwitchPrimitives.Thumb className="block h-[22px] w-[22px] rounded-full bg-app-secondary shadow transition-transform data-[state=checked]:translate-x-[22px]" />
+        <SwitchPrimitives.Thumb className="block h-[22px] w-[22px] rounded-full transition-transform data-[state=checked]:translate-x-[26px] data-[state=unchecked]:translate-x-1 data-[state=checked]:bg-app-secondary data-[state=unchecked]:bg-app-neutral-200 data-[disabled]:data-[state=unchecked]:bg-app-neutral-600" />
       </SwitchPrimitives.Root>
-      <span className="font-app text-[12px] text-app-primary-400 lg:text-[14px] lg:font-semibold lg:text-app-primary-600">
+      <span className="font-app text-[12px] text-app-primary-400 max-lg:leading-4 lg:text-[14px] lg:font-semibold lg:text-app-primary-600">
         {checked ? 'ON' : 'OFF'}
       </span>
     </div>
   );
 }
 
-function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void }) {
+export function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void }) {
   return (
     <p
       role={notice.tone === 'error' ? 'alert' : 'status'}
@@ -441,7 +468,7 @@ function NoticeBar({ notice, onClose }: { notice: Notice; onClose: () => void })
 }
 
 /** The app's SuccessCard on astrologer Home: the client, length, day, time; Reschedule (Cancel for a free chat) + Chat. */
-function BookingCard({
+export function BookingCard({
   booking: b,
   onNotice,
   onCancelled,
@@ -458,7 +485,12 @@ function BookingCard({
   const free = !!b.isFreeConsultation;
   const chip = bookingChip(b);
   const lines = bookingLines(b);
-  const icons = { video: Video, chat: MessageCircle, date: CalendarDays, time: Clock3 } as const;
+  const icons = {
+    video: VideoCameraIcon,
+    chat: ChatIcon,
+    date: EventsIcon,
+    time: ClockIcon,
+  } as const;
   const [cancelling, setCancelling] = useState(false);
   const cancel = useMutation({
     mutationFn: () => backend.patch(`/connection-schedule/${encodeURIComponent(b._id)}/cancel`, {}),
@@ -473,16 +505,24 @@ function BookingCard({
       <div className={detailsClass}>
         <CardAvatar name={name} photo={photo} href={null} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className={nameClass}>{name}</span>
+          <div className="flex items-start gap-2">
+            <span className={clsx(nameClass, 'flex-1')}>{name}</span>
+            {/* The app's ⋮ in the corner (16px, maroon); it does nothing there either. */}
+            <ThreeDotsIcon className="h-4 w-4 shrink-0 text-app-primary-800 lg:hidden" />
+          </div>
           <div className={linesClass}>
             {lines.map((line, i) =>
               i === lines.length - 1 && chip ? (
                 <div
                   key={line.icon}
-                  className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:contents"
+                  className="flex flex-wrap items-end justify-between gap-x-2 gap-y-4 lg:contents"
                 >
                   <CardLine icon={icons[line.icon]}>{line.text}</CardLine>
-                  <span className={clsx(chipClass, '-my-1 text-[12px] lg:hidden')}>{chip}</span>
+                  {/* The app's badge: 14/20 semibold in a 28px pill, its foot level with the last line. Where
+                      the app would lay it over the text on a narrow phone, it drops to its own row here. */}
+                  <span className={clsx(chipClass, '-mt-3 py-1! text-[14px] leading-5 lg:hidden')}>
+                    {chip}
+                  </span>
                 </div>
               ) : (
                 <CardLine key={line.icon} icon={icons[line.icon]}>
@@ -518,7 +558,7 @@ function BookingCard({
               }}
               className={outlineButton}
             >
-              <X className="h-4 w-4" aria-hidden />
+              <CrossCircleIcon className="h-3.5 w-3.5 shrink-0" />
               Cancel
             </button>
           ) : (
@@ -538,12 +578,12 @@ function BookingCard({
               }}
               className={outlineButton}
             >
-              <RefreshCw className="h-4 w-4" aria-hidden />
+              <EventsIcon className={buttonIcon} />
               Reschedule
             </button>
           )}
           <Link href={chatPath(b._id, 'astrologer')} className={solidButton}>
-            <MessageSquareText className="h-4 w-4" aria-hidden />
+            <ChatIcon className={buttonIcon} />
             Chat
           </Link>
         </div>
@@ -589,12 +629,13 @@ function FreeChatOnBanner({ userId }: { userId: string }) {
   };
 
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-primary py-2.5 pl-4 pr-2 text-app-neutral-100">
-      <MessageCircle className="h-[22px] w-[22px] shrink-0" strokeWidth={1.75} aria-hidden />
+    // The app's banner: 16 x 12 padding, 12 between the parts, a 22px chat icon, 14/20 medium text, a 16px cross.
+    <div className="flex items-center gap-3 rounded-lg bg-app-primary-800 px-4 py-3 text-app-neutral-100">
+      <ChatIcon className="h-[22px] w-[22px] shrink-0" />
       <Link
         href="/astrologer/settings"
         onClick={dismiss}
-        className="min-w-0 flex-1 font-app text-[15px] leading-snug"
+        className="min-w-0 flex-1 font-app text-[14px] font-medium leading-5"
       >
         Free {freeChat.data.minutes}-min chat is now on for your account. You can turn it off in{' '}
         <span className="underline underline-offset-2">Settings</span>.
@@ -603,9 +644,9 @@ function FreeChatOnBanner({ userId }: { userId: string }) {
         type="button"
         aria-label="Close"
         onClick={dismiss}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+        className="relative flex shrink-0 items-center justify-center rounded-full after:absolute after:-inset-3"
       >
-        <X className="h-4 w-4" aria-hidden />
+        <CrossCircleIcon className="h-4 w-4" />
       </button>
     </div>
   );

@@ -66,8 +66,11 @@ describe('bookingLines', () => {
 });
 
 describe('bookingChip', () => {
-  it('labels only free chats', () => {
+  it('labels free chats and plan sessions', () => {
     expect(bookingChip(booking())).toBeNull();
+    expect(bookingChip(booking({ package: { packageType: 'Subscription' } }))).toBe(
+      'Included in Plan',
+    );
     expect(
       bookingChip(booking({ isFreeConsultation: true, package: { consultationMinutes: 5 } })),
     ).toBe('Free · 5 min');

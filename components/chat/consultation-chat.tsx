@@ -368,11 +368,10 @@ export function ConsultationChat({
     booking.data && phase && phase !== 'active'
       ? closedChatNote(booking.data, phase, role, partner.name)
       : null;
-  const pastTab = booking.data?.status === 'CANCELLED' ? 'cancelled' : 'completed';
   const backHref = isClient
     ? consultationsPath(phase === 'ended' ? 'completed' : 'upcoming')
     : phase === 'ended'
-      ? astrologerConsultationsPath(pastTab)
+      ? astrologerConsultationsPath('completed')
       : ASTROLOGER_HOME;
   // Book Again on a client's ended chat, unless the astrologer's account is gone.
   const bookAgain =

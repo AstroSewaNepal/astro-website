@@ -10,29 +10,31 @@ import {
 import { searchPath } from '@/lib/booking/consultations';
 
 describe('astrologer consultations', () => {
-  it('opens on Completed unless the URL asks for Cancelled', () => {
-    expect(astrologerConsultationTab(undefined)).toBe('completed');
-    expect(astrologerConsultationTab('upcoming')).toBe('completed');
+  it('opens on Upcoming unless the URL asks for another tab', () => {
+    expect(astrologerConsultationTab(undefined)).toBe('upcoming');
+    expect(astrologerConsultationTab('upcoming')).toBe('upcoming');
+    expect(astrologerConsultationTab('completed')).toBe('completed');
     expect(astrologerConsultationTab('subscriptions')).toBe('subscriptions');
-    expect(astrologerConsultationTab('cancelled')).toBe('cancelled');
+    // The old Cancelled tab is gone: its links open the first tab.
+    expect(astrologerConsultationTab('cancelled')).toBe('upcoming');
   });
 
   it('keeps the tab in the URL', () => {
     expect(astrologerConsultationsPath()).toBe('/astrologer/consultations');
-    expect(astrologerConsultationsPath('cancelled')).toBe(
-      '/astrologer/consultations?tab=cancelled',
+    expect(astrologerConsultationsPath('completed')).toBe(
+      '/astrologer/consultations?tab=completed',
     );
   });
 
-  it('asks the backend for its Canceled status', () => {
+  it("asks the backend for the tab's status", () => {
     const path = searchPath('a1', {
-      tab: 'cancelled',
+      tab: 'completed',
       page: 2,
       search: '',
       sort: 'start_time_desc',
     });
     const q = new URL(path, 'http://x').searchParams;
-    expect(q.get('status')).toBe('Canceled');
+    expect(q.get('status')).toBe('Completed');
     expect(q.get('page')).toBe('2');
     expect(q.get('sortOrder')).toBe('DESC');
   });
@@ -46,8 +48,8 @@ describe('astrologer subscriptions tab', () => {
     expect(astrologerConsultationsPath('subscriptions', 'ended')).toBe(
       '/astrologer/consultations?tab=subscriptions&plans=ended',
     );
-    expect(astrologerConsultationsPath('cancelled', 'ended')).toBe(
-      '/astrologer/consultations?tab=cancelled',
+    expect(astrologerConsultationsPath('completed', 'ended')).toBe(
+      '/astrologer/consultations?tab=completed',
     );
   });
 

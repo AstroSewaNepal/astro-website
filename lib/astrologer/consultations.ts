@@ -1,28 +1,29 @@
-// The astrologer's My Consultations: Completed / Cancelled sessions, plus Subscriptions (plans bought from them).
+// The astrologer's My Consultations: Upcoming / Completed sessions, plus Subscriptions (plans bought from them).
+// (Boss, 2026-12-18: Upcoming took Cancelled's place; an old ?tab=cancelled link opens Upcoming.)
 import type { PlanView } from '@/lib/booking/consultations';
 import type { UserSubscription } from '@/lib/booking/subscriptions';
 
-export type AstrologerConsultationTab = 'completed' | 'cancelled' | 'subscriptions';
+export type AstrologerConsultationTab = 'upcoming' | 'completed' | 'subscriptions';
 
 export type AstrologerSessionTab = Exclude<AstrologerConsultationTab, 'subscriptions'>;
 
 /** The astrologer's Per Session switch (main tabs: CONSULTATION_GROUPS in lib/booking/consultations). */
 export const ASTROLOGER_SESSION_TABS: { id: AstrologerSessionTab; label: string }[] = [
+  { id: 'upcoming', label: 'Upcoming' },
   { id: 'completed', label: 'Completed' },
-  { id: 'cancelled', label: 'Cancelled' },
 ];
 
 export function astrologerConsultationTab(
   value: string | string[] | undefined | null,
 ): AstrologerConsultationTab {
-  return value === 'cancelled' || value === 'subscriptions' ? value : 'completed';
+  return value === 'completed' || value === 'subscriptions' ? value : 'upcoming';
 }
 
 export function astrologerConsultationsPath(
-  tab: AstrologerConsultationTab = 'completed',
+  tab: AstrologerConsultationTab = 'upcoming',
   plans: PlanView = 'active',
 ): string {
-  if (tab === 'completed') return '/astrologer/consultations';
+  if (tab === 'upcoming') return '/astrologer/consultations';
   const ended = tab === 'subscriptions' && plans === 'ended' ? '&plans=ended' : '';
   return `/astrologer/consultations?tab=${tab}${ended}`;
 }

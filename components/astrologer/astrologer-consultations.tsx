@@ -3,11 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { CalendarDays, Clock3, Loader2, MessageCircle, Search, Video, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { ChatIcon, KundaliReportIcon } from '@/components/account/app-icons';
+import { BookingCard, NoticeBar, type Notice } from '@/components/astrologer/astrologer-home';
 import { PillTabs } from '@/components/booking/pill-tabs';
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import {
@@ -40,6 +46,7 @@ import {
   bookingChip,
   bookingLines,
   clientShown,
+  upcomingBookingsKey,
   type AstrologerBooking,
 } from '@/lib/astrologer/home';
 import {
@@ -58,13 +65,15 @@ import { chatPath } from '@/lib/chat/messages';
 import { useHeaderSearch } from '@/lib/header-search';
 
 const SEARCH_DELAY_MS = 400;
-/** Both tabs are history: latest first (the app sorts Cancelled oldest first; newest is what an astrologer looks for). */
-const DEFAULT_SORT: SortOption = 'start_time_desc';
+/** Upcoming: soonest first; Completed is history: latest first (as the client's list). */
+const defaultSort = (tab: AstrologerConsultationTab): SortOption =>
+  tab === 'upcoming' ? 'start_time_asc' : 'start_time_desc';
 
 /**
- * The astrologer's My Consultations (the app's "Chat History"): their Completed and Cancelled sessions with the
- * client's name, length, day and time; search by client name, sort and a date range as on the client's list. Each
- * card has the app's Kundali Report and Chat buttons: Chat opens the whole history with that client (it did nothing
+ * The astrologer's My Consultations (the app's "Chat History"): their Upcoming and Completed sessions (boss,
+ * 2026-12-18: Upcoming took Cancelled's place) with the client's name, length, day and time; search by client name,
+ * sort and a date range as on the client's list. An upcoming session is Home's card (Reschedule + Chat). A completed
+ * one has the app's Kundali Report and Chat buttons: Chat opens the whole history with that client (it did nothing
  * in the app), Kundali Report does nothing yet, as in the app.
  */
 export function AstrologerConsultations({
@@ -84,7 +93,13 @@ export function AstrologerConsultations({
   const [searchText, setSearchText] = useState('');
   useHeaderSearch(searchText, setSearchText, 'Search by client name');
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState<SortFilter>({ sort: DEFAULT_SORT, from: '', to: '' });
+  const [filters, setFilters] = useState<SortFilter>({
+    sort: defaultSort(initialTab),
+    from: '',
+    to: '',
+  });
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchText.trim()), SEARCH_DELAY_MS);
@@ -93,13 +108,20 @@ export function AstrologerConsultations({
 
   // Per Session reopens on the switch last used there.
   const [lastSession, setLastSession] = useState<AstrologerSessionTab>(
-    initialTab === 'subscriptions' ? 'completed' : initialTab,
+    initialTab === 'subscriptions' ? 'upcoming' : initialTab,
   );
   const group: ConsultationGroup = tab === 'subscriptions' ? 'subscription' : 'session';
 
   const switchTab = (next: AstrologerConsultationTab) => {
     setTab(next);
-    if (next !== 'subscriptions') setLastSession(next);
+    setNotice(null);
+    if (next !== 'subscriptions') {
+      setLastSession(next);
+      // Each tab opens in its own order unless the astrologer picked one.
+      setFilters(f =>
+        f.sort === defaultSort(lastSession) ? { ...f, sort: defaultSort(next) } : f,
+      );
+    }
     // Keeps the tab on refresh; the history API skips a server render.
     window.history.replaceState(null, '', astrologerConsultationsPath(next, planView));
   };
@@ -122,7 +144,7 @@ export function AstrologerConsultations({
   );
 
   const { sort, from, to } = filters;
-  const filtered = sort !== DEFAULT_SORT || !!from || !!to;
+  const filtered = sort !== defaultSort(tab) || !!from || !!to;
   const list = useInfiniteQuery({
     queryKey: ['consultations', 'astrologer', userId, listTab, search, sort, from, to],
     queryFn: ({ pageParam }) =>
@@ -197,7 +219,7 @@ export function AstrologerConsultations({
           <div className="lg:hidden">
             <SortSheet
               value={filters}
-              defaultSort={DEFAULT_SORT}
+              defaultSort={defaultSort(tab)}
               active={filtered}
               onApply={setFilters}
             />
@@ -230,7 +252,7 @@ export function AstrologerConsultations({
               <div className="max-lg:hidden">
                 <SortSheet
                   value={filters}
-                  defaultSort={DEFAULT_SORT}
+                  defaultSort={defaultSort(tab)}
                   active={filtered}
                   onApply={setFilters}
                 />
@@ -249,6 +271,11 @@ export function AstrologerConsultations({
         />
       </div>
 
+      {notice ? (
+        <div className="mb-3">
+          <NoticeBar notice={notice} onClose={() => setNotice(null)} />
+        </div>
+      ) : null}
       {loading ? (
         <div className="flex justify-center py-20" role="status" aria-label="Loading">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -289,8 +316,8 @@ export function AstrologerConsultations({
                 : 'No Consultation Found'
           }
           description={
-            tab === 'cancelled'
-              ? 'Cancelled consultations will appear here.'
+            tab === 'upcoming'
+              ? 'Confirmed upcoming consultations will appear here.'
               : 'Your completed consultations will appear here.'
           }
         />
@@ -303,7 +330,23 @@ export function AstrologerConsultations({
           ))}
           {items.map(b => (
             <li key={b._id}>
-              <PastBookingCard booking={b} />
+              {tab === 'upcoming' ? (
+                <BookingCard
+                  booking={b}
+                  onNotice={setNotice}
+                  onCancelled={() => {
+                    setNotice({ tone: 'ok', text: 'Free chat cancelled' });
+                    void queryClient.invalidateQueries({
+                      queryKey: ['consultations', 'astrologer'],
+                    });
+                    if (userId) {
+                      void queryClient.invalidateQueries({ queryKey: upcomingBookingsKey(userId) });
+                    }
+                  }}
+                />
+              ) : (
+                <PastBookingCard booking={b} />
+              )}
             </li>
           ))}
         </ul>

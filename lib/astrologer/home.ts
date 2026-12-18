@@ -87,9 +87,13 @@ export function bookingLines(
   ];
 }
 
-/** "Free · 5 min" for a free chat, else nothing (the app shows no price on the astrologer's cards). */
+/**
+ * "Free · 5 min" for a free chat, "Included in Plan" for a session of a subscription, else nothing (the app shows
+ * no price on the astrologer's cards).
+ */
 export function bookingChip(b: AstrologerBooking): string | null {
-  return b.isFreeConsultation ? freeChatLabel(b.package?.consultationMinutes) : null;
+  if (b.isFreeConsultation) return freeChatLabel(b.package?.consultationMinutes);
+  return b.package?.packageType === 'Subscription' ? 'Included in Plan' : null;
 }
 
 /** GET /free-consultation/astrologer/me. */
