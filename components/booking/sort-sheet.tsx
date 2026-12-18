@@ -35,6 +35,8 @@ export function SortSheet<T extends string = SortOption>({
   choiceLabel = 'Sort by',
   statuses,
   amountRange = false,
+  dateRange = true,
+  amountLabel = 'Amount Range',
 }: {
   value: SortFilter<T>;
   defaultSort: T;
@@ -45,6 +47,9 @@ export function SortSheet<T extends string = SortOption>({
   choiceLabel?: string;
   statuses?: { id: string; label: string }[];
   amountRange?: boolean;
+  /** Off where dates mean nothing (the remedies shop). */
+  dateRange?: boolean;
+  amountLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -137,26 +142,32 @@ export function SortSheet<T extends string = SortOption>({
               </fieldset>
             ) : null}
 
-            <p className="mb-3 mt-6 font-app text-[16px] font-medium text-primary">Date Range</p>
-            <div className="grid grid-cols-2 gap-3">
-              <DateField
-                label="From date"
-                value={draft.from}
-                max={draft.to || undefined}
-                onChange={from => setDraft(d => ({ ...d, from }))}
-              />
-              <DateField
-                label="To date"
-                value={draft.to}
-                min={draft.from || undefined}
-                onChange={to => setDraft(d => ({ ...d, to }))}
-              />
-            </div>
+            {dateRange ? (
+              <>
+                <p className="mb-3 mt-6 font-app text-[16px] font-medium text-primary">
+                  Date Range
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <DateField
+                    label="From date"
+                    value={draft.from}
+                    max={draft.to || undefined}
+                    onChange={from => setDraft(d => ({ ...d, from }))}
+                  />
+                  <DateField
+                    label="To date"
+                    value={draft.to}
+                    min={draft.from || undefined}
+                    onChange={to => setDraft(d => ({ ...d, to }))}
+                  />
+                </div>
+              </>
+            ) : null}
 
             {amountRange ? (
               <>
                 <p className="mb-3 mt-6 font-app text-[16px] font-medium text-primary">
-                  Amount Range
+                  {amountLabel}
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <AmountField
