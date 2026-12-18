@@ -3,16 +3,15 @@
 import { BackChevron } from '@/components/account/subpage-back';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarX2, Check, ChevronDown, Loader2, X } from 'lucide-react';
+import { CalendarX2, ChevronDown, Loader2, X } from 'lucide-react';
 import clsx from 'clsx';
 
-import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import { CheckoutSheet } from '@/components/payments/checkout-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useFreeChatAstrologers, useFreeChatStatus } from '@/hooks/use-free-chat';
-import { profilePath } from '@/lib/astrologers/list';
 import { BackendError } from '@/lib/backend/client';
 import {
   FREE_CHAT_BOOK_PATH,
@@ -393,15 +392,14 @@ export function ScheduleScreen({
     );
   }
 
-  if (done && isAstrologer) {
-    return <RescheduledByAstrologer clientName={ownBooking?.user?.fullName?.trim() || ''} />;
-  }
+  // Booked or moved: no page of its own, straight on to where the booking shows (like a finished payment). Only
+  // problems stay on this screen.
   if (done) {
     return (
-      <BookedPanel
-        astrologerId={astrologerId}
-        rescheduled={offer.kind === 'reschedule'}
-        freeChat={offer.kind === 'free'}
+      <GoOn
+        href={isAstrologer ? '/astrologer' : '/client/consultations'}
+        title={offer.kind === 'reschedule' ? 'Appointment rescheduled' : 'Booked'}
+        to={isAstrologer ? 'Home' : 'My Consultations'}
       />
     );
   }
@@ -500,6 +498,35 @@ export function ScheduleScreen({
       : (slots.data?.availableSlots ?? []);
   const groups = date && today ? groupSlots(listed, date, minutes, new Date()) : null;
   const anySlot = !!groups && SLOT_GROUPS.some(g => groups[g.id].length > 0);
+  // Phones: under the subtitle (the button floats over the slots with nothing behind it). Desktop: under the button.
+  const notes = (
+    <>
+      {offer.kind === 'free' ? (
+        <p className="text-center font-app text-sm text-[#6d6d6d]">
+          Chat only: voice and video calls come with paid consultations.
+        </p>
+      ) : null}
+      {paidWith ? (
+        <p className="text-center font-app text-sm text-[#6d6d6d]">
+          You&apos;ve already paid for this session. Pick a new time; no new payment is taken.
+        </p>
+      ) : null}
+      {!bookable ? (
+        <p className="text-center font-app text-sm text-[#6d6d6d]">
+          {offer.kind === 'plan'
+            ? `This plan can't book more sessions (${ownPlan ? planAction(ownPlan).label.toLowerCase() : 'not found'}).`
+            : offer.kind === 'reschedule'
+              ? blocked === 'inProgress'
+                ? 'You cannot reschedule during the scheduled consultation time.'
+                : 'This consultation can no longer be rescheduled.'
+              : offer.kind === 'free'
+                ? 'Free chat is not available.'
+                : 'This package is not available.'}
+        </p>
+      ) : null}
+    </>
+  );
+  const hasNotes = offer.kind === 'free' || !!paidWith || !bookable;
   const submit = () => {
     if (!chosen) return;
     if (offer.kind === 'reschedule') {
@@ -517,6 +544,7 @@ export function ScheduleScreen({
         Schedule Appointment
       </h1>
       <p className="mb-5 mt-1 font-app text-[15px] text-[#6d6d6d]">{subtitle}</p>
+      {hasNotes ? <div className="-mt-2 mb-4 flex flex-col gap-1 lg:hidden">{notes}</div> : null}
 
       {today ? (
         <DatePicker today={today} date={date} disabled={busy || working} onChange={pickDate} />
@@ -591,14 +619,15 @@ export function ScheduleScreen({
         </div>
       )}
 
-      {/* Phones: fixed above the tab bar, like the app's button under its slot list (sticky can't work: body has
-          overflow-x hidden). The spacer keeps the last slots clear of it. Desktop: under the slots. */}
-      <div aria-hidden className="h-36 lg:hidden" />
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 border-t border-[#e8ddd0] bg-[#fbf7ee]/95 px-4 pb-3 pt-3 backdrop-blur lg:static lg:mt-6 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      {/* Phones: the button floats above the tab bar with nothing behind it, and the slots scroll under it (sticky
+          can't work: body has overflow-x hidden). Only the button and a problem take taps; the spacer keeps the
+          last slots clear of it. Desktop: under the slots. */}
+      <div aria-hidden className="h-24 lg:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 px-4 pb-3 lg:pointer-events-auto lg:static lg:mt-6 lg:p-0">
         {problem ? (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-2xl border border-[#f2b8b5] bg-[#fdecea] px-4 py-3 font-app text-[15px] text-[#4a1a1a]"
+            className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-[#f2b8b5] bg-[#fdecea] px-4 py-3 font-app text-[15px] text-[#4a1a1a] shadow-[0_6px_18px_rgba(0,0,0,0.18)] lg:shadow-none"
           >
             <span className="flex-1">
               <b className="block">{problem.title}</b>
@@ -613,7 +642,7 @@ export function ScheduleScreen({
           type="button"
           disabled={!chosen || !bookable || working || (!!chosen && isBookedSlot(chosen))}
           onClick={submit}
-          className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[32px] bg-primary font-app text-[17px] text-white disabled:opacity-60 lg:mx-auto lg:max-w-[420px]"
+          className="pointer-events-auto flex h-[52px] w-full items-center justify-center gap-2 rounded-[32px] bg-primary font-app text-[17px] text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] disabled:bg-app-primary-400 lg:mx-auto lg:max-w-[420px] lg:shadow-none"
         >
           {working ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
           {offer.kind === 'reschedule'
@@ -622,29 +651,7 @@ export function ScheduleScreen({
               ? 'Book Free Chat'
               : 'Confirm Appointment'}
         </button>
-        {offer.kind === 'free' ? (
-          <p className="text-center font-app text-sm text-[#6d6d6d]">
-            Chat only: voice and video calls come with paid consultations.
-          </p>
-        ) : null}
-        {paidWith ? (
-          <p className="text-center font-app text-sm text-[#6d6d6d]">
-            You&apos;ve already paid for this session. Pick a new time; no new payment is taken.
-          </p>
-        ) : null}
-        {!bookable ? (
-          <p className="text-center font-app text-sm text-[#6d6d6d]">
-            {offer.kind === 'plan'
-              ? `This plan can't book more sessions (${ownPlan ? planAction(ownPlan).label.toLowerCase() : 'not found'}).`
-              : offer.kind === 'reschedule'
-                ? blocked === 'inProgress'
-                  ? 'You cannot reschedule during the scheduled consultation time.'
-                  : 'This consultation can no longer be rescheduled.'
-                : offer.kind === 'free'
-                  ? 'Free chat is not available.'
-                  : 'This package is not available.'}
-          </p>
-        ) : null}
+        {hasNotes ? <div className="hidden flex-col gap-2 lg:flex">{notes}</div> : null}
       </div>
 
       {offer.kind === 'package' && pkg && price ? (
@@ -813,76 +820,18 @@ function Pill({
 }
 
 /** The astrologer moved a booking: the app goes back to astrologer Home with "Appointment rescheduled successfully". */
-function RescheduledByAstrologer({ clientName }: { clientName: string }) {
-  return (
-    <div className="mx-auto flex w-full max-w-[460px] flex-col items-center rounded-[24px] bg-[#F8F3DF] px-6 py-8 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-primary">
-        <Check className="h-10 w-10 text-primary" aria-hidden />
-      </span>
-      <h1 className="mt-5 font-raleway text-[24px] font-semibold leading-tight text-primary">
-        Appointment rescheduled successfully.
-      </h1>
-      <p className="mt-3 font-app text-[15px] text-[#6d6d6d]">
-        {clientName
-          ? `${clientName} will be told about the new time.`
-          : 'The client will be told about the new time.'}
-      </p>
-      <Link
-        href="/astrologer"
-        className="mt-6 flex h-[48px] w-full items-center justify-center rounded-full bg-primary font-app text-[16px] text-white"
-      >
-        Back to Home
-      </Link>
-    </div>
-  );
-}
-
 /** Booking-Success (Figma): the app goes to My Consultations with a toast instead. */
-function BookedPanel({
-  astrologerId,
-  rescheduled,
-  freeChat = false,
-}: {
-  astrologerId: string;
-  rescheduled: boolean;
-  freeChat?: boolean;
-}) {
-  const backend = useBackendClient();
-  const { countryCode } = useBuyerCountry();
-  const profile = useQuery({
-    queryKey: ['astrologers', 'profile', astrologerId, countryCode],
-    queryFn: () =>
-      backend.get<Astrologer>(
-        `/astrologer-details/user/${encodeURIComponent(astrologerId)}${countryCode ? `?countryCode=${countryCode}` : ''}`,
-      ),
-  });
-  const name = profile.data?.user?.fullName?.trim();
+/** A finished booking: says so for a moment and moves on, replacing this screen in the history (Back skips it). */
+function GoOn({ href, title, to }: { href: string; title: string; to: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(href);
+  }, [href, router]);
   return (
-    <div className="mx-auto flex w-full max-w-[460px] flex-col items-center rounded-[24px] bg-[#F8F3DF] px-6 py-8 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-primary">
-        <Check className="h-10 w-10 text-primary" aria-hidden />
-      </span>
-      <h1 className="mt-5 font-raleway text-[24px] font-semibold leading-tight text-primary">
-        {freeChat ? 'Your free chat' : 'Your consultation'}
-        {name ? ` with ${name}` : ''} is successfully {rescheduled ? 'rescheduled' : 'booked'}.
-      </h1>
-      <p className="mt-3 font-app text-[15px] text-[#6d6d6d]">
-        You can view your booking in My Consultations.
-      </p>
-      <div className="mt-6 flex w-full gap-3">
-        <Link
-          href="/client/consultations"
-          className="flex h-[48px] flex-1 items-center justify-center rounded-full bg-primary font-app text-[16px] text-white"
-        >
-          My Consultations
-        </Link>
-        <Link
-          href={profilePath(astrologerId)}
-          className="flex h-[48px] flex-1 items-center justify-center rounded-full border border-primary font-app text-[16px] text-primary"
-        >
-          View Profile
-        </Link>
-      </div>
+    <div role="status" className="flex flex-col items-center gap-3 py-16 text-center">
+      <Loader2 className="h-12 w-12 animate-spin text-primary" aria-hidden />
+      <h1 className="font-raleway text-[24px] font-semibold text-primary">{title}</h1>
+      <p className="font-app text-[16px] text-[#4a4a4a]">Taking you to {to}...</p>
     </div>
   );
 }

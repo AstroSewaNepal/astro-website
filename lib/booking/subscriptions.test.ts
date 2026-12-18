@@ -33,4 +33,5 @@ it('formats the date and the amount paid', () => {
   expect(shortDate('nope')).toBe('');
   expect(paidLabel({ currency: 'NPR', value: 10199.6 })).toBe('NPR 10200 / paid');
   expect(paidLabel(null)).toBe('');
+  expect(paidLabel({ currency: 'NPR', value: 0 })).toBe('Free');
 });
