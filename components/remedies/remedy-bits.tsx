@@ -2,11 +2,16 @@
 
 import { canUseShareSheet } from '@/lib/share';
 import { BackChevron } from '@/components/account/subpage-back';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Minus, Plus, Share2, ShoppingCart } from 'lucide-react';
+import { Loader2, Share2 } from 'lucide-react';
 import clsx from 'clsx';
 
+import {
+  CartIcon,
+  QuantityMinusIcon,
+  QuantityPlusIcon,
+} from '@/components/astrologers/app-card-icons';
 import { useRemedyCart, useRemedyCartLine } from '@/hooks/use-remedy-cart';
 import {
   CART_PATH,
@@ -24,11 +29,11 @@ export function CartButton() {
     <Link
       href={CART_PATH}
       aria-label={count ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart'}
-      className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-[#BE7B71] text-primary"
+      className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-app-primary-800"
     >
-      <ShoppingCart className="h-5 w-5" aria-hidden />
+      <CartIcon className="h-5 w-5" />
       {count > 0 ? (
-        <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[11px] leading-none text-white">
+        <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-app-primary-800 px-1 text-[11px] leading-none text-white">
           {count > 99 ? '99+' : count}
         </span>
       ) : null}
@@ -43,31 +48,74 @@ export function OrdersButton() {
   return (
     <Link
       href={ORDERS_PATH}
-      className="flex h-[38px] shrink-0 items-center rounded-full border-[1.5px] border-primary px-4 font-app text-[15px] text-primary"
+      className="flex h-[38px] shrink-0 items-center rounded-full border-[1.5px] border-app-primary-800 px-4 font-app text-[15px] leading-5 text-app-primary-800"
     >
       Orders
     </Link>
   );
 }
 
-/** Page title row: the app's header with Orders + cart on the right. */
+/**
+ * Page title row, the app's AppPageTitle. The Remedies tab: title on the left, Orders + cart on the right. A
+ * category (a sub-page): on phones the title is centred on the screen with the cart at the right edge, and a title
+ * too long for the row gets a smaller font (down to 70%, the app's adjustsFontSizeToFit) instead of being cut off.
+ * 42px tall (the round button) with the app's 4px under it on phones (important: the phone title rule in globals.css
+ * sets 12px); `centered` marks the sub-page.
+ */
 export function RemediesHeader({
   title,
   orders = false,
   action,
+  centered = false,
 }: {
   title: string;
   orders?: boolean;
   /** Extra button on the right (the astrologer's Manage Remedies). */
   action?: React.ReactNode;
+  centered?: boolean;
 }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !centered) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      if (!window.matchMedia('(max-width: 1023.98px)').matches) return;
+      // Both include the side padding that keeps the title clear of the cart.
+      const style = getComputedStyle(el);
+      const pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const room = el.clientWidth - pad;
+      const need = el.scrollWidth - pad;
+      if (room > 0 && need > room)
+        el.style.fontSize = `${Math.max(19.6, Math.floor((28 * room * 10) / need) / 10)}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    // The font loads after the first measure.
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [title, centered]);
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h1 className="min-w-0 truncate text-[28px] font-normal text-primary lg:text-[34px]">
+    <div className="relative flex min-h-[42px] items-center justify-between gap-3 max-lg:mb-1! lg:mb-4">
+      {/* 2px down on phones: Android sets this 28/34 line that much lower than a browser does (measured). */}
+      <h1
+        ref={ref}
+        className={clsx(
+          'min-w-0 truncate text-[28px] font-normal leading-[34px] text-app-primary-800 max-lg:relative max-lg:top-[2px] lg:text-[34px] lg:leading-normal',
+          // Room for the cart on both sides, so the title is centred on the screen, not on what the cart leaves.
+          centered && 'max-lg:px-[50px]',
+        )}
+      >
         <BackChevron className="mr-1 align-middle" />
         {title}
       </h1>
-      <div className="flex shrink-0 items-center gap-2">
+      <div
+        className={clsx(
+          'flex shrink-0 items-center gap-2',
+          centered && 'max-lg:absolute max-lg:right-0 max-lg:top-0',
+        )}
+      >
         {action}
         {orders ? <OrdersButton /> : null}
         <CartButton />
@@ -102,7 +150,8 @@ export function CartControls({
             'flex items-center justify-between',
             footer
               ? 'h-[52px] justify-center gap-8'
-              : 'h-[34px] rounded-lg border border-[#BE7B71] px-2',
+              : // The app's row: 1px border, 8 x 4 padding around a 20px line.
+                'h-[30px] rounded-[8px] border border-app-primary-400 px-2 lg:h-[34px]',
           )}
         >
           <button
@@ -111,22 +160,23 @@ export function CartControls({
             disabled={busy}
             aria-label={line.quantity > 1 ? 'Remove one' : 'Remove from cart'}
             className={clsx(
-              'flex items-center justify-center text-primary disabled:opacity-50',
-              footer ? 'h-11 w-11 rounded-full border border-[#BE7B71]' : 'h-7 w-7',
+              'flex items-center justify-center text-app-primary-800 disabled:opacity-50',
+              // Card: the app's 14px icon in an 18px button, with tap room pulled back out of the layout.
+              footer ? 'h-11 w-11' : '-m-1.5 h-[30px] w-[30px]',
             )}
           >
-            <Minus className={footer ? 'h-5 w-5' : 'h-4 w-4'} aria-hidden />
+            <QuantityMinusIcon className={footer ? 'h-6 w-6' : 'h-3.5 w-3.5'} />
           </button>
           <span
             aria-live="polite"
             className={clsx(
-              'min-w-6 text-center font-semibold text-[#1C1C1C]',
-              footer ? 'text-[20px]' : 'text-[15px]',
+              'text-center font-semibold text-app-neutral-800',
+              footer ? 'min-w-8 text-[16px] leading-[22px]' : 'min-w-5 text-[14px] leading-5',
             )}
           >
             {busy ? (
               <Loader2
-                className="mx-auto h-4 w-4 animate-spin text-primary"
+                className="mx-auto h-4 w-4 animate-spin text-app-primary-800"
                 aria-label="Updating"
               />
             ) : (
@@ -139,11 +189,11 @@ export function CartControls({
             disabled={busy}
             aria-label="Add one more"
             className={clsx(
-              'flex items-center justify-center text-primary disabled:opacity-50',
-              footer ? 'h-11 w-11 rounded-full border border-[#BE7B71]' : 'h-7 w-7',
+              'flex items-center justify-center text-app-primary-800 disabled:opacity-50',
+              footer ? 'h-11 w-11' : '-m-1.5 h-[30px] w-[30px]',
             )}
           >
-            <Plus className={footer ? 'h-5 w-5' : 'h-4 w-4'} aria-hidden />
+            <QuantityPlusIcon className={footer ? 'h-6 w-6' : 'h-3.5 w-3.5'} />
           </button>
         </div>
       ) : (
@@ -152,16 +202,17 @@ export function CartControls({
           onClick={stop(addToCart)}
           disabled={busy}
           className={clsx(
-            'flex w-full items-center justify-center gap-2 bg-primary text-white disabled:opacity-60',
+            'flex w-full items-center justify-center gap-2 bg-app-primary-800 text-white disabled:opacity-60',
             footer
               ? 'h-[52px] rounded-full text-[17px] font-semibold'
-              : 'h-[34px] rounded-lg text-[14px]',
+              : // The app's card button: 12/16 text with 6px above and below.
+                'h-7 rounded-[8px] text-[12px] leading-4 lg:h-[34px] lg:text-[14px]',
           )}
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           ) : footer ? (
-            <ShoppingCart className="h-5 w-5" aria-hidden />
+            <CartIcon className="h-5 w-5" />
           ) : null}
           Add to Cart
         </button>
@@ -227,19 +278,22 @@ export function ShareRemedyButton({
   );
 }
 
-/** A floating "Go to Cart (n)" bar over the list on phones, as the app (sits above the tabs). */
+/**
+ * A floating "Go to Cart (n)" bar over a category's products on phones, as the app's (its large button: 58px,
+ * Raleway 20/26, fading into the sheet cream above). Sits above the tabs.
+ */
 export function GoToCartBar() {
   const { isClient, count } = useRemedyCart();
   if (!isClient || count === 0) return null;
   return (
-    <div className="pointer-events-none sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 bg-gradient-to-b from-transparent to-[#F8F3DF] px-4 pb-3 pt-6 lg:hidden">
+    <div className="pointer-events-none sticky bottom-[calc(51px+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 bg-gradient-to-b from-transparent to-[#FFFAE6] px-4 pb-3 pt-6 lg:hidden">
       <Link
         href={CART_PATH}
-        className="pointer-events-auto flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-primary text-[17px] text-[#F8F3DF] shadow-lg"
+        className="pointer-events-auto flex h-[58px] w-full items-center justify-center gap-2 rounded-[32px] bg-app-primary-800 font-raleway text-[20px] font-medium leading-[26px] text-app-secondary"
       >
-        <ShoppingCart className="h-5 w-5" aria-hidden />
+        <CartIcon className="h-5 w-5" />
         Go to Cart
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F8F3DF] px-1 text-[12px] text-primary">
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-app-secondary px-1 font-app text-[11px] leading-[14px] text-app-primary-800">
           {count}
         </span>
       </Link>

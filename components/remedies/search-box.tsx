@@ -25,7 +25,11 @@ export function SearchBox({
   const signedIn = kind === 'client' || kind === 'astrologer';
   useHeaderSearch(value, onChange, placeholder, signedIn);
   return (
-    <label className={signedIn ? 'relative block flex-1 max-lg:hidden' : 'relative block flex-1'}>
+    <label
+      className={
+        signedIn ? 'relative block flex-1 max-lg:hidden' : 'relative block flex-1 max-lg:mt-2'
+      }
+    >
       <span className="sr-only">{label}</span>
       <input
         type="search"

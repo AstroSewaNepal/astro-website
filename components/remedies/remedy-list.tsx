@@ -5,6 +5,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
+import { PinnedTop } from '@/components/account/paper';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import {
@@ -99,32 +100,36 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
 
   return (
     <div className="flex w-full flex-col">
-      <RemediesHeader title={category?.title ?? 'Remedies'} />
-      <SearchBox
-        value={search}
-        onChange={setSearch}
-        label="Search remedies"
-        placeholder="Search remedies..."
-      />
+      {/* Phones: the title row (cart) and the chips stay put while the products scroll, like the app's screen. */}
+      <PinnedTop>
+        <RemediesHeader title={category?.title ?? 'Remedies'} centered />
+        <SearchBox
+          value={search}
+          onChange={setSearch}
+          label="Search remedies"
+          placeholder="Search remedies..."
+        />
 
-      <ChipRow>
-        {chips.map(chip => (
-          <button
-            key={chip.id ?? 'all'}
-            type="button"
-            aria-pressed={tag === chip.id}
-            onClick={() => setTag(tag === chip.id ? null : chip.id)}
-            className={clsx(
-              'shrink-0 rounded-full border px-4 py-1.5 text-[15px] transition-colors',
-              tag === chip.id
-                ? 'border-primary bg-primary text-white'
-                : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
-            )}
-          >
-            {chip.label}
-          </button>
-        ))}
-      </ChipRow>
+        {/* Phones: the app's chips (12px under the title row, 14/20 in a 34px maroon-outlined pill, 4px below). */}
+        <ChipRow className="mt-3 lg:mt-4">
+          {chips.map(chip => (
+            <button
+              key={chip.id ?? 'all'}
+              type="button"
+              aria-pressed={tag === chip.id}
+              onClick={() => setTag(tag === chip.id ? null : chip.id)}
+              className={clsx(
+                'shrink-0 rounded-full border px-4 py-1.5 text-[14px] leading-5 transition-colors lg:text-[15px] lg:leading-normal',
+                tag === chip.id
+                  ? 'border-app-primary-800 bg-app-primary-800 text-white'
+                  : 'border-app-primary-800 text-app-primary-800 hover:bg-primary/[0.06] lg:border-app-primary-400',
+              )}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </ChipRow>
+      </PinnedTop>
 
       {list.isError && !all.length ? (
         <div className="py-16 text-center text-[17px] text-app-primary-900">
@@ -145,7 +150,8 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
           }
         />
       ) : (
-        <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+        // The app's grid: 16px under the chips, two columns 12px apart.
+        <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:mt-5 xl:grid-cols-4">
           {loadingFirstPage
             ? Array.from({ length: 6 }, (_, i) => (
                 <li key={i}>

@@ -7,7 +7,7 @@ import { tierLabel, tierStyle } from '@/lib/astrologers/profile';
 // Phones: the app's values (8px padding, 16/22 name, 12/16 bold lines with 14px icons 4px away, dashed divider,
 // 40px buttons with 18px icons 4px away, Raleway 14/20). Desktop: Figma's row, buttons on the right.
 export const cardClass =
-  'relative h-full rounded-lg border border-app-primary-400 bg-app-secondary p-2 lg:flex lg:flex-wrap lg:items-center lg:gap-4 lg:rounded-2xl lg:px-3 lg:py-2.5';
+  'relative h-full rounded-[8px] border border-app-primary-400 bg-app-secondary p-2 lg:flex lg:flex-wrap lg:items-center lg:gap-4 lg:rounded-2xl lg:px-3 lg:py-2.5';
 export const detailsClass =
   'flex gap-2 lg:min-w-0 lg:flex-1 lg:items-center lg:gap-3 lg:self-stretch lg:border-r lg:border-dashed lg:border-app-primary-400 lg:pr-4';
 // A long name slides sideways on one line (boss, 2026-12-16) instead of being cut off or pushing the card wider.

@@ -30,7 +30,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     // Just the panel, centred at every width (boss, 2026-12-12: no side illustration).
-    <section className="container mx-auto flex justify-center px-6 py-10 lg:px-0 lg:py-16">
+    // Phones: the section is as tall as the screen under the header and the panel fills it (the chakra takes what
+    // is left), so the page does not scroll unless the screen is too short for the panel's smallest size.
+    <section className="container mx-auto flex justify-center px-6 py-4 max-lg:min-h-[calc(100dvh-var(--site-header-h,64px))] lg:px-0 lg:py-16">
       <SignInPanel
         initialRole={role === 'astrologer' ? 'astrologer' : 'client'}
         callbackUrl={safeReturnPath(callbackUrl, '')}

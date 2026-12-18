@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { ChevronRight } from 'lucide-react';
 
+import { PaperLayer } from '@/components/account/paper';
 import { ChatIcon } from '@/components/astrologers/app-card-icons';
 
 import { useFreeChatStatus } from '@/hooks/use-free-chat';
@@ -24,9 +24,8 @@ export function FreeChatBanner({
   className?: string;
   onSelect?: () => void;
   /**
-   * Phones: stays under the header while the page scrolls (boss, 2026-12-16). The solid strip behind it shows only
-   * while it is stuck there (so the page slides under it); at rest it sits on the page like any banner (boss,
-   * 2026-12-17). Desktop scrolls as usual.
+   * Phones: stays under the header while the page scrolls (boss, 2026-12-16), on the page's own paper. Desktop
+   * scrolls as usual.
    */
   pinned?: boolean;
 }) {
@@ -36,7 +35,7 @@ export function FreeChatBanner({
 
   const classes = clsx(
     // Phones: the app's banner (12px gaps, 16 x 12 padding, 14/20 medium).
-    'flex w-full items-center gap-3 rounded-lg bg-[#720A0B] px-4 py-3 text-left text-white lg:py-2.5 lg:pr-3',
+    'flex w-full items-center gap-3 rounded-[8px] bg-[#720A0B] px-4 py-3 text-left text-white lg:py-2.5 lg:pr-3',
     !pinned && className,
   );
   const content = (
@@ -65,35 +64,25 @@ export function FreeChatBanner({
   return <PinnedStrip className={className}>{banner}</PinnedStrip>;
 }
 
-/** Sticky wrapper under the header (phones) that paints its strip only once it is stuck. */
+/**
+ * Sticky wrapper under the header (phones). The banner stays on the page's paper while it is stuck, as in the app:
+ * the strip around it is a copy of the shell's paper cut to its box (see PinnedTop), so the list slides under the
+ * banner without a cream box appearing around it (Rabin, 2026-12-18).
+ */
 function PinnedStrip({ className, children }: { className?: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const check = () => {
-      if (getComputedStyle(node).position !== 'sticky') return setStuck(false);
-      // Stuck = sitting at its sticky top (the header's height), not below it.
-      setStuck(node.getBoundingClientRect().top <= parseFloat(getComputedStyle(node).top) + 0.5);
-    };
-    check();
-    window.addEventListener('scroll', check, { passive: true });
-    window.addEventListener('resize', check);
-    return () => {
-      window.removeEventListener('scroll', check);
-      window.removeEventListener('resize', check);
-    };
-  }, []);
   return (
     <div
-      ref={ref}
       className={clsx(
-        'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:px-4 max-lg:py-2 transition-[background-color,box-shadow] duration-150',
-        stuck && 'max-lg:bg-app-secondary max-lg:shadow-[0_7px_17px_-10px_rgba(0,0,0,0.18)]',
+        'max-lg:sticky max-lg:top-[var(--site-header-h,72px)] max-lg:z-30 max-lg:-mx-4 max-lg:px-4 max-lg:py-2',
         className,
       )}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 hidden [clip-path:inset(0)] max-lg:group-data-[account-shell]/shell:block"
+      >
+        <PaperLayer className="fixed inset-0" />
+      </div>
       {children}
     </div>
   );

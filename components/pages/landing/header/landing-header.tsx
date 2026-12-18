@@ -214,6 +214,7 @@ function LandingHeaderClient() {
     signedInKind === 'client' || signedInKind === 'astrologer',
   );
   const onAccountPage = isAccountPage(pathname);
+  const onLoginPage = pathname === '/login' || !!pathname?.startsWith('/login/');
   // Signed-in client/astrologer: the hamburger opens the account drawer (every page); Profile always goes to the
   // account's home (boss, 2026-12-16 public pages, 2026-12-17 everywhere: desktop has the sidebar instead).
   const [accountDrawerOpen, setAccountDrawerOpen] = useState(false);
@@ -226,7 +227,8 @@ function LandingHeaderClient() {
     const observer = new ResizeObserver(() =>
       root.style.setProperty('--site-header-h', `${node.offsetHeight}px`),
     );
-    observer.observe(node);
+    // Border box: the header's padding changes (not its content) when the account bar replaces the guest one.
+    observer.observe(node, { box: 'border-box' });
     return () => {
       observer.disconnect();
       root.style.removeProperty('--site-header-h');
@@ -379,6 +381,9 @@ function LandingHeaderClient() {
         className={clsx(
           'sticky top-0 z-50 bg-transparent container mx-auto px-6 lg:px-0 transition-[padding] duration-200',
           scrolled ? 'py-3' : 'pt-10 pb-0',
+          // Sign-in on phones: always the compact bar. The page fits one screen there and does not scroll, so the
+          // header must not change size with the scroll position (it flickered between its two heights).
+          onLoginPage && 'max-lg:!py-3 max-lg:before:!opacity-100',
           // Signed in, phones and tablets: the app's header bar (solid, 24 px sides), not the site's tall top.
           hasAccountDrawer &&
             'max-xl:py-4 max-xl:before:opacity-100 max-lg:acct:!px-6 max-lg:acct:!py-4',

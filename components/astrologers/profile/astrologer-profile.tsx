@@ -531,7 +531,7 @@ function About({ bio }: { bio?: string | null }) {
   return (
     <section>
       <h2 className={sectionTitle}>About me</h2>
-      <div className="mt-2 min-h-[80px] rounded-lg border border-app-primary-400 bg-app-secondary p-2.5">
+      <div className="mt-2 min-h-[80px] rounded-[8px] border border-app-primary-400 bg-app-secondary p-2.5">
         <p
           className={clsx(
             'whitespace-pre-line break-words font-app text-[14px] leading-5 text-app-primary-800',

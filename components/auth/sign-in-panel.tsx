@@ -81,25 +81,29 @@ export function SignInPanel({
   const [shownError, setShownError] = useState(error);
 
   return (
-    <div className="w-full max-w-[520px]">
-      <h1 className="text-center text-[32px] font-normal leading-tight text-primary lg:text-[44px]">
+    // Phones: a column as tall as the screen; the chakra grows and shrinks (120 to 260px) with the room left, so
+    // everything fits without scrolling. Desktop: the plain stacked panel.
+    <div className="flex w-full max-w-[520px] flex-col justify-center">
+      <h1 className="text-center text-[28px] font-normal leading-tight text-primary lg:text-[44px]">
         {TEXT.title}
       </h1>
       <p className="mt-1 text-center font-mukta text-lg text-[#8a7a6a]">{TEXT.subtitle}</p>
 
-      <Image
-        src={AstroChakraImage}
-        alt=""
-        width={260}
-        height={260}
-        priority
-        className="mx-auto mt-6 h-auto w-[200px] lg:w-[260px]"
-      />
+      <div className="relative mt-4 w-full max-lg:max-h-[260px] max-lg:min-h-[120px] max-lg:flex-1 max-lg:basis-0 lg:mt-6">
+        <Image
+          src={AstroChakraImage}
+          alt=""
+          width={260}
+          height={260}
+          priority
+          className="mx-auto object-contain max-lg:absolute max-lg:inset-0 max-lg:h-full max-lg:w-full lg:h-auto lg:w-[260px]"
+        />
+      </div>
 
       <div
         role="tablist"
         aria-label="Sign in as"
-        className="mt-6 grid grid-cols-2 rounded-full border border-primary/40 bg-white/60 p-1"
+        className="mt-4 grid grid-cols-2 rounded-full border border-primary/40 bg-white/60 p-1 lg:mt-6"
       >
         {(['client', 'astrologer'] as const).map(r => (
           <button
@@ -121,7 +125,7 @@ export function SignInPanel({
         ))}
       </div>
 
-      <div className="mt-7 flex items-center gap-3">
+      <div className="mt-4 flex items-center gap-3 lg:mt-7">
         <span className="h-px flex-1 bg-[#611508]/25" />
         <span className="font-mukta text-lg text-[#6d6d6d]">{TEXT.roleLine[role]}</span>
         <span className="h-px flex-1 bg-[#611508]/25" />
@@ -142,7 +146,7 @@ export function SignInPanel({
         <button
           type="submit"
           disabled={!agreed || submitting}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-full bg-primary px-4 py-3.5 font-mukta text-base whitespace-nowrap text-white sm:px-6 sm:text-lg transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-4 flex w-full items-center justify-center gap-3 rounded-full bg-primary px-4 py-3 lg:mt-6 lg:py-3.5 font-mukta text-base whitespace-nowrap text-white sm:px-6 sm:text-lg transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white">
             <GoogleIcon />
@@ -162,7 +166,7 @@ export function SignInPanel({
         </div>
       ) : null}
 
-      <label className="mt-6 flex cursor-pointer items-start gap-3 font-mukta text-[15px] text-[#4a1a1a]">
+      <label className="mt-4 flex cursor-pointer items-start gap-3 font-mukta text-[15px] text-[#4a1a1a] lg:mt-6">
         <input
           type="checkbox"
           // Back to this page: browsers would tick it again from memory while the button still reads "not agreed".
@@ -183,7 +187,7 @@ export function SignInPanel({
         </span>
       </label>
 
-      <div className="mt-7 flex flex-col items-center gap-3 font-mukta text-[15px]">
+      <div className="mt-4 flex flex-col items-center gap-2 font-mukta text-[15px] lg:mt-7 lg:gap-3">
         {role === 'client' ? (
           <p className="text-[#4a1a1a]">
             {TEXT.becomeAnAstrologer}{' '}

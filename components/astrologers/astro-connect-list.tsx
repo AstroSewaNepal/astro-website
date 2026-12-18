@@ -10,6 +10,7 @@ import clsx from 'clsx';
 import { AstrologerAppCard } from '@/components/astrologers/astrologer-app-card';
 import { FilterSheet, ResetFiltersButton } from '@/components/astrologers/filter-sheet';
 import { AstrologerGridCard } from '@/components/astrologers/astrologer-grid-card';
+import { PinnedTop } from '@/components/account/paper';
 import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { ChipRow } from '@/components/shared/chip-row';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
@@ -291,34 +292,36 @@ export function AstroConnectList() {
       </div>
 
       {/* Signed in on phones: the chips and the free chat banner stay pinned under the header while the list
-          scrolls, like the app (boss, 2026-12-16); a solid band so cards slide under it, flush with the header
-          (-mt-2 undoes the page's top padding). The app's filterContainer: 8 px above and below the 36 px chips,
+          scrolls, like the app (boss, 2026-12-16). The chips sit in a solid band, flush with the header (-mt-2 undoes
+          the page's top padding); the banner sits under it on the paper, as in the app, not inside the band. The app's filterContainer: 8 px above and below the 36 px chips,
           12 px after the filter button. It is raised there (elevation 10): a soft shadow underneath, and a faint
           one on the header's bottom edge (`data-raised-bar`, globals.css). */}
-      <div
-        data-raised-bar={appTop ? '' : undefined}
-        className={clsx(
-          appTop &&
-            'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:-mt-2 max-lg:bg-app-secondary max-lg:px-4 max-lg:py-2 max-lg:shadow-[0_4px_10px_-1px_rgba(0,0,0,0.165)]',
-        )}
-      >
-        {appTop ? (
-          <div className="flex items-center gap-3 lg:hidden">
-            <FilterSheet
-              variant="icon"
-              filters={filters}
-              languages={languageOptions}
-              genders={genderOptions}
-              onApply={setFilters}
-            />
-            <ResetFiltersButton variant="compact" filters={filters} onReset={setFilters} />
-            {/* Like the app's row: 16 px between chips, cut at both ends (no bleed to the screen edges). */}
-            <ChipRow className="min-w-0 flex-1" rowClassName="gap-4 max-lg:mx-0 max-lg:px-0">
-              {chipButtons}
-            </ChipRow>
-          </div>
-        ) : null}
-        <ChipRow className={clsx('mt-4', appTop && 'hidden lg:block')}>{chipButtons}</ChipRow>
+      <Top pinned={appTop}>
+        <div
+          data-raised-bar={appTop ? '' : undefined}
+          className={clsx(
+            appTop &&
+              'max-lg:relative max-lg:z-[1] max-lg:-mx-4 max-lg:-mt-2 max-lg:bg-app-secondary max-lg:px-4 max-lg:py-2 max-lg:shadow-[0_4px_10px_-1px_rgba(0,0,0,0.165)]',
+          )}
+        >
+          {appTop ? (
+            <div className="flex items-center gap-3 lg:hidden">
+              <FilterSheet
+                variant="icon"
+                filters={filters}
+                languages={languageOptions}
+                genders={genderOptions}
+                onApply={setFilters}
+              />
+              <ResetFiltersButton variant="compact" filters={filters} onReset={setFilters} />
+              {/* Like the app's row: 16 px between chips, cut at both ends (no bleed to the screen edges). */}
+              <ChipRow className="min-w-0 flex-1" rowClassName="gap-4 max-lg:mx-0 max-lg:px-0">
+                {chipButtons}
+              </ChipRow>
+            </div>
+          ) : null}
+          <ChipRow className={clsx('mt-4', appTop && 'hidden lg:block')}>{chipButtons}</ChipRow>
+        </div>
 
         {/* Hidden while the Free chat chip is on (that list is what it offers); a click turns the chip on. */}
         {filters.freeChat ? null : (
@@ -327,7 +330,7 @@ export function AstroConnectList() {
             onSelect={() => setFilters({ freeChat: true })}
           />
         )}
-      </div>
+      </Top>
 
       {/* Phones: the app's one-per-row card. Tablet and desktop: a grid of the wider card. */}
       {/* 8 px under the pinned band, 16 px between cards (the app's list). */}
@@ -413,4 +416,9 @@ export function AstroConnectList() {
       ) : null}
     </div>
   );
+}
+
+/** The page's top block: pinned on the paper for the signed-in phone layout, plain otherwise. */
+function Top({ pinned, children }: { pinned: boolean; children: React.ReactNode }) {
+  return pinned ? <PinnedTop anyHeight>{children}</PinnedTop> : <div>{children}</div>;
 }

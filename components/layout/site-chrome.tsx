@@ -9,6 +9,7 @@ import LandingPageCSS from '@/app/landing-page.module.css';
 import Footer from '@/components/pages/landing/footer';
 import { LandingHeader } from '@/components/pages/landing/header/landing-header';
 import { PullToRefresh } from '@/components/pwa/pull-to-refresh';
+import { ReloadAtTop } from '@/components/pwa/reload-at-top';
 import { isAccountPage, isClientShellPage } from '@/lib/account/nav';
 import { accountKind } from '@/lib/auth/account';
 import { HoroscopeLocaleProvider } from '@/lib/i18n';
@@ -51,7 +52,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           data-site-chrome
           className={clsx(
             LandingPageCSS.background,
-            'flex min-h-screen min-w-0 flex-col',
+            'flex min-w-0 flex-col',
+            // Sign-in fits exactly one screen on phones: the visible height (dvh), not the tallest one, which would
+            // leave the page scrollable by the height of the browser's address bar.
+            isLoginPage(pathname) ? 'min-h-dvh' : 'min-h-screen',
             // Web app pages paint the app's own paper instead (AccountShell's still layer), so not this texture. Important:
             // the texture is an unlayered CSS module class, which beats any layered utility.
             'has-[[data-account-shell]]:!bg-none',
@@ -64,6 +68,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           <LandingHeader />
           {/* Home Screen app only: pull down at the top to reload. */}
           <PullToRefresh />
+          <ReloadAtTop />
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
           {/* Logged-in pages: no footer on phones and tablets, the bottom tabs end the page (boss, 2026-12-01).
               Sign-in too (boss, 2026-12-16): it is the home-screen app's first page. */}
