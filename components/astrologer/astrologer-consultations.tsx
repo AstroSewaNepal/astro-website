@@ -60,7 +60,14 @@ import {
   type SortOption,
 } from '@/lib/booking/consultations';
 import { planLabel } from '@/lib/booking/packages';
-import { paidLabel, shortDate } from '@/lib/booking/subscriptions';
+import {
+  arrangePlans,
+  paidLabel,
+  PLAN_DEFAULT_SORT,
+  PLAN_SORT_OPTIONS,
+  shortDate,
+  type PlanSort,
+} from '@/lib/booking/subscriptions';
 import { chatPath } from '@/lib/chat/messages';
 import { useHeaderSearch } from '@/lib/header-search';
 
@@ -138,9 +145,21 @@ export function AstrologerConsultations({
     queryFn: () => backend.get<SoldPlan[]>(astrologerPlansPath(planView)),
     enabled: !!userId && onPlans,
   });
-  // The plans route has no search: filter the loaded plans by client name, like the app does.
-  const shownPlans = (onPlans && Array.isArray(plans.data) ? plans.data : []).filter(
-    p => !search || (p.client?.fullName ?? '').toLowerCase().includes(search.toLowerCase()),
+  // The plans route has no search: filter the loaded plans by client name, like the app does. The filter button
+  // sorts them and keeps a purchase date range (boss, 2026-12-18).
+  const [planFilters, setPlanFilters] = useState<SortFilter<PlanSort>>({
+    sort: PLAN_DEFAULT_SORT,
+    from: '',
+    to: '',
+  });
+  const planFiltered =
+    planFilters.sort !== PLAN_DEFAULT_SORT || !!planFilters.from || !!planFilters.to;
+  const shownPlans = arrangePlans(
+    (onPlans && Array.isArray(plans.data) ? plans.data : []).filter(
+      p => !search || (p.client?.fullName ?? '').toLowerCase().includes(search.toLowerCase()),
+    ),
+    planFilters,
+    p => p.client?.fullName ?? '',
   );
 
   const { sort, from, to } = filters;
@@ -215,16 +234,24 @@ export function AstrologerConsultations({
       {/* Phones: the sort button sits by the title (the search is the header's magnifier), so no row of its own. */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
-        {onPlans ? null : (
-          <div className="lg:hidden">
+        <div className="lg:hidden">
+          {onPlans ? (
+            <SortSheet<PlanSort>
+              value={planFilters}
+              defaultSort={PLAN_DEFAULT_SORT}
+              options={PLAN_SORT_OPTIONS}
+              active={planFiltered}
+              onApply={setPlanFilters}
+            />
+          ) : (
             <SortSheet
               value={filters}
               defaultSort={defaultSort(tab)}
               active={filtered}
               onApply={setFilters}
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-y-3 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
@@ -233,13 +260,24 @@ export function AstrologerConsultations({
         <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
           {searchBox}
           {onPlans ? (
-            <PillTabs
-              tabs={PLAN_VIEWS}
-              active={planView}
-              onChange={switchPlanView}
-              label="Plans"
-              className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
-            />
+            <>
+              <PillTabs
+                tabs={PLAN_VIEWS}
+                active={planView}
+                onChange={switchPlanView}
+                label="Plans"
+                className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+              />
+              <div className="max-lg:hidden">
+                <SortSheet<PlanSort>
+                  value={planFilters}
+                  defaultSort={PLAN_DEFAULT_SORT}
+                  options={PLAN_SORT_OPTIONS}
+                  active={planFiltered}
+                  onApply={setPlanFilters}
+                />
+              </div>
+            </>
           ) : (
             <>
               <PillTabs
@@ -294,7 +332,7 @@ export function AstrologerConsultations({
       ) : empty && onPlans ? (
         <EmptyState
           title={
-            search
+            search || planFiltered
               ? 'No plans match your search'
               : planView === 'ended'
                 ? 'No Ended Subscriptions'

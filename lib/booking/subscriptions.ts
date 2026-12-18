@@ -75,3 +75,44 @@ export function paidLabel(amount: Price | null | undefined): string {
   if (!amount) return '';
   return amount.value === 0 ? 'Free' : `${amount.currency} ${Math.round(amount.value)} / paid`;
 }
+
+/** The Subscriptions tab's own sort (boss, 2026-12-18: the filter button there too). Plans are loaded whole. */
+export type PlanSort = 'newest' | 'oldest' | 'ends_soonest' | 'name_asc' | 'name_desc';
+
+export const PLAN_SORT_OPTIONS: { id: PlanSort; label: string }[] = [
+  { id: 'newest', label: 'Bought: Newest First' },
+  { id: 'oldest', label: 'Bought: Oldest First' },
+  { id: 'ends_soonest', label: 'Ends: Soonest First' },
+  { id: 'name_asc', label: 'Alphabetical: A - Z' },
+  { id: 'name_desc', label: 'Alphabetical: Z - A' },
+];
+
+export const PLAN_DEFAULT_SORT: PlanSort = 'newest';
+
+/** A day as YYYY-MM-DD in the viewer's own time zone, as the sheet's date range is typed. */
+const localDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA');
+
+/**
+ * The plans in the chosen order, kept to those bought between `from` and `to` (days, both included; '' = open).
+ * `nameOf` is the other party (the astrologer for a buyer, the client for an astrologer).
+ */
+export function arrangePlans<P extends Pick<UserSubscription, 'createdAt' | 'endAt'>>(
+  plans: P[],
+  filter: { sort: PlanSort; from: string; to: string },
+  nameOf: (plan: P) => string,
+): P[] {
+  const kept = plans.filter(p => {
+    const day = localDay(p.createdAt);
+    return (!filter.from || day >= filter.from) && (!filter.to || day <= filter.to);
+  });
+  const time = (iso: string) => new Date(iso).getTime();
+  const byName = (a: P, b: P) => nameOf(a).localeCompare(nameOf(b), undefined, { sensitivity: 'base' });
+  const order: Record<PlanSort, (a: P, b: P) => number> = {
+    newest: (a, b) => time(b.createdAt) - time(a.createdAt),
+    oldest: (a, b) => time(a.createdAt) - time(b.createdAt),
+    ends_soonest: (a, b) => time(a.endAt) - time(b.endAt),
+    name_asc: byName,
+    name_desc: (a, b) => byName(b, a),
+  };
+  return [...kept].sort(order[filter.sort]);
+}

@@ -165,6 +165,8 @@ const PARENT_PAGES: {
   { pattern: /^\/client\/cart$/, parent: () => '/remedies' },
   // The web app's horoscope (the native app's screens) opens from Free Services.
   { pattern: /^\/client\/(horoscope|kundali|kundali-matching)$/, parent: () => '/free-services' },
+  // Notifications open from the bell: back goes Home (boss, 2026-12-18: a back arrow instead of the menu).
+  { pattern: /^\/(client|astrologer)\/notifications$/, parent: m => `/${m[1]}` },
   // The astrologer's packages and schedule are opened from Settings.
   { pattern: /^\/astrologer\/(packages|schedule)$/, parent: () => '/astrologer/settings' },
   // The astrologer's Edit Profile goes back to their profile.

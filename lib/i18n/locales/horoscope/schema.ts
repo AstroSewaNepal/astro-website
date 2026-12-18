@@ -78,6 +78,7 @@ export type HoroscopeMessages = {
       home: string;
       /** The same link for a signed-in account, whose app has its own Home (the Profile drawer). */
       mainSite: string;
+      webAppHome: string;
       aboutUs: string;
       zodiacSign: string;
     };

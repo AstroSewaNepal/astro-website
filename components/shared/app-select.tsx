@@ -26,6 +26,8 @@ export function AppSelect({
   disabled = false,
   className,
   chevronClassName = 'h-4 w-4',
+  shownLabel,
+  listMinWidth,
 }: {
   value: string;
   options: AppSelectOption[];
@@ -39,6 +41,10 @@ export function AppSelect({
   /** The closed box: size, border, padding, text. */
   className?: string;
   chevronClassName?: string;
+  /** What the closed box shows for the chosen option, when shorter than its list label (a phone code: "+977"). */
+  shownLabel?: (option: AppSelectOption) => string;
+  /** The list can be wider than a narrow box (country names under a phone code), e.g. "min(300px, 100vw - 32px)". */
+  listMinWidth?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -125,7 +131,7 @@ export function AppSelect({
           )}
         >
           <span className={clsx('min-w-0 truncate', !selected && 'text-app-neutral-600')}>
-            {selected?.label ?? placeholder}
+            {selected ? (shownLabel ? shownLabel(selected) : selected.label) : placeholder}
           </span>
           <ChevronDown
             aria-hidden
@@ -143,6 +149,7 @@ export function AppSelect({
           sideOffset={6}
           collisionPadding={8}
           onOpenAutoFocus={event => event.preventDefault()}
+          style={listMinWidth ? { minWidth: `calc(${listMinWidth})` } : undefined}
           className="z-[80] flex max-h-[min(320px,var(--radix-popover-content-available-height))] w-[max(var(--radix-popover-trigger-width),8.5rem)] max-w-[calc(100vw-16px)] flex-col rounded-lg border-[1.5px] border-app-primary-400 bg-app-secondary p-1.5 shadow-[0_8px_24px_-12px_rgba(114,10,11,0.35)] outline-none data-[state=open]:animate-[drawer-fade-in_150ms_ease-out] motion-reduce:animate-none"
         >
           {searchable ? (

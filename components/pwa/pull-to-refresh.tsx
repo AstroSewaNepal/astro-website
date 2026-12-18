@@ -21,9 +21,10 @@ function inInnerScroller(target: EventTarget | null): boolean {
 }
 
 /**
- * Pull down at the top of the page to reload, for the Home Screen app only (Rabin, 2026-12-16): it has no browser
- * pull-to-refresh, and its bounce is off (globals.css). Browser tabs keep their own. Not inside a box that scrolls
- * by itself, and not while a dialog or drawer is open.
+ * Pull down at the top of the page to reload: in the Home Screen app (Rabin, 2026-12-16), which has no browser
+ * pull-to-refresh, and on the web app's pages in a browser tab, where the browser's bounce and pull-to-refresh are
+ * off (globals.css, 2026-12-18). Public pages keep the browser's own. Not inside a box that scrolls by itself, and
+ * not while a dialog or drawer is open.
  */
 export function PullToRefresh() {
   const [pull, setPull] = useState(0);
@@ -32,9 +33,9 @@ export function PullToRefresh() {
   const distance = useRef(0);
 
   useEffect(() => {
-    if (!isStandalone()) return;
     const onStart = (e: TouchEvent) => {
       if (
+        (!isStandalone() && !document.querySelector('[data-account-shell]')) ||
         window.scrollY > 0 ||
         e.touches.length !== 1 ||
         document.querySelector('[role="dialog"]') ||

@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ChevronDown, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Loader2, Plus, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { formatDuration, planLabel } from '@/lib/booking/packages';
+import { OptionSelect } from '@/components/shared/option-select';
 import {
   PLAN_MINUTES,
   type OfferErrors,
@@ -465,15 +466,25 @@ function PerkList({
   );
 }
 
-/** A native select (the phone's own picker, best on iPhone) with the app's down arrow. */
-function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+/** The app-themed dropdown in place of the browser's (boss, 2026-12-18), keeping this form's <select>-style use. */
+function Select({
+  id,
+  value,
+  onChange,
+  children,
+  'aria-invalid': invalid,
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="relative">
-      <select {...props} className={clsx(fieldClass, 'appearance-none pr-9')} />
-      <ChevronDown
-        className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-primary"
-        aria-hidden
-      />
-    </div>
+    <OptionSelect
+      id={id}
+      value={String(value ?? '')}
+      invalid={invalid === true || invalid === 'true'}
+      onChange={next =>
+        onChange?.({ target: { value: next } } as React.ChangeEvent<HTMLSelectElement>)
+      }
+      className={clsx(fieldClass, 'w-full pr-3 text-left')}
+    >
+      {children}
+    </OptionSelect>
   );
 }

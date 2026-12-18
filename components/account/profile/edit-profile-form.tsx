@@ -24,8 +24,9 @@ import {
 } from '@/lib/account/profile';
 import { settingsPaths } from '@/lib/account/settings';
 import { BackendError } from '@/lib/backend/client';
-import { COUNTRIES } from '@/lib/data/countries';
 import { cn } from '@/lib/utils';
+import { DialCodeSelect } from '@/components/ui/dial-code-select';
+import { OptionSelect } from '@/components/shared/option-select';
 
 type NewImage = { id: string; file: File; preview: string };
 
@@ -78,6 +79,8 @@ function ProfileEditor({ me, genders }: { me: MeResponse; genders: GenderOption[
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
@@ -299,10 +302,11 @@ function ProfileEditor({ me, genders }: { me: MeResponse; genders: GenderOption[
           <label htmlFor="profile-gender" className={labelClass}>
             Gender
           </label>
-          <select
+          <OptionSelect
             id="profile-gender"
-            className={cn(fieldClass, 'appearance-none')}
-            {...register('gender')}
+            value={watch('gender') ?? ''}
+            onChange={g => setValue('gender', g as ProfileForm['gender'], { shouldDirty: true })}
+            className={cn(fieldClass, 'w-full pr-4 text-left')}
           >
             <option value="">Select gender</option>
             {genders.map(g => (
@@ -310,7 +314,7 @@ function ProfileEditor({ me, genders }: { me: MeResponse; genders: GenderOption[
                 {g.label}
               </option>
             ))}
-          </select>
+          </OptionSelect>
         </div>
 
         <div>
@@ -318,17 +322,12 @@ function ProfileEditor({ me, genders }: { me: MeResponse; genders: GenderOption[
             Phone
           </label>
           <div className="flex gap-2">
-            <select
-              aria-label="Country code"
-              className={cn(fieldClass, 'w-[112px] shrink-0 appearance-none px-4')}
-              {...register('dialCode')}
-            >
-              {COUNTRIES.map(c => (
-                <option key={c.code} value={c.dialCode}>
-                  {c.dialCode} {c.name}
-                </option>
-              ))}
-            </select>
+            <DialCodeSelect
+              value={watch('dialCode')}
+              onChange={code => setValue('dialCode', code, { shouldDirty: true, shouldValidate: true })}
+              invalid={!!errors.dialCode}
+              className={cn(fieldClass, 'w-[104px] px-4')}
+            />
             <input
               id="profile-phone"
               type="tel"
@@ -403,14 +402,19 @@ function ProfileEditor({ me, genders }: { me: MeResponse; genders: GenderOption[
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={busy !== null}
-        className="mt-6 flex h-[56px] w-full items-center justify-center gap-2 rounded-full bg-primary font-app text-lg text-white disabled:opacity-60"
-      >
-        {busy === 'saving' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-        Update Profile
-      </button>
+      {/* Phones: the button floats a little above the tab bar and the form scrolls under it (boss, 2026-12-18). The
+          spacer keeps the last field clear of it. Desktop: under the form. */}
+      <div aria-hidden className="h-2 lg:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 px-4 pb-2 lg:pointer-events-auto lg:static lg:mt-6 lg:p-0">
+        <button
+          type="submit"
+          disabled={busy !== null}
+          className="pointer-events-auto mx-auto flex h-[56px] w-full max-w-[560px] items-center justify-center gap-2 rounded-full bg-primary font-app text-lg text-white shadow-[0_6px_18px_rgba(0,0,0,0.18)] disabled:bg-app-primary-400 lg:shadow-none"
+        >
+          {busy === 'saving' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+          Update Profile
+        </button>
+      </div>
     </form>
   );
 }

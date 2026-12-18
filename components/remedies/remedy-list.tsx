@@ -180,6 +180,14 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
         </ChipRow>
       </PinnedTop>
 
+      {/* The category's whole description (boss, 2026-12-18): the Remedies list shows only its first two lines. It
+          scrolls away with the products; the title row above stays. */}
+      {category?.description ? (
+        <p className="mb-3 mt-1 text-[14px] leading-5 text-[#79787A] lg:mb-5 lg:text-[15px] lg:leading-6">
+          {category.description}
+        </p>
+      ) : null}
+
       {list.isError && !all.length ? (
         <div className="py-16 text-center text-[17px] text-app-primary-900">
           <p>We could not load the remedies.</p>

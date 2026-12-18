@@ -223,18 +223,23 @@ export function ManageSchedule() {
             ))}
           </ul>
 
-          <button
-            type="button"
-            disabled={!canSave}
-            onClick={() => {
-              setNotice(null);
-              save.mutate();
-            }}
-            className="mt-6 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-primary font-app text-[17px] text-white disabled:opacity-50"
-          >
-            {save.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            {hadHours ? 'Update' : 'Save'}
-          </button>
+          {/* Phones: the button floats a little above the tab bar and the days scroll under it (boss, 2026-12-18;
+              as the booking screen's Confirm). The spacer keeps the last day clear of it. Desktop: under the days. */}
+          <div aria-hidden className="h-2 lg:hidden" />
+          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 px-4 pb-2 lg:pointer-events-auto lg:static lg:mt-6 lg:p-0">
+            <button
+              type="button"
+              disabled={!canSave}
+              onClick={() => {
+                setNotice(null);
+                save.mutate();
+              }}
+              className="pointer-events-auto flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-primary font-app text-[17px] text-white shadow-[0_6px_18px_rgba(0,0,0,0.18)] disabled:bg-app-primary-400 lg:shadow-none lg:disabled:bg-primary lg:disabled:opacity-50"
+            >
+              {save.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
+              {hadHours ? 'Update' : 'Save'}
+            </button>
+          </div>
         </>
       )}
     </div>

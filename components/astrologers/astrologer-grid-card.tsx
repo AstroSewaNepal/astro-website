@@ -11,6 +11,7 @@ import {
 import clsx from 'clsx';
 
 import { AstrologerCardMenu } from '@/components/astrologers/astrologer-card-menu';
+import { RatingStars } from '@/components/astrologers/rating-stars';
 import { VerifiedBadge } from '@/components/astrologers/verified-badge';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import {
@@ -33,8 +34,11 @@ export function AstrologerGridCard({
   href,
   bookHref = href,
   freeChatHref,
+  menuExtra,
 }: {
   astrologer: Astrologer;
+  /** One more action in the card's menu, above Report (My Following: Unfollow). */
+  menuExtra?: React.ComponentProps<typeof AstrologerCardMenu>['extra'];
   /** The profile. */
   href?: string;
   /** Schedule / Connect Now (the packages). */
@@ -63,35 +67,41 @@ export function AstrologerGridCard({
       {astrologer.user?._id ? (
         <AstrologerCardMenu
           astrologerUserId={astrologer.user._id}
+          extra={menuExtra}
           name={name}
           triggerClassName="absolute right-2.5 top-3.5 z-[1] flex h-8 w-8 items-center justify-center rounded-full text-app-primary-800 outline-none transition-colors hover:bg-app-primary-800/10 focus-visible:ring-2 focus-visible:ring-app-primary-400"
         />
       ) : null}
       <MaybeLink href={href} className="flex items-start gap-4">
-        <span className="relative block h-[84px] w-[84px] shrink-0">
-          <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary ring-2 ring-app-neutral-300">
-            {photo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
-              <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
-            ) : (
-              name.charAt(0).toUpperCase()
-            )}
-          </span>
-          {online ? (
-            <span
-              className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-app-secondary bg-app-green"
-              aria-label="Online"
-            />
-          ) : null}
-          {tier ? (
-            <span
-              className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-px font-app text-[10px] font-semibold"
-              style={{ backgroundColor: badge.bg, color: badge.text }}
-            >
-              <TierIcon name={astrologer.tier?.name} className="h-3 w-3 shrink-0" />
-              {tier}
+        {/* The photo with its tier chip, and the stars under them as on the phone card (boss, 2026-12-18: fills the
+            space under the photo). */}
+        <span className="flex shrink-0 flex-col items-center gap-3.5">
+          <span className="relative block h-[84px] w-[84px] shrink-0">
+            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary ring-2 ring-app-neutral-300">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
+                <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
+              ) : (
+                name.charAt(0).toUpperCase()
+              )}
             </span>
-          ) : null}
+            {online ? (
+              <span
+                className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full border-2 border-app-secondary bg-app-green"
+                aria-label="Online"
+              />
+            ) : null}
+            {tier ? (
+              <span
+                className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-px font-app text-[10px] font-semibold"
+                style={{ backgroundColor: badge.bg, color: badge.text }}
+              >
+                <TierIcon name={astrologer.tier?.name} className="h-3 w-3 shrink-0" />
+                {tier}
+              </span>
+            ) : null}
+          </span>
+          <RatingStars rating={rating} size={14} />
         </span>
 
         <span className="min-w-0 flex-1 pt-1 font-app">

@@ -37,6 +37,7 @@ import { PushBanner } from '@/components/pwa/push-banner';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useHostLive } from '@/components/live/live-host-provider';
 import { useBackendClient } from '@/hooks/use-backend-client';
+import { useHeaderSearch } from '@/lib/header-search';
 import { useRefreshOnBookingNews } from '@/hooks/use-booking-news';
 import {
   ASTROLOGER_FREE_CHAT_NOTICE_SEEN_PATH,
@@ -97,6 +98,10 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
   const { data: session } = useSession();
   const userId = session?.user?.id ?? '';
   const [notice, setNotice] = useState<Notice | null>(null);
+  // Boss, 2026-12-18: the header search here finds the upcoming consultations by client name (worded like the
+  // client's Consultations tab), not astrologers or the quick links.
+  const [searchText, setSearchText] = useState('');
+  useHeaderSearch(searchText, setSearchText, 'Search consultations');
 
   // Success notes go away on their own, like the app's toasts; problems stay until closed.
   useEffect(() => {
@@ -171,8 +176,12 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
     toggle.mutate(next);
   };
 
-  const upcoming = bookings.data ?? [];
-  const next = upcoming[0];
+  const allUpcoming = bookings.data ?? [];
+  const next = allUpcoming[0];
+  const query = searchText.trim().toLowerCase();
+  const upcoming = query
+    ? allUpcoming.filter(b => clientShown(b).name.toLowerCase().includes(query))
+    : allUpcoming;
 
   return (
     // `data-paper-cream`: the app's Home has a cream base under its paper (see AccountShell).
@@ -283,6 +292,12 @@ export function AstrologerHome({ firstName }: { firstName?: string }) {
               </li>
             ))}
           </ul>
+        ) : query && allUpcoming.length ? (
+          <EmptyState
+            title="No consultations match your search"
+            description="Try a different client name."
+            className="max-lg:flex-1 max-lg:justify-center max-lg:pb-0 max-lg:pt-[62px] max-lg:[&>p]:text-[20px] max-lg:[&>p]:text-balance max-lg:[&>p]:leading-[26px]"
+          />
         ) : (
           <EmptyState
             title="No upcoming consultations"

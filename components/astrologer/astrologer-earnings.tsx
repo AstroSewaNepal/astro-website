@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { ChevronDown, Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
+import { PinnedTop } from '@/components/account/paper';
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -128,12 +129,13 @@ export function AstrologerEarnings() {
     <div className="flex w-full flex-col">
       {/* The app puts search and filter in the header, above the totals: on phones the filter sits by the title and
           the search is the header's magnifier. Desktop keeps both by the list. */}
-      <div className="mb-4 flex items-center justify-between gap-3">
+      {/* Phones: the title and the filter stay put while the rest scrolls under them (boss, 2026-12-18). */}
+      <PinnedTop anyHeight className="mb-4 flex items-center justify-between gap-3 pb-2">
         <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">My Earnings</h1>
         <div className="lg:hidden">
           <EarningsFilter filters={filters} setFilters={setFilters} active={filtered} />
         </div>
-      </div>
+      </PinnedTop>
 
       {summary.data ? <SummaryHeader summary={summary.data} /> : null}
 
@@ -291,7 +293,7 @@ function SummaryHeader({ summary }: { summary: EarningsSummary }) {
             {earningAmount(totals.totalNet)}
           </dd>
         </div>
-        <div className="flex flex-col justify-between rounded-xl border border-app-neutral-300 bg-white px-2.5 py-3">
+        <div className="flex flex-col justify-between rounded-xl border border-app-primary-100 bg-app-secondary px-2.5 py-3">
           <dt className="mb-1.5 font-app text-[11px] leading-[14px] text-app-neutral-500">
             Withdrawn
           </dt>
@@ -299,7 +301,7 @@ function SummaryHeader({ summary }: { summary: EarningsSummary }) {
             {earningAmount(totals.withdrawnNet)}
           </dd>
         </div>
-        <div className="flex flex-col justify-between rounded-xl border border-app-neutral-300 bg-white px-2.5 py-3">
+        <div className="flex flex-col justify-between rounded-xl border border-app-primary-100 bg-app-secondary px-2.5 py-3">
           <dt className="mb-1.5 font-app text-[11px] leading-[14px] text-app-neutral-500">
             Pending to Withdraw
           </dt>
@@ -341,7 +343,7 @@ function SummaryHeader({ summary }: { summary: EarningsSummary }) {
           <h2 className="mb-2 font-raleway text-[20px] font-semibold text-primary lg:mb-4 lg:text-[22px]">
             Earnings by Source
           </h2>
-          <ul className="rounded-xl border border-app-neutral-300 bg-white px-3 py-1 lg:grid lg:grid-cols-2 lg:gap-5 lg:border-0 lg:bg-transparent lg:p-0 xl:grid-cols-4">
+          <ul className="rounded-xl border border-app-primary-100 bg-app-secondary px-3 py-1 lg:grid lg:grid-cols-2 lg:gap-5 lg:border-0 lg:bg-transparent lg:p-0 xl:grid-cols-4">
             {rows.map(({ source, label, data }) => (
               <li
                 key={source}

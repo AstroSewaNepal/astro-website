@@ -1,10 +1,11 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 
+import { PinnedTop } from '@/components/account/paper';
+import { AppSelect } from '@/components/shared/app-select';
 import { PillTabs } from '@/components/booking/pill-tabs';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import {
@@ -41,9 +42,14 @@ const card = 'rounded-[20px] border border-app-primary-400 bg-app-secondary';
  * customers and ratings for the longer ranges. Phones copy the app's card grid; desktop adds an earnings headline and
  * one card per source with its share of the earnings.
  */
+// NPR only until earnings come in other currencies; USD / INR become more options here (boss, 2026-12-17).
+const CURRENCIES = [{ value: 'NPR', label: 'NPR' }];
+
 export function AstrologerAnalytics() {
   const backend = useBackendClient();
   const [period, setPeriod] = useState<Period>('daily');
+  // The app's themed dropdown (boss, 2026-12-18), not the browser's.
+  const [currency, setCurrency] = useState('NPR');
   const analytics = useQuery({
     queryKey: ANALYTICS_KEY,
     queryFn: () => backend.get<Analytics>(ANALYTICS_PATH),
@@ -57,19 +63,14 @@ export function AstrologerAnalytics() {
       </h1>
       {/* A currency dropdown like the language one (boss, 2026-12-17): NPR is the only choice until earnings come
           in other currencies; USD / INR become more options here. */}
-      <label className="relative">
-        <span className="sr-only">Currency</span>
-        <select
-          defaultValue="NPR"
-          className="h-[34px] cursor-pointer appearance-none rounded-full border border-app-primary-400 bg-app-secondary pl-4 pr-9 font-app text-[14px] font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
-        >
-          <option value="NPR">NPR</option>
-        </select>
-        <ChevronDown
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary"
-          aria-hidden
-        />
-      </label>
+      <AppSelect
+        ariaLabel="Currency"
+        value={currency}
+        options={CURRENCIES}
+        onChange={setCurrency}
+        chevronClassName="h-4 w-4 text-primary"
+        className="h-[34px] rounded-full border border-app-primary-400 bg-app-secondary pl-4 pr-3 font-app text-[14px] font-semibold text-primary focus-visible:ring-2 focus-visible:ring-app-primary-400"
+      />
     </div>
   );
   const tabs = (
@@ -86,8 +87,10 @@ export function AstrologerAnalytics() {
   if (analytics.isPending) {
     return (
       <div className="flex w-full flex-col gap-4 lg:gap-6">
-        {header}
-        {tabs}
+        <PinnedTop className="flex flex-col gap-4 pb-1">
+          {header}
+          {tabs}
+        </PinnedTop>
         <div
           className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5"
           role="status"
@@ -122,8 +125,11 @@ export function AstrologerAnalytics() {
   const extras = extraMetrics(data, period);
   return (
     <div className="flex w-full flex-col gap-4 lg:gap-6">
-      {header}
-      {tabs}
+      {/* Phones: the title and the period tabs stay put while the cards scroll under them (boss, 2026-12-18). */}
+      <PinnedTop className="flex flex-col gap-4 pb-1 lg:gap-6">
+        {header}
+        {tabs}
+      </PinnedTop>
 
       {/* Phones: the app's two-column grid of cards. */}
       <ul className="grid grid-cols-2 gap-3 lg:hidden">

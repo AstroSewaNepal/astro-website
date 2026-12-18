@@ -111,10 +111,19 @@ function buildLandingNav(uiLanguage: ELanguage, d: HoroscopeMessages): NavItem[]
   ];
 }
 
-/** `signedIn`: the account has its own Home (Profile drawer), so the public landing link is named apart from it. */
-function buildMobileNav(uiLanguage: ELanguage, d: HoroscopeMessages, signedIn: boolean): NavItem[] {
-  const title = signedIn ? d.header.mobile.mainSite : d.header.mobile.home;
-  return [{ title, link: '/' }, ...buildLandingNav(uiLanguage, d)];
+/**
+ * The website menu (public pages). Signed in, its first item is the web app's Home instead of the landing page
+ * (boss, 2026-12-18).
+ */
+function buildMobileNav(
+  uiLanguage: ELanguage,
+  d: HoroscopeMessages,
+  home: '/client' | '/astrologer' | null,
+): NavItem[] {
+  const first = home
+    ? { title: d.header.mobile.webAppHome, link: home }
+    : { title: d.header.mobile.home, link: '/' };
+  return [first, ...buildLandingNav(uiLanguage, d)];
 }
 
 function desktopNavItemActive(pathname: string, item: NavItem): boolean {
@@ -213,7 +222,7 @@ function LandingHeaderClient() {
   const mobileNav = buildMobileNav(
     uiLanguage,
     d,
-    signedInKind === 'client' || signedInKind === 'astrologer',
+    signedInKind === 'client' || signedInKind === 'astrologer' ? `/${signedInKind}` : null,
   );
   const onAccountPage = isAccountPage(pathname);
   const onLoginPage = pathname === '/login' || !!pathname?.startsWith('/login/');
@@ -236,8 +245,19 @@ function LandingHeaderClient() {
       root.style.removeProperty('--site-header-h');
     };
   }, []);
+  // The web app's pages (those with the app's tabs, as SiteChrome decides). Signed in there: the app bar, its drawer
+  // and its search. On the public website (landing, blogs...), signed in or not: the website's header and menu, with
+  // Profile and the bell for a signed-in account (boss, 2026-12-18).
+  const onWebApp =
+    isAccountPage(pathname) || (isClientShellPage(pathname) && signedInKind === 'client');
   const hasAccountDrawer =
-    status === 'authenticated' && (signedInKind === 'client' || signedInKind === 'astrologer');
+    status === 'authenticated' &&
+    (signedInKind === 'client' || signedInKind === 'astrologer') &&
+    onWebApp;
+  const publicSignedIn =
+    status === 'authenticated' &&
+    (signedInKind === 'client' || signedInKind === 'astrologer') &&
+    !onWebApp;
 
   // updateSession's identity changes with session/loading state, so it's read via a ref to keep this a mount-only effect.
   const updateSessionRef = useRef(updateSession);
@@ -419,16 +439,25 @@ function LandingHeaderClient() {
           {signedInKind === 'client' && !pathname.startsWith('/astrologers') ? (
             <ShellSearch className="hidden shell:flex" />
           ) : null}
-          <div className="flex gap-2 acct:gap-1 shell:hidden">
+          <div
+            className={clsx(
+              'flex gap-2 acct:gap-1 shell:hidden',
+              // Signed in on the public site, phones: the logo sits centred between the menu and Profile, where the
+              // web app bar has it (boss, 2026-12-18).
+              publicSignedIn && 'max-xl:min-w-0 max-xl:flex-1 max-xl:items-center',
+            )}
+          >
             <div className="block xl:hidden">
               <NavIcon
                 onClick={hasAccountDrawer ? () => setAccountDrawerOpen(true) : openMobileMenu}
               />
             </div>
             {/* Sign-in on phones: the logo centred in the bar, like the app's sign-in screen (boss, 2026-12-18). */}
+            {/* Signed in, the logo goes to the web app's Home, not the landing page (boss, 2026-12-18). */}
             <Link
-              href="/"
+              href={signedInKind === 'client' || signedInKind === 'astrologer' ? `/${signedInKind}` : '/'}
               className={clsx(
+                publicSignedIn && 'max-xl:mx-4 max-xl:flex max-xl:flex-1 max-xl:justify-center',
                 onLoginPage &&
                   'max-lg:absolute max-lg:left-1/2 max-lg:top-1/2 max-lg:w-[110px] max-lg:-translate-x-1/2 max-lg:-translate-y-1/2',
               )}
@@ -436,7 +465,7 @@ function LandingHeaderClient() {
               <AstroSewaLogo
                 className={clsx(
                   'text-[#611508] md:max-w-[100px] w-full mt-1 transition-[max-width] duration-200',
-                  onLoginPage ? 'max-w-[110px]' : 'max-w-[84px]',
+                  onLoginPage ? 'max-w-[110px]' : publicSignedIn ? 'max-w-[100px]' : 'max-w-[84px]',
                   scrolled ? 'lg:max-w-[140px]' : 'lg:max-w-[188px]',
                 )}
               />
@@ -865,8 +894,9 @@ function AppHeaderBar({
         </button>
       )}
       {/* The app's logo box is 100 x 40 (the bar is 16 + 40 + 16 = 72 px tall), in its maroon. */}
+      {/* The web app's Home, not the landing page (boss, 2026-12-18). */}
       <Link
-        href="/"
+        href={`/${kind}`}
         aria-label="AstroSewa"
         className="mx-4 flex h-10 min-w-0 flex-1 items-center justify-center"
       >

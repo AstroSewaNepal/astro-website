@@ -623,8 +623,8 @@ export function ScheduleScreen({
       {/* Phones: the button floats above the tab bar with nothing behind it, and the slots scroll under it (sticky
           can't work: body has overflow-x hidden). Only the button and a problem take taps; the spacer keeps the
           last slots clear of it. Desktop: under the slots. */}
-      <div aria-hidden className="h-24 lg:hidden" />
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 px-4 pb-3 lg:pointer-events-auto lg:static lg:mt-6 lg:p-0">
+      <div aria-hidden className="h-2 lg:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 px-4 pb-2 lg:pointer-events-auto lg:static lg:mt-6 lg:p-0">
         {problem ? (
           <div
             role="alert"

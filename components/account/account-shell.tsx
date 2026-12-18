@@ -367,8 +367,8 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
         className="fixed inset-y-0 left-0 z-40 hidden w-[var(--account-sidebar-w)] flex-col border-r border-app-primary-100 bg-app-secondary/90 shadow-[6px_0_30px_-18px_rgba(92,56,23,0.35)] backdrop-blur-sm lg:flex"
         aria-label="Account menu"
       >
-        {/* The logo goes to the public landing page, like everywhere on the site (Home is the first menu item). */}
-        <Link href="/" className="block px-7 pb-4 pt-7" aria-label="Astro Sewa landing page">
+        {/* The logo goes to the web app's Home (boss, 2026-12-18; it used to go to the landing page). */}
+        <Link href={`/${kind}`} className="block px-7 pb-4 pt-7" aria-label="Astro Sewa Home">
           <AstroSewaLogo className="h-auto w-[150px] text-app-primary-800" />
         </Link>
         <div

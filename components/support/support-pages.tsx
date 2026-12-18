@@ -16,8 +16,8 @@ import {
   splitPhone,
   type MeResponse,
 } from '@/lib/account/profile';
-import { COUNTRIES } from '@/lib/data/countries';
 import { cn } from '@/lib/utils';
+import { DialCodeSelect } from '@/components/ui/dial-code-select';
 import {
   emailUsBody,
   emailUsErrors,
@@ -276,18 +276,11 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
       </Field>
       <Field label="Mobile Number" error={errors.dialCode ?? errors.phone} htmlFor="support-phone">
         <div className="flex gap-2">
-          <select
-            aria-label="Country code"
+          <DialCodeSelect
             value={form.dialCode}
-            onChange={e => set('dialCode')(e.target.value)}
-            className={cn(fieldClass, 'h-[52px] w-[112px] shrink-0 appearance-none px-4')}
-          >
-            {COUNTRIES.map(c => (
-              <option key={`${c.code}-${c.dialCode}`} value={c.dialCode}>
-                {c.dialCode} {c.name}
-              </option>
-            ))}
-          </select>
+            onChange={set('dialCode')}
+            className={cn(fieldClass, 'h-[52px] w-[104px] px-4')}
+          />
           <input
             id="support-phone"
             type="tel"

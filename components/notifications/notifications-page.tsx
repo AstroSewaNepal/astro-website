@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   type InfiniteData,
@@ -9,6 +9,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { BellOff, Check, Loader2, Trash2 } from 'lucide-react';
+
+import { useHeaderSearch } from '@/lib/header-search';
 import clsx from 'clsx';
 
 import { NotificationTypeIcon } from '@/components/notifications/notification-type-icon';
@@ -58,7 +60,18 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
   });
 
   const items = useMemo(() => (list.data?.pages ?? []).flatMap(p => p.items), [list.data]);
-  const groups = useMemo(() => groupNotificationsByDay(items), [items]);
+  // The header search narrows the loaded notifications by their words (boss, 2026-12-18).
+  const [searchText, setSearchText] = useState('');
+  useHeaderSearch(searchText, setSearchText, 'Search notifications');
+  const query = searchText.trim().toLowerCase();
+  const matching = useMemo(
+    () =>
+      query
+        ? items.filter(n => `${n.title ?? ''} ${n.body ?? ''}`.toLowerCase().includes(query))
+        : items,
+    [items, query],
+  );
+  const groups = useMemo(() => groupNotificationsByDay(matching), [matching]);
   const unreadShown = items.filter(n => !n.readAt).length;
   const anyUnread = unreadShown > 0;
 
@@ -165,6 +178,10 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
           >
             Try again
           </button>
+        </div>
+      ) : query && items.length && !matching.length ? (
+        <div className="py-16 text-center">
+          <p className="font-app text-[17px] text-[#4a1a1a]">No notifications match your search</p>
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">

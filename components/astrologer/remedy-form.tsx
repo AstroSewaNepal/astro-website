@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { ChipRow } from '@/components/shared/chip-row';
@@ -36,6 +36,7 @@ import {
   type RemedyMediaUpload,
 } from '@/lib/astrologer/remedies';
 import type { Remedy, RemedyCategory } from '@/lib/remedies/catalogue';
+import { OptionSelect } from '@/components/shared/option-select';
 
 import {
   DisplaySwitch,
@@ -450,15 +451,26 @@ function ErrorText({ id, text }: { id: string; text?: string }) {
   );
 }
 
-function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+/** The app-themed dropdown in place of the browser's (boss, 2026-12-18), keeping this form's <select>-style use. */
+function Select({
+  id,
+  value,
+  onChange,
+  children,
+  'aria-invalid': invalid,
+}: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <div className="relative">
-      <select {...props} className={clsx(fieldClass, 'appearance-none pr-9')} />
-      <ChevronDown
-        className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-primary"
-        aria-hidden
-      />
-    </div>
+    <OptionSelect
+      id={id}
+      value={String(value ?? '')}
+      invalid={invalid === true || invalid === 'true'}
+      onChange={next =>
+        onChange?.({ target: { value: next } } as React.ChangeEvent<HTMLSelectElement>)
+      }
+      className={clsx(fieldClass, 'w-full pr-3 text-left')}
+    >
+      {children}
+    </OptionSelect>
   );
 }
 

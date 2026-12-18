@@ -6,6 +6,8 @@ import Link from 'next/link';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Plus } from 'lucide-react';
+
+import { useHeaderSearch } from '@/lib/header-search';
 import clsx from 'clsx';
 
 import { PencilIcon, TrashIcon } from '@/components/account/app-icons';
@@ -190,10 +192,16 @@ export function ManageRemedies({ saved }: { saved?: 'created' | 'updated' | null
     },
   });
 
+  // The header search narrows the list by remedy name (boss, 2026-12-18).
+  const [searchText, setSearchText] = useState('');
+  useHeaderSearch(searchText, setSearchText, 'Search my remedies');
+
   if (management.isPending) return <Spinner />;
   if (!management.enabled) return <RemediesNotEnabled />;
 
-  const list = remedies.data ?? [];
+  const query = searchText.trim().toLowerCase();
+  const all = remedies.data ?? [];
+  const list = query ? all.filter(r => r.name.toLowerCase().includes(query)) : all;
   const addButton = (className: string) => (
     <Link
       href={NEW_REMEDY_PATH}
@@ -252,6 +260,8 @@ export function ManageRemedies({ saved }: { saved?: 'created' | 'updated' | null
             Try again
           </button>
         </div>
+      ) : list.length === 0 && query && all.length ? (
+        <EmptyState title="No remedies match your search" description="Try a different name." />
       ) : list.length === 0 ? (
         <EmptyState
           title="No remedies yet"

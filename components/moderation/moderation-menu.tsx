@@ -27,6 +27,7 @@ export function ModerationMenu({
   label = 'More options',
   triggerClassName,
   iconClassName = 'h-5 w-5',
+  extra,
   children,
 }: {
   report: { title: string; target: ReportTarget };
@@ -36,6 +37,12 @@ export function ModerationMenu({
   iconClassName?: string;
   /** Custom trigger content (e.g. a round button with a caption); defaults to a ⋮ icon. */
   children?: React.ReactNode;
+  /** One more action above Report (My Following: Unfollow). */
+  extra?: {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    onSelect: () => void;
+  };
 }) {
   const allowed = useCanModerate(block.userId);
   const [reporting, setReporting] = useState(false);
@@ -56,6 +63,15 @@ export function ModerationMenu({
             sideOffset={6}
             className="z-[95] min-w-[150px] rounded-xl border border-[#720A0B]/30 bg-[#FAF6E3] p-1.5 shadow-lg"
           >
+            {extra ? (
+              <>
+                <DropdownMenu.Item onSelect={extra.onSelect} className={item}>
+                  <extra.icon className="h-4 w-4" aria-hidden />
+                  {extra.label}
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator className="my-1 border-t border-dashed border-[#720A0B]/30" />
+              </>
+            ) : null}
             <DropdownMenu.Item onSelect={() => setReporting(true)} className={item}>
               <Flag className="h-4 w-4" aria-hidden />
               Report

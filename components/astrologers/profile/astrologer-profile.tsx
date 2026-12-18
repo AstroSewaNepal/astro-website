@@ -488,7 +488,18 @@ function PriceCard({
       )}
       {/* Both open the packages, like the app's card (Connect Now has no instant call of its own). Connect Now reads
           Free chat while the client's free chat is open with this astrologer. */}
-      {own ? null : (
+      {own ? (
+        // Boss, 2026-12-18: the astrologer edits their packages from here, as Edit Profile edits the card above.
+        <div className="mt-2 flex justify-center">
+          <Link
+            href="/astrologer/packages"
+            className={clsx(pillButton, pillButtonPrimary, 'w-[min(100%,260px)]')}
+          >
+            <PencilLine className="h-5 w-5 shrink-0" aria-hidden />
+            Manage Packages
+          </Link>
+        </div>
+      ) : (
         <div className="mt-2 flex gap-2">
           <Link
             href={packagesPath(astrologerId)}

@@ -18,7 +18,6 @@ import {
   splitPhone,
   type MeResponse,
 } from '@/lib/account/profile';
-import { COUNTRIES } from '@/lib/data/countries';
 import { cn } from '@/lib/utils';
 import type { Purchase } from '@/lib/payments/checkout';
 import {
@@ -45,6 +44,7 @@ import { REMEDIES_PATH, moneyLabel, remedyPath } from '@/lib/remedies/catalogue'
 
 import { AttributionPicker } from './attribution-picker';
 import { EmptyState } from '@/components/shared/empty-state';
+import { DialCodeSelect } from '@/components/ui/dial-code-select';
 
 const section =
   'rounded-2xl border border-app-neutral-200 bg-app-secondary p-4 shadow-[0_2px_4px_rgba(0,0,0,0.04)]';
@@ -135,10 +135,38 @@ export function RemedyCart() {
     }
   };
 
+  // A Pay that stops on a problem shows where (boss, 2026-12-18: with a long cart the errors were off screen and Pay
+  // looked dead): the page scrolls to the first field with an error, and puts the cursor in it when it's typed in.
+  const [jumpToError, setJumpToError] = useState(0);
+  useEffect(() => {
+    if (!jumpToError) return;
+    const frame = requestAnimationFrame(() => {
+      const error = document.querySelector<HTMLElement>('[data-field-error]');
+      const block = error?.parentElement;
+      const field =
+        block?.querySelector<HTMLElement>('input:not([type=hidden]), textarea') ??
+        block?.querySelector<HTMLElement>('button[aria-haspopup]');
+      (field ?? error)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const typed =
+        field instanceof HTMLTextAreaElement ||
+        (field instanceof HTMLInputElement && ['text', 'tel', 'email', ''].includes(field.type));
+      if (typed) field.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jumpToError]);
+  // A problem from the server (a removed product...) shows by the order summary: bring it into view too.
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [notice]);
+
   const pay = async () => {
     setTried(true);
     setNotice(null);
-    if (Object.keys(checkoutErrors(form, groups)).length) return;
+    if (Object.keys(checkoutErrors(form, groups)).length) {
+      setJumpToError(n => n + 1);
+      return;
+    }
     setPreparing(true);
     try {
       // The phone is saved to the profile when it changed, as the app does before paying.
@@ -397,19 +425,12 @@ export function RemedyCart() {
               We&apos;ll call this number about your order.
             </p>
             <div className="flex gap-2">
-              <select
-                aria-label="Country code"
+              <DialCodeSelect
                 value={form.countryCode}
-                onChange={e => set('countryCode')(e.target.value)}
+                onChange={set('countryCode')}
                 // cn, not clsx: the field's w-full must give way to the fixed width, or the phone input is pushed off-screen.
-                className={cn(field, 'h-[48px] w-[112px] shrink-0 appearance-none')}
-              >
-                {COUNTRIES.map(c => (
-                  <option key={`${c.code}-${c.dialCode}`} value={c.dialCode}>
-                    {c.dialCode} {c.name}
-                  </option>
-                ))}
-              </select>
+                className={cn(field, 'h-[48px] w-[104px]')}
+              />
               <input
                 aria-label="Phone"
                 type="tel"
@@ -472,6 +493,7 @@ export function RemedyCart() {
           ) : null}
           {notice ? (
             <p
+              ref={noticeRef}
               role="alert"
               className="rounded-xl bg-app-primary-50 px-3 py-2 text-[14px] text-app-primary-900"
             >
@@ -483,9 +505,11 @@ export function RemedyCart() {
         </aside>
       </div>
 
-      {/* Phones: Pay pinned above the tabs, as the app's footer. */}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 bg-gradient-to-b from-transparent to-app-secondary px-4 pb-3 pt-6 lg:hidden">
-        {payButton}
+      {/* Phones: Pay fixed a little above the tabs, as the app's footer; it never scrolls away with the page (boss,
+          2026-12-18: it was sticky and rode up at the end). The spacer keeps the last section clear of it. */}
+      <div aria-hidden className="h-2 lg:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 px-4 pb-2 lg:hidden">
+        <div className="pointer-events-auto">{payButton}</div>
       </div>
 
       <CheckoutSheet
@@ -596,7 +620,7 @@ function ItemNames({ items }: { items: CartItem[] }) {
 
 function FieldError({ text }: { text?: string }) {
   return text ? (
-    <p role="alert" className="mt-1 text-[13px] text-app-angry-500">
+    <p role="alert" data-field-error className="mt-1 text-[13px] text-app-angry-500">
       {text}
     </p>
   ) : null;

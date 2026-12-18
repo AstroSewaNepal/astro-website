@@ -285,23 +285,27 @@ export function ShareRemedyButton({
 
 /**
  * A floating "Go to Cart (n)" bar over a category's products on phones, as the app's (its large button: 58px,
- * Raleway 20/26, fading into the sheet cream above). Sits above the tabs.
+ * Raleway 20/26). Fixed a little above the tabs, so it never scrolls away with the page (boss, 2026-12-18; it was
+ * sticky and rode up at the end of the list); the spacer keeps the last products clear of it.
  */
 export function GoToCartBar() {
   const { isClient, count } = useRemedyCart();
   if (!isClient || count === 0) return null;
   return (
-    <div className="pointer-events-none sticky bottom-[calc(51px+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 bg-gradient-to-b from-transparent to-[#FFFAE6] px-4 pb-3 pt-6 lg:hidden">
-      <Link
-        href={CART_PATH}
-        className="pointer-events-auto flex h-[58px] w-full items-center justify-center gap-2 rounded-[32px] bg-app-primary-800 font-raleway text-[20px] font-medium leading-[26px] text-app-secondary"
-      >
-        <CartIcon className="h-5 w-5" />
-        Go to Cart
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-app-secondary px-1 font-app text-[11px] leading-[14px] text-app-primary-800">
-          {count}
-        </span>
-      </Link>
-    </div>
+    <>
+      <div aria-hidden className="h-2 lg:hidden" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 px-4 pb-2 lg:hidden">
+        <Link
+          href={CART_PATH}
+          className="pointer-events-auto flex h-[58px] w-full items-center justify-center gap-2 rounded-[32px] bg-app-primary-800 font-raleway text-[20px] font-medium leading-[26px] text-app-secondary shadow-[0_6px_18px_rgba(0,0,0,0.18)]"
+        >
+          <CartIcon className="h-5 w-5" />
+          Go to Cart
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-app-secondary px-1 font-app text-[11px] leading-[14px] text-app-primary-800">
+            {count}
+          </span>
+        </Link>
+      </div>
+    </>
   );
 }

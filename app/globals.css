@@ -131,6 +131,13 @@ html {
     overscroll-behavior: none;
   }
 }
+/* The web app's pages (the account shell) in a browser tab too (Rabin, 2026-12-18): the bounce moved the header and
+   the page but not the fixed paper and tab bar, opening a gap above the header. Our pull-to-refresh takes the
+   browser's place there. Public pages keep the browser's own bounce and pull-to-refresh. */
+html:has([data-account-shell]),
+html:has([data-account-shell]) body {
+  overscroll-behavior-y: none;
+}
 /* Sideways rows (gifts, long names sliding, chip rows) stop at their ends too instead of bouncing on their own; the
    root rule above doesn't reach inner scrollers. Base layer, so an overscroll-* utility still wins. */
 @layer base {

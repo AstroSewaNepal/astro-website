@@ -72,9 +72,9 @@ export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) 
         </div>
       ) : (
         // The app's list: 16px above the first card, 12px between cards.
-        <ul className="mt-4 grid gap-3 md:grid-cols-2 md:gap-4 lg:mt-5 xl:grid-cols-3">
+        <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:mt-5 xl:grid-cols-3">
           {list.map(category => (
-            <li key={category._id}>
+            <li key={category._id} className="min-w-0">
               <CategoryCard category={category} />
             </li>
           ))}
@@ -93,7 +93,9 @@ function CategoryCard({ category }: { category: RemedyCategory }) {
       href={paths.category(category._id)}
       className="group flex h-full items-center gap-3 rounded-2xl border border-app-primary-400 bg-[#FFFAE6] p-3 shadow-[0_2px_4px_rgba(114,10,11,0.08)] transition-shadow hover:shadow-[0_6px_18px_rgba(114,10,11,0.14)] lg:gap-4 lg:p-4"
     >
-      <span className="h-20 w-20 shrink-0 self-start overflow-hidden rounded-[10px] bg-[#F1DBD7] lg:h-24 lg:w-24 lg:self-center">
+      {/* As tall as the card's text (boss, 2026-12-18: fill the card top to bottom), a little narrower than tall
+          (Rabin, 2026-12-18): the picture is cropped slightly at its sides, never stretched. */}
+      <span className="h-[108px] w-[92px] shrink-0 overflow-hidden rounded-[10px] bg-[#F1DBD7] lg:h-28 lg:w-28">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
           <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />

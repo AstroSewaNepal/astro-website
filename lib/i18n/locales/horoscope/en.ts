@@ -140,6 +140,7 @@ const horoscope = {
       mobile: {
         home: 'Home',
         mainSite: 'Landing Page',
+        webAppHome: 'Web App Home',
         aboutUs: 'About Us',
         zodiacSign: 'Zodiac Sign',
       },

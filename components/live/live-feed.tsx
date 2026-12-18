@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+
+import { useHeaderSearch } from '@/lib/header-search';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -44,7 +46,13 @@ export function LiveFeed() {
   if (rooms.data && rooms.data !== order.source) {
     setOrder({ source: rooms.data, shown: stableRooms(order.shown, rooms.data) });
   }
-  const shown = order.shown;
+  // The header search finds live astrologers by name (boss, 2026-12-18: each page searches its own content).
+  const [searchText, setSearchText] = useState('');
+  useHeaderSearch(searchText, setSearchText, 'Search live astrologers');
+  const query = searchText.trim().toLowerCase();
+  const shown = query
+    ? order.shown.filter(r => (r.astrologerName ?? '').toLowerCase().includes(query))
+    : order.shown;
 
   return (
     <div className="w-full">
@@ -67,6 +75,8 @@ export function LiveFeed() {
             Try again
           </button>
         </div>
+      ) : !shown.length && query && order.shown.length ? (
+        <EmptyState title="No live astrologers match your search" description="Try a different name." />
       ) : !shown.length ? (
         <>
           {/* Nobody live: offer the free chat instead (boss, 2026-12-16; web only). Renders nothing without one. */}

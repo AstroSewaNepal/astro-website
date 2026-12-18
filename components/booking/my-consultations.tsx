@@ -57,10 +57,14 @@ import { packagesPath, planLabel, planSchedulePath } from '@/lib/booking/package
 import { reschedulePath } from '@/lib/booking/reschedule';
 import { chatPath } from '@/lib/chat/messages';
 import {
+  arrangePlans,
   paidLabel,
+  PLAN_DEFAULT_SORT,
+  PLAN_SORT_OPTIONS,
   planAction,
   shortDate,
   subscriptionNumbers,
+  type PlanSort,
   type UserSubscription,
 } from '@/lib/booking/subscriptions';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -143,6 +147,14 @@ export function MyConsultations({
   const listTab = tab === 'subscription' ? null : tab;
   const { sort, from, to } = filters;
   const filtered = sort !== defaultSort(tab) || !!from || !!to;
+  // The Subscriptions tab sorts and filters its loaded plans itself (boss, 2026-12-18).
+  const [planFilters, setPlanFilters] = useState<SortFilter<PlanSort>>({
+    sort: PLAN_DEFAULT_SORT,
+    from: '',
+    to: '',
+  });
+  const planFiltered =
+    planFilters.sort !== PLAN_DEFAULT_SORT || !!planFilters.from || !!planFilters.to;
   const list = useInfiniteQuery({
     queryKey: ['consultations', 'list', userId, listTab, search, sort, from, to],
     queryFn: ({ pageParam }) =>
@@ -186,8 +198,12 @@ export function MyConsultations({
   );
   // Plans have no backend search: filter the loaded ones by astrologer name (the app filters an astrologer's sold
   // plans the same way).
-  const shownPlans = (filter && Array.isArray(plans.data) ? plans.data : []).filter(
-    p => !search || (p.astrologer?.fullName ?? '').toLowerCase().includes(search.toLowerCase()),
+  const shownPlans = arrangePlans(
+    (filter && Array.isArray(plans.data) ? plans.data : []).filter(
+      p => !search || (p.astrologer?.fullName ?? '').toLowerCase().includes(search.toLowerCase()),
+    ),
+    planFilters,
+    p => p.astrologer?.fullName ?? '',
   );
 
   // Infinite scroll, as Astro Connect.
@@ -251,16 +267,24 @@ export function MyConsultations({
           <h1 className="text-[28px] font-normal leading-[34px] text-app-primary-800 max-lg:relative max-lg:top-[2px] lg:text-[34px] lg:leading-normal">
             My Consultations
           </h1>
-          {tab === 'subscription' ? null : (
-            <div className="lg:hidden">
+          <div className="lg:hidden">
+            {tab === 'subscription' ? (
+              <SortSheet<PlanSort>
+                value={planFilters}
+                defaultSort={PLAN_DEFAULT_SORT}
+                options={PLAN_SORT_OPTIONS}
+                active={planFiltered}
+                onApply={setPlanFilters}
+              />
+            ) : (
               <SortSheet
                 value={filters}
                 defaultSort={defaultSort(tab)}
                 active={filtered}
                 onApply={setFilters}
               />
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="flex flex-col gap-3 lg:mb-5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
@@ -269,13 +293,24 @@ export function MyConsultations({
           <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
             {searchBox}
             {tab === 'subscription' ? (
-              <PillTabs
-                tabs={PLAN_VIEWS}
-                active={planView}
-                onChange={switchPlanView}
-                label="Plans"
-                className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
-              />
+              <>
+                <PillTabs
+                  tabs={PLAN_VIEWS}
+                  active={planView}
+                  onChange={switchPlanView}
+                  label="Plans"
+                  className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+                />
+                <div className="max-lg:hidden">
+                  <SortSheet<PlanSort>
+                    value={planFilters}
+                    defaultSort={PLAN_DEFAULT_SORT}
+                    options={PLAN_SORT_OPTIONS}
+                    active={planFiltered}
+                    onApply={setPlanFilters}
+                  />
+                </div>
+              </>
             ) : (
               <>
                 <PillTabs
@@ -335,7 +370,7 @@ export function MyConsultations({
           <EmptyState
             title={
               tab === 'subscription'
-                ? search
+                ? search || planFiltered
                   ? 'No plans match your search'
                   : planView === 'ended'
                     ? 'No Ended Subscriptions'

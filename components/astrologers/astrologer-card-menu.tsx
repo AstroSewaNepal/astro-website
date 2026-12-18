@@ -13,11 +13,14 @@ export function AstrologerCardMenu({
   astrologerUserId,
   name,
   triggerClassName,
+  extra,
   children,
 }: {
   astrologerUserId: string;
   name: string;
   triggerClassName?: string;
+  /** One more action above Report (My Following: Unfollow). */
+  extra?: React.ComponentProps<typeof ModerationMenu>['extra'];
   /** The trigger's own icon in place of the default ⋮ (the consultation cards use the app's glyph). */
   children?: React.ReactNode;
 }) {
@@ -39,6 +42,7 @@ export function AstrologerCardMenu({
       }}
       label={`More options for ${name}`}
       triggerClassName={triggerClassName}
+      extra={extra}
     >
       {children}
     </ModerationMenu>

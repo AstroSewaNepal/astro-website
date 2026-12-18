@@ -51,8 +51,11 @@ export function AstrologerAppCard({
   href,
   bookHref = href,
   freeChatHref,
+  menuExtra,
 }: {
   astrologer: Astrologer;
+  /** One more action in the card's menu, above Report (My Following: Unfollow). */
+  menuExtra?: React.ComponentProps<typeof AstrologerCardMenu>['extra'];
   /** The profile. */
   href?: string;
   /** Schedule / Connect Now (the packages). */
@@ -121,6 +124,7 @@ export function AstrologerAppCard({
             {astrologer.user?._id ? (
               <AstrologerCardMenu
                 astrologerUserId={astrologer.user._id}
+                extra={menuExtra}
                 name={name}
                 triggerClassName="-my-1 -mr-2 shrink-0 rounded-full p-1 text-app-primary-800 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
               />
