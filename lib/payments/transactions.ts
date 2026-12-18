@@ -68,7 +68,10 @@ export function transactionsPath(q: {
   from: string;
   to: string;
 }): string {
-  const params = new URLSearchParams({ page: String(q.page), limit: String(TRANSACTIONS_PAGE_LIMIT) });
+  const params = new URLSearchParams({
+    page: String(q.page),
+    limit: String(TRANSACTIONS_PAGE_LIMIT),
+  });
   if (q.type !== 'all') params.set('type', q.type);
   if (q.search) params.set('search', q.search);
   if (q.from) params.set('startDate', q.from);
@@ -76,7 +79,9 @@ export function transactionsPath(q: {
   return `/transactions?${params.toString()}`;
 }
 
-export function nextTransactionsPage(last: TransactionsPage | null | undefined): number | undefined {
+export function nextTransactionsPage(
+  last: TransactionsPage | null | undefined,
+): number | undefined {
   if (!last) return undefined;
   return last.page * last.limit < last.total ? last.page + 1 : undefined;
 }
@@ -86,6 +91,8 @@ const METHOD_LABEL: Record<string, string> = {
   khalti: 'Khalti',
   fonepay: 'Fonepay',
   hbl: 'Card',
+  // The test server's stand-in payment: no money moved.
+  test: 'Test payment',
 };
 
 const KIND_LABEL: Record<TransactionKind, string> = {
@@ -132,8 +139,7 @@ export function transactionView(t: Transaction): TransactionView | null {
     method: t.paymentMethod,
     methodLabel: METHOD_LABEL[t.paymentMethod] ?? t.paymentMethod,
   };
-  const status = (key?: string | null) =>
-    key ? { key, label: STATUS_LABEL[key] ?? key } : null;
+  const status = (key?: string | null) => (key ? { key, label: STATUS_LABEL[key] ?? key } : null);
 
   if (t.type === 'consultation' && t.consultation) {
     const c = t.consultation;
@@ -180,7 +186,8 @@ export function transactionView(t: Transaction): TransactionView | null {
     const items = Array.isArray(r.items) ? r.items : [];
     // The app adds the items and the delivery charge itself.
     const total =
-      items.reduce((sum, i) => sum + i.discountedPrice * i.quantity, 0) + (r.totalDeliveryCharge ?? 0);
+      items.reduce((sum, i) => sum + i.discountedPrice * i.quantity, 0) +
+      (r.totalDeliveryCharge ?? 0);
     return {
       ...base,
       title: items.map(i => i.name).join(', ') || 'Remedy order',
