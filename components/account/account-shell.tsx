@@ -429,7 +429,8 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
       <nav
         aria-label="Account tabs"
         // Solid cream like the app's tab bar (no see-through), with its faint top line and shadow.
-        className="fixed inset-x-0 bottom-0 z-40 border-t-[0.5px] border-[#d8d8d8] bg-app-secondary pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(0,0,0,0.06)] lg:hidden"
+        // A product page's buy bar takes the tabs' place (the Remedies design; remedy-detail-phone.tsx `data-no-tabs`).
+        className="fixed inset-x-0 bottom-0 z-40 border-t-[0.5px] border-[#d8d8d8] bg-app-secondary pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(0,0,0,0.06)] group-has-[[data-no-tabs]]/shell:hidden lg:hidden"
       >
         {/* The app's 49 px bar; the label's line reaches 2 px below it, into the bottom inset when there is one. */}
         <div className="mx-auto flex min-h-[51px] max-w-xl">

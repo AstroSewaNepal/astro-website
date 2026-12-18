@@ -26,7 +26,13 @@ import { LanguageSheet } from '@/components/account/language-sheet';
 import { ShellSearch } from '@/components/account/shell-search';
 import { AstrologerQuickLinks } from '@/components/astrologer/quick-links';
 import { NotificationBell } from '@/components/notifications/notification-bell';
-import { isAccountPage, isClientShellPage, parentPage, type PrivateKind } from '@/lib/account/nav';
+import {
+  hasOwnTop,
+  isAccountPage,
+  isClientShellPage,
+  parentPage,
+  type PrivateKind,
+} from '@/lib/account/nav';
 import { type HeaderSearchTarget, useHeaderSearchTarget } from '@/lib/header-search';
 import { accountKind } from '@/lib/auth/account';
 
@@ -403,6 +409,8 @@ function LandingHeaderClient() {
         className={clsx(
           'sticky top-0 z-50 bg-transparent container mx-auto px-6 lg:px-0 transition-[padding] duration-200',
           scrolled ? 'py-3' : 'pt-10 pb-0',
+          // The shop's inside pages draw their own top on phones and tablets (the Remedies design).
+          hasOwnTop(pathname) && 'max-lg:hidden',
           // Sign-in on phones: always the compact bar. The page fits one screen there and does not scroll, so the
           // header must not change size with the scroll position (it flickered between its two heights).
           onLoginPage && 'max-lg:!py-3 max-lg:before:!opacity-100',

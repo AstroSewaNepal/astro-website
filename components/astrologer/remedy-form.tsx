@@ -5,10 +5,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FilePlus2,
+  Image as ImageIcon,
+  Loader2,
+  Plus,
+  X,
+} from 'lucide-react';
 import clsx from 'clsx';
 
-import { ChipRow } from '@/components/shared/chip-row';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import type { AstrologerTag } from '@/lib/account/astrologer-onboarding';
@@ -38,6 +47,8 @@ import {
 import type { Remedy, RemedyCategory } from '@/lib/remedies/catalogue';
 import { OptionSelect } from '@/components/shared/option-select';
 
+import { categoryTitle } from '@/lib/remedies/design';
+
 import {
   DisplaySwitch,
   RemediesNotEnabled,
@@ -46,9 +57,16 @@ import {
 } from './manage-remedies';
 import { RichTextEditor } from './rich-text-editor';
 
+// The Remedies design's form (boss's Figma "Remedy Form" and its "Error State", 2026-12-18).
 const fieldClass =
-  'h-12 w-full min-w-0 rounded-full border border-app-primary-400 bg-transparent px-4 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary aria-[invalid=true]:border-app-angry-500';
-const labelClass = 'mb-1.5 block font-app text-[16px] font-semibold text-primary';
+  'h-[38px] w-full min-w-0 rounded-[8px] border border-[#B2B2B2] bg-[#FFFCFC] px-3 font-raleway text-[14px] leading-4 text-[#333333] outline-none placeholder:text-[#7F7F7F] focus:border-app-primary-800 aria-[invalid=true]:border-[#FF2100]';
+const labelClass =
+  'mb-0.5 block font-app text-[16px] font-semibold leading-[22px] text-app-primary-800';
+const Required = () => (
+  <span aria-hidden className="ml-0.5 text-[#FF383C]">
+    *
+  </span>
+);
 
 /**
  * The app's Add New Remedy / Update Remedy page (CreateRemedy, UpdateRemedy): photos, name, subtitle, category,
@@ -187,12 +205,37 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
 
   return (
     <form noValidate onSubmit={submit} className="mx-auto flex w-full max-w-[920px] flex-col">
-      <h1 className="mb-5 font-raleway text-[24px] font-semibold text-primary lg:font-app lg:text-[30px] lg:font-bold lg:text-app-primary-900">
+      {/* Phones and tablets: the design's cream top row, pinned (the site header is hidden there). Back leaves like
+          Cancel, so photos uploaded here and never saved are cleaned up. */}
+      <div className="sticky top-0 z-30 -mx-4 -mt-2 mb-[9px] flex items-center gap-3 bg-[#FFFAE6] px-5 pb-5 pt-3 lg:hidden">
+        <button
+          type="button"
+          onClick={cancel}
+          aria-label="Back"
+          className="-m-2 flex h-10 w-10 shrink-0 items-center justify-center"
+        >
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F8F3DF] text-app-primary-800">
+            <ChevronLeft
+              className="h-[18px] w-[18px] -translate-x-px"
+              strokeWidth={2.5}
+              aria-hidden
+            />
+          </span>
+        </button>
+        <p
+          aria-hidden
+          className="min-w-0 flex-1 truncate text-center text-[24px] font-bold leading-[33px] text-app-primary-800 max-[359px]:text-[20px]"
+        >
+          {saved ? 'Update Remedy' : 'Add New Remedy'}
+        </p>
+        <span aria-hidden className="w-6 shrink-0" />
+      </div>
+      <h1 className="mb-5 font-app text-[30px] font-bold text-app-primary-900 max-lg:sr-only">
         <BackChevron className="mr-1 align-middle" />
         {saved ? 'Update Remedy' : 'Add New Remedy'}
       </h1>
 
-      <div className="flex flex-col gap-5 lg:rounded-3xl lg:border lg:border-app-primary-100 lg:bg-app-secondary lg:p-8 lg:shadow-[0_2px_12px_rgba(114,10,11,0.06)]">
+      <div className="flex flex-col gap-4 rounded-[16px] border border-[#7F7F7F] bg-[#FFFAE6] px-3 py-5 shadow-[2px_2px_8px_rgba(0,0,0,0.25)] max-lg:mx-1 lg:p-8">
         <PhotoPicker
           photos={form.photos}
           setPhotos={setPhotos}
@@ -205,8 +248,8 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
           isFresh={id => freshUploads.current.has(id)}
         />
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Field label="Name" field="name" error={err('name')}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Field label="Name" field="name" error={err('name')} required>
             <input
               id="remedy-name"
               className={fieldClass}
@@ -218,7 +261,7 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
               onChange={e => set('name', e.target.value)}
             />
           </Field>
-          <Field label="Subtitle (optional)" field="subtitle" error={err('subtitle')}>
+          <Field label="Subtitle" field="subtitle" error={err('subtitle')}>
             <input
               id="remedy-subtitle"
               className={fieldClass}
@@ -230,7 +273,7 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
               onChange={e => set('subtitle', e.target.value)}
             />
           </Field>
-          <Field label="Category" field="category" error={err('category')}>
+          <Field label="Category" field="category" error={err('category')} required>
             <Select
               id="remedy-category"
               value={form.category}
@@ -238,75 +281,36 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
               aria-describedby={errorId('category')}
               onChange={e => set('category', e.target.value)}
             >
-              <option value="">{categories.isPending ? 'Loading...' : 'Select category'}</option>
+              <option value="">{categories.isPending ? 'Loading...' : 'Select Category'}</option>
               {categoryList.map(c => (
                 <option key={c._id} value={c._id}>
-                  {c.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Delivery Type" field="deliveryType" error={err('deliveryType')}>
-            <Select
-              id="remedy-deliveryType"
-              value={form.deliveryType}
-              onChange={e => set('deliveryType', e.target.value as FormDeliveryType)}
-            >
-              {DELIVERY_TYPES.map(d => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
+                  {categoryTitle(c.title) || c.title}
                 </option>
               ))}
             </Select>
           </Field>
         </div>
 
-        <fieldset className="min-w-0" aria-describedby={errorId('subcategory')}>
-          <legend id="remedy-subcategory-label" className={labelClass}>
+        <div className="min-w-0">
+          <span className={labelClass} id="remedy-subcategory-label">
             Subcategory
-            <span className="ml-2 font-normal text-app-neutral-600">
-              {form.subcategory.length
-                ? `${form.subcategory.length} selected`
-                : 'Choose one or more'}
-            </span>
-          </legend>
-          {tags.isPending ? (
-            <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Loading" />
-          ) : (
-            <ChipRow className="">
-              {subcategoryOptions.map((name, i) => {
-                const on = form.subcategory.includes(name);
-                return (
-                  <button
-                    key={name}
-                    id={i === 0 ? 'remedy-subcategory' : undefined}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() =>
-                      set(
-                        'subcategory',
-                        on ? form.subcategory.filter(s => s !== name) : [...form.subcategory, name],
-                      )
-                    }
-                    className={clsx(
-                      'h-9 shrink-0 rounded-full border px-4 font-app text-[15px] transition-colors',
-                      on
-                        ? 'border-primary bg-primary text-white'
-                        : 'border-app-primary-400 text-app-primary-900 hover:bg-app-primary-100',
-                    )}
-                  >
-                    {name}
-                  </button>
-                );
-              })}
-            </ChipRow>
-          )}
+            <Required />
+          </span>
+          <SubcategorySelect
+            options={subcategoryOptions}
+            value={form.subcategory}
+            loading={tags.isPending}
+            invalid={!!err('subcategory')}
+            describedBy={errorId('subcategory')}
+            onChange={next => set('subcategory', next)}
+          />
           <ErrorText id="remedy-subcategory-error" text={err('subcategory')} />
-        </fieldset>
+        </div>
 
         <div className="min-w-0">
           <span className={labelClass} id="remedy-description-label">
             Description
+            <Required />
           </span>
           <RichTextEditor
             id="remedy-descriptionHtml"
@@ -314,12 +318,12 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
             onChange={html => set('descriptionHtml', html)}
             invalid={!!err('descriptionHtml')}
             describedBy={errorId('descriptionHtml')}
-            placeholder="Detailed description of the remedy..."
+            placeholder="Detailed description of the remedy ..."
           />
           <ErrorText id="remedy-descriptionHtml-error" text={err('descriptionHtml')} />
         </div>
 
-        <div className="grid grid-cols-3 gap-2 lg:gap-5">
+        <div className="grid grid-cols-3 gap-2 min-[400px]:gap-4 lg:gap-5">
           {(
             [
               ['npr', 'NPR', 'Rs.', '2500'],
@@ -327,16 +331,19 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
               ['usd', 'USD', '$', '25'],
             ] as const
           ).map(([field, label, prefix, placeholder]) => (
-            <Field key={field} label={label} field={field} error={err(field)}>
+            <Field key={field} label={label} field={field} error={err(field)} required>
               <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-app text-[15px] font-medium text-primary">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-raleway text-[14px] leading-4 text-app-primary-800">
                   {prefix}
                 </span>
                 <input
                   id={`remedy-${field}`}
                   inputMode="decimal"
                   placeholder={placeholder}
-                  className={clsx(fieldClass, prefix.length > 1 ? 'pl-10 pr-2' : 'pl-7 pr-2')}
+                  className={clsx(
+                    fieldClass,
+                    prefix.length > 1 ? 'pl-[35px] pr-2' : 'pl-[27px] pr-2',
+                  )}
                   value={form[field]}
                   aria-invalid={!!err(field)}
                   aria-describedby={errorId(field)}
@@ -347,7 +354,7 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 lg:gap-5">
+        <div className="grid grid-cols-2 gap-4 lg:gap-5">
           <Field label="Discount" field="discount" error={err('discount')}>
             <div className="relative">
               <input
@@ -360,36 +367,56 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
                 aria-describedby={errorId('discount')}
                 onChange={e => set('discount', e.target.value.replaceAll('%', '').trim())}
               />
-              <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 font-app text-[16px] text-primary">
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-raleway text-[14px] font-bold leading-4 text-[#7F7F7F]">
                 %
               </span>
             </div>
           </Field>
-          <Field label="Stock (qty)" field="stock" error={err('stock')}>
-            <input
-              id="remedy-stock"
-              inputMode="numeric"
-              placeholder="e.g. 50"
-              className={fieldClass}
-              value={form.stock}
-              aria-invalid={!!err('stock')}
-              aria-describedby={errorId('stock')}
-              onChange={e => set('stock', e.target.value.trim())}
-            />
+          <Field label="Stock" field="stock" error={err('stock')} required>
+            <div className="relative">
+              <input
+                id="remedy-stock"
+                inputMode="numeric"
+                placeholder="e.g. 50"
+                className={clsx(fieldClass, 'pr-11')}
+                value={form.stock}
+                aria-invalid={!!err('stock')}
+                aria-describedby={errorId('stock')}
+                onChange={e => set('stock', e.target.value.trim())}
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-raleway text-[14px] font-medium leading-4 text-[#7F7F7F]">
+                pcs
+              </span>
+            </div>
           </Field>
         </div>
 
-        <div className="rounded-2xl border border-app-primary-100 px-4 py-3">
-          <DisplaySwitch value={form.isActive} onChange={v => set('isActive', v)} />
-          <p className="mt-1 font-app text-[14px] text-app-neutral-600">
-            {form.isActive
-              ? 'Clients can see and buy this remedy.'
-              : 'Hidden from clients until you switch it on.'}
-          </p>
+        <Field label="Delivery Type" field="deliveryType" error={err('deliveryType')}>
+          <Select
+            id="remedy-deliveryType"
+            value={form.deliveryType}
+            onChange={e => set('deliveryType', e.target.value as FormDeliveryType)}
+          >
+            {DELIVERY_TYPES.map(d => (
+              <option key={d.value} value={d.value}>
+                {d.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[16px] font-semibold leading-[22px] text-app-primary-800">Display</p>
+            <p className="font-raleway text-[10px] leading-3 text-[#424242]">
+              Do you want to display this remedy on the page?
+            </p>
+          </div>
+          <DisplaySwitch value={form.isActive} onChange={v => set('isActive', v)} bare />
         </div>
 
         {save.isError ? (
-          <p role="alert" className="text-center font-app text-[14px] text-app-angry-500">
+          <p role="alert" className="text-center font-raleway text-[12px] leading-4 text-[#FF2100]">
             {errorText(
               save.error,
               `Could not ${saved ? 'update' : 'add'} remedy. Please try again.`,
@@ -397,7 +424,7 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
           </p>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-2 lg:ml-auto lg:w-[420px]">
+        <div className="ml-auto grid w-[420px] grid-cols-2 gap-2 max-lg:hidden">
           <button
             type="button"
             onClick={cancel}
@@ -416,7 +443,113 @@ function RemedyFormBody({ saved }: { saved: Remedy | null }) {
           </button>
         </div>
       </div>
+      {/* Phones and tablets, the design's foot: a cream bar with the button, in place of the tabs (`data-no-tabs`). */}
+      <div aria-hidden className="-mb-7 lg:hidden" />
+      <div
+        data-no-tabs
+        className="fixed inset-x-0 bottom-0 z-40 bg-[#FFFAE6] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-5 shadow-[0_-2px_8px_rgba(0,0,0,0.06)] lg:hidden"
+      >
+        <button
+          type="submit"
+          disabled={save.isPending}
+          className="flex h-[51px] w-full items-center justify-center gap-2 rounded-[32px] bg-app-primary-800 text-[20px] font-medium leading-[27px] text-[#FFFAE6] disabled:opacity-60"
+        >
+          {save.isPending ? (
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+          ) : (
+            <FilePlus2 className="h-5 w-5" strokeWidth={2} aria-hidden />
+          )}
+          {saved ? 'Update Remedy' : 'Create Remedy'}
+        </button>
+      </div>
     </form>
+  );
+}
+
+/** The design's "Select subcategories": one field that opens a list to tick one or more. */
+function SubcategorySelect({
+  options,
+  value,
+  loading,
+  invalid,
+  describedBy,
+  onChange,
+}: {
+  options: string[];
+  value: string[];
+  loading: boolean;
+  invalid: boolean;
+  describedBy?: string;
+  onChange: (next: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        id="remedy-subcategory"
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-describedby={describedBy}
+        aria-labelledby="remedy-subcategory-label"
+        onClick={() => setOpen(o => !o)}
+        className={clsx(
+          fieldClass,
+          'flex items-center justify-between gap-2 text-left',
+          invalid && 'border-[#FF2100]',
+        )}
+      >
+        <span className={clsx('min-w-0 flex-1 truncate', !value.length && 'text-[#7F7F7F]')}>
+          {loading ? 'Loading...' : value.length ? value.join(', ') : 'Select subcategories'}
+        </span>
+        <ChevronDown
+          className={clsx(
+            'h-5 w-5 shrink-0 text-[#7F7F7F] transition-transform',
+            open && 'rotate-180',
+          )}
+          aria-hidden
+        />
+      </button>
+      {open ? (
+        <>
+          <button
+            type="button"
+            aria-label="Close"
+            tabIndex={-1}
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+          <ul
+            role="listbox"
+            aria-multiselectable
+            className="absolute inset-x-0 top-[42px] z-50 max-h-60 overflow-y-auto rounded-[8px] border border-[#B2B2B2] bg-[#FFFCFC] py-1 shadow-[2px_2px_8px_rgba(0,0,0,0.25)]"
+          >
+            {options.map(name => {
+              const on = value.includes(name);
+              return (
+                <li key={name} role="option" aria-selected={on}>
+                  <button
+                    type="button"
+                    onClick={() => onChange(on ? value.filter(v => v !== name) : [...value, name])}
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left font-raleway text-[14px] leading-4 text-[#333333]"
+                  >
+                    <span
+                      className={clsx(
+                        'flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-app-primary-800',
+                        on && 'bg-app-primary-800 text-[#FFFAE6]',
+                      )}
+                    >
+                      {on ? <Check className="h-3 w-3" strokeWidth={3} aria-hidden /> : null}
+                    </span>
+                    {name}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -424,17 +557,20 @@ function Field({
   label,
   field,
   error,
+  required = false,
   children,
 }: {
   label: string;
   field: RemedyFormField;
   error?: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="min-w-0">
       <label htmlFor={`remedy-${field}`} className={labelClass}>
         {label}
+        {required ? <Required /> : null}
       </label>
       {children}
       <ErrorText id={`remedy-${field}-error`} text={error} />
@@ -445,7 +581,7 @@ function Field({
 function ErrorText({ id, text }: { id: string; text?: string }) {
   if (!text) return null;
   return (
-    <p id={id} className="mt-1 font-app text-[13px] leading-4 text-app-angry-500">
+    <p id={id} className="mt-0.5 font-raleway text-[10px] font-medium leading-3 text-[#FF2100]">
       {text}
     </p>
   );
@@ -563,17 +699,19 @@ function PhotoPicker({
   return (
     <div className="min-w-0">
       <p className={labelClass}>
-        Add Photos <span className="text-app-primary-500">*</span>
+        Add Photos <span className="text-[#FF383C]">*</span>
       </p>
-      <p className="mb-3 font-app text-[14px] text-app-neutral-600">
-        Up to {MAX_REMEDY_PHOTOS} photos. The first photo is the cover; use the arrows
-        <span className="hidden lg:inline"> or drag a photo</span> to change the order.
+      <p className="mb-2 font-raleway text-[10px] leading-3 text-[#424242]">
+        First photo will be the cover photo
+        <span className="hidden lg:inline">
+          ; drag a photo or use its arrows to change the order
+        </span>
       </p>
       <ul
         id="remedy-photos"
         tabIndex={-1}
         aria-describedby={error ? 'remedy-photos-error' : undefined}
-        className="flex flex-wrap gap-3 outline-none"
+        className="grid grid-cols-4 gap-3 outline-none lg:flex lg:flex-wrap"
       >
         {photos.map((photo, index) => (
           <li
@@ -593,7 +731,7 @@ function PhotoPicker({
                 return next;
               });
             }}
-            className="relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-2xl border border-app-primary-400 bg-app-primary-100 lg:h-[132px] lg:w-[132px] lg:cursor-grab"
+            className="relative aspect-square w-full max-w-20 shrink-0 overflow-hidden rounded-[8px] border border-[#BE7B71] bg-app-primary-100 lg:max-w-none lg:h-[132px] lg:w-[132px] lg:cursor-grab"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- local previews and backend media URLs */}
             <img
@@ -646,14 +784,27 @@ function PhotoPicker({
               type="button"
               disabled={uploading}
               onClick={() => input.current?.click()}
-              className="flex h-[104px] w-[104px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-app-primary-400 font-app text-[14px] text-primary transition-colors hover:bg-app-primary-100 disabled:opacity-50 lg:h-[132px] lg:w-[132px]"
+              aria-label="Add photo"
+              className="flex aspect-square w-full max-w-20 items-center justify-center rounded-[8px] border-[1.4px] border-dashed border-app-primary-800 text-app-primary-800 transition-colors hover:bg-app-primary-100 disabled:opacity-50 lg:max-w-none lg:h-[132px] lg:w-[132px]"
             >
-              <ImagePlus className="h-7 w-7" aria-hidden />
-              Add photo
+              <Plus className="h-9 w-9" strokeWidth={1.5} aria-hidden />
             </button>
           </li>
         ) : null}
+        {/* The design's empty places for the photos still to come. */}
+        {Array.from({ length: Math.max(room - 1, 0) }, (_, i) => (
+          <li
+            key={`empty-${i}`}
+            aria-hidden
+            className="flex aspect-square w-full max-w-20 items-center justify-center rounded-[8px] border border-[#BE7B71] text-[#BE7B71] lg:max-w-none lg:h-[132px] lg:w-[132px]"
+          >
+            <ImageIcon className="h-6 w-6" strokeWidth={1.5} />
+          </li>
+        ))}
       </ul>
+      <p className="mt-2 font-raleway text-[10px] leading-3 text-[#424242]">
+        {photos.length}/{MAX_REMEDY_PHOTOS} photos added.
+      </p>
       <input
         ref={input}
         type="file"
@@ -667,7 +818,10 @@ function PhotoPicker({
         }}
       />
       {problem ? (
-        <p role="alert" className="mt-2 font-app text-[13px] leading-4 text-app-angry-500">
+        <p
+          role="alert"
+          className="mt-1 font-raleway text-[10px] font-medium leading-3 text-[#FF2100]"
+        >
           {problem}
         </p>
       ) : null}

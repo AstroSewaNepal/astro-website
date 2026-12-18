@@ -3,13 +3,29 @@
 import { useDeferredValue, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Gem, Loader2 } from 'lucide-react';
+import {
+  CircleChevronRight,
+  FileText,
+  Gem,
+  Heart,
+  House,
+  Loader2,
+  Package,
+  Star,
+} from 'lucide-react';
 
 import { PinnedTop } from '@/components/account/paper';
 
 import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { useBackendClient } from '@/hooks/use-backend-client';
-import { matchesCategory, type RemedyCategory } from '@/lib/remedies/catalogue';
+import { matchesCategory, remediesListPath, type RemedyCategory } from '@/lib/remedies/catalogue';
+import {
+  categoryArtKey,
+  categoryIllustration,
+  categoryTitle,
+  itemsAvailableLabel,
+  type CategoryArtKey,
+} from '@/lib/remedies/design';
 
 import { RemediesHeader } from './remedy-bits';
 import { useRemedyPaths } from './remedy-paths';
@@ -71,8 +87,8 @@ export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) 
           </p>
         </div>
       ) : (
-        // The app's list: 16px above the first card, 12px between cards.
-        <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:mt-5 xl:grid-cols-3">
+        // The design's list: 17px above the first card and between cards, 20px from the screen's sides.
+        <ul className="mt-[17px] grid grid-cols-1 gap-[17px] max-lg:mx-1 md:grid-cols-2 lg:mt-5 xl:grid-cols-3">
           {list.map(category => (
             <li key={category._id} className="min-w-0">
               <CategoryCard category={category} />
@@ -84,40 +100,83 @@ export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) 
   );
 }
 
-/** Phone: the app's row card. Desktop: the same card, taller, with the arrow on hover. */
+/** The item-count chip's icon, one per category in the design. */
+const COUNT_ICON: Record<CategoryArtKey, typeof Star> = {
+  puja: Star,
+  healing: Heart,
+  products: Package,
+  vastu: House,
+  reports: FileText,
+};
+
+/**
+ * The design's category card (Figma "Remedies (red illustrations)"): the category's line drawing, its title, two
+ * lines of description, a "View All" pill and the number of items. On a narrow phone the drawing gets a little
+ * narrower and the pill loses its arrow, so the two chips still share one row.
+ */
 function CategoryCard({ category }: { category: RemedyCategory }) {
   const paths = useRemedyPaths();
-  const image = category.image?.url;
+  const backend = useBackendClient();
+  const art = categoryArtKey(category.title);
+  const image = art ? categoryIllustration(art) : category.image?.url;
+  const title = categoryTitle(category.title) || category.title;
+  // The category list has no counts: the first page of its products carries the total.
+  const count = useQuery({
+    queryKey: ['remedies', 'category-count', category._id],
+    queryFn: async () => {
+      const res = await backend.request<unknown[]>('GET', remediesListPath(1, category._id, null));
+      const total = Number(res.pagination?.total);
+      return Number.isFinite(total) ? total : null;
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+  const CountIcon = art ? COUNT_ICON[art] : Star;
   return (
     <Link
       href={paths.category(category._id)}
-      className="group flex h-full items-center gap-3 rounded-2xl border border-app-primary-400 bg-[#FFFAE6] p-3 shadow-[0_2px_4px_rgba(114,10,11,0.08)] transition-shadow hover:shadow-[0_6px_18px_rgba(114,10,11,0.14)] lg:gap-4 lg:p-4"
+      className="group flex h-full items-center gap-2 rounded-[12px] border border-[#BE7B71] bg-[#FFFAE6] px-2 py-3 shadow-[2px_2px_4px_rgba(113,10,12,0.24)] transition-shadow hover:shadow-[2px_4px_12px_rgba(113,10,12,0.3)]"
     >
-      {/* As tall as the card's text (boss, 2026-12-18: fill the card top to bottom), a little narrower than tall
-          (Rabin, 2026-12-18): the picture is cropped slightly at its sides, never stretched. */}
-      <span className="h-[108px] w-[92px] shrink-0 overflow-hidden rounded-[10px] bg-[#F1DBD7] lg:h-28 lg:w-28">
+      <span className="flex h-[99px] w-[clamp(84px,28vw,120px)] shrink-0 items-center justify-center overflow-hidden rounded-[12px] lg:w-[120px]">
         {image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
-          <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
+          // eslint-disable-next-line @next/next/no-img-element -- design artwork / backend media URLs
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            className={art ? 'h-full w-full object-contain' : 'h-full w-full object-cover'}
+          />
         ) : (
-          <span className="flex h-full w-full items-center justify-center text-[24px] font-bold leading-8 text-app-primary-800 lg:font-raleway lg:text-[28px]">
-            {category.title.charAt(0).toUpperCase()}
+          <span className="flex h-full w-full items-center justify-center bg-[#F1DBD7] text-[24px] font-bold leading-8 text-app-primary-800">
+            {title.charAt(0).toUpperCase()}
           </span>
         )}
       </span>
-      {/* Phones: the app's text (maroon 16/22 title, grey 14/20 description, outlined 14/20 View pill). */}
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-[16px] font-semibold leading-[22px] text-app-primary-800 lg:font-raleway lg:text-[18px] lg:leading-normal lg:text-[#1C1C1C]">
-          {category.title}
-        </span>
-        {category.description ? (
-          <span className="line-clamp-2 text-[14px] leading-5 text-[#79787A] max-lg:mt-0.5">
-            {category.description}
+      <span className="@container flex min-w-0 flex-1 flex-col gap-3">
+        <span className="flex flex-col gap-2">
+          <span className="truncate text-[20px] font-semibold leading-[27px] text-app-primary-800">
+            {title}
           </span>
-        ) : null}
-        <span className="mt-1.5 inline-flex w-fit items-center gap-1 rounded-full border-[1.5px] border-app-primary-800 px-3.5 py-1 text-[14px] font-medium leading-5 text-app-primary-800 transition-colors group-hover:bg-app-primary-800 group-hover:text-white lg:font-normal">
-          View
-          <ChevronRight className="h-4 w-4 max-lg:hidden" aria-hidden />
+          {category.description ? (
+            <span className="line-clamp-2 font-raleway text-[12px] font-medium leading-[14px] text-[#424242]">
+              {category.description}
+            </span>
+          ) : null}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @max-[216px]:gap-x-2">
+          <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[20px] bg-app-primary-800 px-3 text-[12px] leading-4 text-[#FFFAE6]">
+            View All
+            <CircleChevronRight
+              className="h-4 w-4 @max-[216px]:hidden"
+              strokeWidth={1.25}
+              aria-hidden
+            />
+          </span>
+          {typeof count.data === 'number' ? (
+            <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[4px] border border-app-primary-800 px-2 font-raleway text-[10px] font-medium leading-3 text-app-primary-800">
+              <CountIcon className="h-2.5 w-2.5" strokeWidth={2} aria-hidden />
+              {itemsAvailableLabel(count.data)}
+            </span>
+          ) : null}
         </span>
       </span>
     </Link>
