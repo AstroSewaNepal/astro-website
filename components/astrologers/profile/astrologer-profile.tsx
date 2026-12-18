@@ -7,32 +7,37 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Award,
-  CalendarDays,
-  GraduationCap,
-  Languages,
-  Loader2,
-  MessageCircle,
-  PencilLine,
-  Phone,
-  Share2,
-  Trophy,
-  UserRoundX,
-} from 'lucide-react';
+import { Loader2, PencilLine, UserRoundX } from 'lucide-react';
 import clsx from 'clsx';
 
+import {
+  CallIcon,
+  ChatIcon,
+  EventsIcon,
+  GraduationCapIcon,
+  LanguageLineIcon,
+  ShareIcon,
+  SpecialistServiceIcon,
+  TrophyOutlineIcon,
+} from '@/components/astrologers/app-card-icons';
 import { GiftsSection } from '@/components/astrologers/profile/gifts-section';
 import { PhotoGallery } from '@/components/astrologers/profile/photo-gallery';
 import { RatingsSummary, ReviewsList } from '@/components/astrologers/profile/profile-reviews';
+import {
+  circleButton,
+  pillButton,
+  pillButtonPrimary,
+  pillButtonSecondary,
+  profileCard as card,
+  sectionTitle,
+} from '@/components/astrologers/profile/styles';
+import { RatingStars } from '@/components/astrologers/rating-stars';
 import { VerifiedBadge } from '@/components/astrologers/verified-badge';
 import { ModerationMenu, useCanModerate } from '@/components/moderation/moderation-menu';
-import { AstrologerImage } from '@/components/images';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import {
   formatCurrency,
   getDisplayLanguages,
-  getExperienceLabel,
   getLowestPackage,
 } from '@/components/pages/landing/talk-to-our-astrologer/utils';
 import { useBackendClient } from '@/hooks/use-backend-client';
@@ -49,12 +54,18 @@ import {
 import { BackendError } from '@/lib/backend/client';
 import { packagesPath } from '@/lib/booking/packages';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
-import { Stars } from '@/components/astrologers/profile/stars';
 import { ChipRow } from '@/components/shared/chip-row';
 import { TierIcon } from '@/components/astrologers/tier-icon';
 
-// Compact (boss, 2026-12-17): 16 px padding and gaps.
-const card = 'rounded-[20px] border border-app-primary-100 bg-app-secondary p-4';
+/** The app's initials (AstrologerAvatar): the first letters of up to two words. */
+const initials = (fullName: string) =>
+  fullName
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
 
 /**
  * The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile), for logged-in clients.
@@ -131,7 +142,8 @@ export function AstrologerProfile({
   // Desktop (Figma): main column + a right column with the price and the ratings. Phones: one column in that order.
   return (
     <>
-      <SubpageTitle title="Astrologer Profile" />
+      {/* The app's title for this screen. */}
+      <SubpageTitle title="Astro Profile" />
       <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="lg:col-start-1 lg:row-start-1">
           <HeaderCard
@@ -196,90 +208,99 @@ function HeaderCard({
   const tier = tierLabel(astrologer.tier?.name);
   const badge = tierStyle(astrologer.tier?.name);
   const online = isAstrologerOnline(astrologer.status);
+  const years = astrologer.yearsOfExperience;
   const rows = [
     {
       key: 'languages',
-      icon: Languages,
+      icon: LanguageLineIcon,
       text: getDisplayLanguages(astrologer.tags, astrologer.language),
       slide: true,
     },
     {
       key: 'skills',
-      icon: Award,
+      icon: SpecialistServiceIcon,
       text: tagNames(astrologer.tags, 'skill').join(', ') || '-',
       slide: true,
     },
     {
       key: 'expertise',
-      icon: Trophy,
+      icon: TrophyOutlineIcon,
       text: tagNames(astrologer.tags, 'expertise').join(', ') || '-',
       slide: true,
     },
     {
       key: 'experience',
-      icon: GraduationCap,
-      text: getExperienceLabel(astrologer.yearsOfExperience),
+      icon: GraduationCapIcon,
+      // The app's wording ("90 years exp").
+      text: years ? `${years} years exp` : '-',
     },
   ];
 
   return (
+    // The web's own layout (boss, 2026-12-18: undecided between this and the app's), drawn with the app's card
+    // values: 80 px photo, 16/22 name, 14/20 semibold rows 4 px apart, dashed primary400 line, 8 px padding.
     // Buttons beside the name only when the card itself is wide enough (it narrows next to the desktop sidebar).
     <section className={clsx(card, 'relative @container')}>
       {/* The app's card: photo on the left, the details beside it (also on phones). */}
-      <div className="flex items-start gap-4">
-        {/* Like the app: the tier badge sits on the photo's lower edge with the stars under it. */}
-        <div className="flex shrink-0 flex-col items-center gap-3">
-          <div className="relative">
-            <div className="relative h-[88px] w-[88px] overflow-hidden rounded-full ring-2 ring-app-neutral-300 sm:h-[120px] sm:w-[120px]">
+      <div className="flex items-start gap-2 sm:gap-4">
+        {/* Like the app: the tier badge sits on the photo's lower edge with the stars 16 px under the photo. */}
+        <div className="flex shrink-0 flex-col items-center gap-4">
+          <div className="relative flex h-[80px] w-[80px] items-center justify-center rounded-full bg-app-neutral-300 font-app text-[24px] font-bold leading-8 text-app-neutral-800 sm:h-[120px] sm:w-[120px]">
+            {photo ? (
               <Image
-                src={photo || AstrologerImage}
+                src={photo}
                 alt={name}
                 fill
-                sizes="(max-width: 640px) 88px, 120px"
-                className="object-cover"
-                unoptimized={Boolean(photo)}
+                sizes="(max-width: 640px) 80px, 120px"
+                className="rounded-full object-cover"
+                unoptimized
                 priority
               />
-            </div>
-            <span
-              className={clsx(
-                'absolute right-1 top-1 h-4 w-4 rounded-full border-2 border-app-secondary sm:right-2 sm:top-2',
-                online ? 'bg-app-green' : 'bg-app-neutral-400',
-              )}
-              aria-label={online ? 'Online' : 'Offline'}
-            />
+            ) : (
+              initials(name)
+            )}
+            {/* Only while online, as in the app: top right, a fifth of the photo, white ring. */}
+            {online ? (
+              <span
+                className="absolute right-0.5 top-0.5 z-[1] h-4 w-4 rounded-full border-[3px] border-white bg-app-green sm:h-6 sm:w-6"
+                aria-label="Online"
+              />
+            ) : null}
             {tier ? (
               <span
-                className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-3 py-0.5 font-app text-xs font-semibold"
+                className="absolute left-1/2 top-[68px] z-[1] flex h-6 -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-[20px] px-2.5 font-app text-[9px] font-semibold leading-3 sm:top-[108px]"
                 style={{ backgroundColor: badge.bg, color: badge.text }}
               >
-                <TierIcon name={astrologer.tier?.name} className="h-3.5 w-3.5 shrink-0" />
+                <TierIcon name={astrologer.tier?.name} className="h-4 w-4 shrink-0" />
                 {tier}
               </span>
             ) : null}
           </div>
-          {rating === null ? null : <Stars rating={rating} size={16} />}
+          {rating === null ? null : <RatingStars rating={rating} />}
         </div>
 
         <div className="min-w-0 flex-1">
           <div
             className={clsx(
-              'flex items-center gap-2',
+              'flex items-center gap-1',
               withMenu ? '@min-[520px]:pr-[225px]' : '@min-[520px]:pr-[170px]',
             )}
           >
-            <h1 className="min-w-0 overflow-x-auto whitespace-nowrap font-app text-[20px] font-semibold leading-tight text-app-primary-900 [scrollbar-width:none] sm:text-[24px] sm:@max-[400px]:text-[20px] lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
+            {/* Before the name, as in the app. */}
+            {astrologer.isAstrologerActive ? (
+              <VerifiedBadge size={13} className="sm:h-5 sm:w-5" />
+            ) : null}
+            <h1 className="min-w-0 overflow-x-auto whitespace-nowrap font-app text-[16px] font-semibold leading-[22px] text-app-primary-800 [scrollbar-width:none] sm:text-[24px] sm:leading-tight sm:@max-[400px]:text-[20px] lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
               {name}
             </h1>
-            {astrologer.isAstrologerActive ? <VerifiedBadge size={20} /> : null}
           </div>
-          <ul className="mt-2 space-y-1.5">
+          <ul className="mt-1">
             {rows.map(row => (
               <li
                 key={row.key}
-                className="flex min-w-0 items-center gap-2 font-app text-[14px] text-app-primary-900 sm:text-[15px]"
+                className="mb-1 flex min-w-0 items-center gap-2 font-app text-[14px] font-semibold leading-5 text-app-neutral-800 last:mb-0 sm:text-[15px]"
               >
-                <row.icon className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                <row.icon className="h-4 w-4 shrink-0 text-app-primary-800" />
                 {row.slide ? (
                   // Like the app: one line that slides sideways, desktop too, with a fade and small arrows where
                   // there's more (boss, 2026-12-17).
@@ -300,16 +321,16 @@ function HeaderCard({
         </div>
       </div>
 
-      {/* Phones: under a dotted line, close to the stars (boss, 2026-12-17); wide cards: beside the name. 4 px above
-          the line: the last detail row's line height already leaves ~4 px under its text, so both sides read 8 px. */}
-      <div className="mt-1 flex gap-3 border-t border-dashed border-app-primary-800/25 pt-2 @min-[520px]:absolute @min-[520px]:right-4 @min-[520px]:top-4 @min-[520px]:mt-0 @min-[520px]:border-0 @min-[520px]:pt-0">
+      {/* Phones: under the app's dashed line, 8 px either side (boss, 2026-12-17: close to the stars); wide cards:
+          beside the name. */}
+      <div className="mt-2 flex gap-2 border-t border-dashed border-app-primary-400 pt-2 @min-[520px]:absolute @min-[520px]:right-4 @min-[520px]:top-4 @min-[520px]:mt-0 @min-[520px]:border-0 @min-[520px]:pt-0">
         {own ? (
           <>
             <Link
               href="/astrologer/profile/edit"
-              className="flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 font-app text-[16px] text-white @min-[520px]:flex-none"
+              className={clsx(pillButton, pillButtonPrimary, 'flex-1 px-6 @min-[520px]:flex-none')}
             >
-              <PencilLine className="h-4 w-4" aria-hidden />
+              <PencilLine className="h-5 w-5" aria-hidden />
               Edit Profile
             </Link>
             <ShareButton astrologerId={astrologerId} name={name} />
@@ -330,7 +351,7 @@ function HeaderCard({
               }}
               block={{ userId: astrologerId, name, onBlocked: () => router.push('/astrologers') }}
               label="More options"
-              triggerClassName="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-primary"
+              triggerClassName={circleButton}
             />
           </>
         )}
@@ -367,8 +388,9 @@ function FollowButton({ astrologerId }: { astrologerId: string }) {
       disabled={status.isPending || toggle.isPending}
       aria-pressed={following}
       className={clsx(
-        'flex h-[42px] flex-1 items-center justify-center gap-2 rounded-full px-6 font-app text-[16px] disabled:opacity-60 @min-[520px]:flex-none',
-        following ? 'border border-app-primary-400 text-primary' : 'bg-primary text-white',
+        pillButton,
+        'flex-1 px-6 disabled:opacity-60 @min-[520px]:flex-none',
+        following ? pillButtonSecondary : pillButtonPrimary,
       )}
     >
       {toggle.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
@@ -403,9 +425,9 @@ function ShareButton({ astrologerId, name }: { astrologerId: string; name: strin
       type="button"
       onClick={() => void share()}
       aria-label={copied ? 'Link copied' : 'Share profile'}
-      className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-primary"
+      className={clsx(circleButton, 'relative')}
     >
-      <Share2 className="h-5 w-5" aria-hidden />
+      <ShareIcon className="h-6 w-6" />
       {copied ? (
         <span
           role="status"
@@ -440,13 +462,13 @@ function PriceCard({
         </p>
       ) : null}
       {cheapest ? (
-        <p className="font-app text-app-primary-900">
+        <p className="font-app leading-8 text-app-primary-800">
           {discounted ? (
             <span className="mr-2 text-[16px] text-app-neutral-500 line-through">
               {formatCurrency(cheapest.cost?.currency, cheapest.cost?.value)}
             </span>
           ) : null}
-          <span className="text-[26px] font-bold text-primary">
+          <span className="text-[24px] font-bold text-app-primary-800 lg:text-[26px]">
             {free
               ? 'Free'
               : formatCurrency(
@@ -455,7 +477,7 @@ function PriceCard({
                 )}
           </span>
           {!free && cheapest.consultationMinutes ? (
-            <span className="text-[16px] font-semibold text-primary">
+            <span className="text-[14px] font-semibold text-app-primary-800 lg:text-[16px]">
               {' '}
               / {cheapest.consultationMinutes} min
             </span>
@@ -467,28 +489,28 @@ function PriceCard({
       {/* Both open the packages, like the app's card (Connect Now has no instant call of its own). Connect Now reads
           Free chat while the client's free chat is open with this astrologer. */}
       {own ? null : (
-        <div className="mt-3 flex gap-3">
+        <div className="mt-2 flex gap-2">
           <Link
             href={packagesPath(astrologerId)}
-            className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-app text-[16px] text-white"
+            className={clsx(pillButton, pillButtonPrimary, 'min-w-0 flex-1')}
           >
-            <CalendarDays className="h-5 w-5" aria-hidden />
+            <EventsIcon className="h-6 w-6 shrink-0" />
             Schedule
           </Link>
           {freeChatHref ? (
             <Link
               href={freeChatHref}
-              className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
+              className={clsx(pillButton, pillButtonSecondary, 'min-w-0 flex-1')}
             >
-              <MessageCircle className="h-5 w-5" aria-hidden />
+              <ChatIcon className="h-6 w-6 shrink-0" />
               Free chat
             </Link>
           ) : (
             <Link
               href={packagesPath(astrologerId)}
-              className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full border border-app-primary-800 font-app text-[16px] text-app-primary-800"
+              className={clsx(pillButton, pillButtonSecondary, 'min-w-0 flex-1')}
             >
-              <Phone className="h-5 w-5" aria-hidden />
+              <CallIcon className="h-6 w-6 shrink-0" />
               Connect Now
             </Link>
           )}
@@ -498,30 +520,36 @@ function PriceCard({
   );
 }
 
+/**
+ * The app's About me: the title above a cream box (8 px corners, primary400 line, at least 80 px tall) with the bio
+ * in 14/20 primary800. Long bios open with Read more instead of the app's drag handle.
+ */
 function About({ bio }: { bio?: string | null }) {
   const [open, setOpen] = useState(false);
   const text = bio?.trim() || '-';
   const long = text.length > 280;
   return (
-    <section className={card}>
-      <h2 className="font-app text-[18px] font-semibold text-app-primary-900">About me</h2>
-      <p
-        className={clsx(
-          'mt-2 whitespace-pre-line break-words font-app text-[16px] leading-relaxed text-app-neutral-700',
-          long && !open && 'line-clamp-4',
-        )}
-      >
-        {text}
-      </p>
-      {long ? (
-        <button
-          type="button"
-          onClick={() => setOpen(v => !v)}
-          className="mt-1 font-app text-[15px] text-primary underline"
+    <section>
+      <h2 className={sectionTitle}>About me</h2>
+      <div className="mt-2 min-h-[80px] rounded-lg border border-app-primary-400 bg-app-secondary p-2.5">
+        <p
+          className={clsx(
+            'whitespace-pre-line break-words font-app text-[14px] leading-5 text-app-primary-800',
+            long && !open && 'line-clamp-4',
+          )}
         >
-          {open ? 'Show less' : 'Read more'}
-        </button>
-      ) : null}
+          {text}
+        </p>
+        {long ? (
+          <button
+            type="button"
+            onClick={() => setOpen(v => !v)}
+            className="mt-1 font-app text-[14px] leading-5 text-app-primary-800 underline"
+          >
+            {open ? 'Show less' : 'Read more'}
+          </button>
+        ) : null}
+      </div>
     </section>
   );
 }

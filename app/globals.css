@@ -1089,3 +1089,17 @@ a *,
     margin-bottom: 0.75rem;
   }
 }
+
+/* Astro Connect on phones: the app's filter bar under the header is raised (elevation), so its shadow also falls on
+   the header's bottom edge. The header is drawn above the page, so the header paints that part itself. */
+@media (max-width: 1023.98px) {
+  body:has([data-raised-bar]) header[data-site-header]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 10px;
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.065), rgb(0 0 0 / 0.02) 55%, transparent);
+  }
+}

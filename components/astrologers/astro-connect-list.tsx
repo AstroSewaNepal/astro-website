@@ -195,6 +195,11 @@ export function AstroConnectList() {
     label: l.name,
   }));
   const genderOptions = Array.isArray(genders.data) ? genders.data : [];
+  // The app's chip (categoryChip): 16/22 regular text, 16 x 6 px padding, a thin primary800 line; desktop keeps its own.
+  const chipClass =
+    'shrink-0 rounded-[20px] border px-4 py-1.5 font-app text-[16px] leading-[22px] transition-colors lg:rounded-full lg:text-[15px] lg:leading-normal';
+  const chipOffClass =
+    'border-app-primary-800 text-app-primary-800 lg:border-app-primary-400 lg:hover:bg-primary/[0.06]';
   const chipButtons = (
     <>
       {showFreeChatChip ? (
@@ -203,10 +208,10 @@ export function AstroConnectList() {
           aria-pressed={filters.freeChat}
           onClick={() => setFilters({ freeChat: !filters.freeChat })}
           className={clsx(
-            'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
+            chipClass,
             filters.freeChat
-              ? 'border-primary bg-primary text-white'
-              : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
+              ? 'border-app-primary-800 bg-app-primary-800 text-white'
+              : chipOffClass,
           )}
         >
           Free chat
@@ -222,10 +227,8 @@ export function AstroConnectList() {
             setFilters(chip.id === ALL_TAGS ? { tag: ALL_TAGS, freeChat: false } : { tag: chip.id })
           }
           className={clsx(
-            'shrink-0 rounded-full border px-4 py-1.5 font-app text-[15px] transition-colors',
-            chipOn(chip.id)
-              ? 'border-primary bg-primary text-white'
-              : 'border-app-primary-400 text-primary hover:bg-primary/[0.06]',
+            chipClass,
+            chipOn(chip.id) ? 'border-app-primary-800 bg-app-primary-800 text-white' : chipOffClass,
           )}
         >
           {chip.label}
@@ -235,7 +238,8 @@ export function AstroConnectList() {
   );
 
   return (
-    <div className="w-full">
+    // `data-paper-cream`: the app's Astro Connect has a cream base under its paper (see AccountShell).
+    <div className="w-full" data-paper-cream>
       <h1
         className={clsx(
           'mb-5 text-[28px] font-normal text-primary lg:text-[34px]',
@@ -288,11 +292,14 @@ export function AstroConnectList() {
 
       {/* Signed in on phones: the chips and the free chat banner stay pinned under the header while the list
           scrolls, like the app (boss, 2026-12-16); a solid band so cards slide under it, flush with the header
-          (-mt-3 undoes the page's top padding). */}
+          (-mt-2 undoes the page's top padding). The app's filterContainer: 8 px above and below the 36 px chips,
+          12 px after the filter button. It is raised there (elevation 10): a soft shadow underneath, and a faint
+          one on the header's bottom edge (`data-raised-bar`, globals.css). */}
       <div
+        data-raised-bar={appTop ? '' : undefined}
         className={clsx(
           appTop &&
-            'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:-mt-3 max-lg:bg-app-secondary max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:shadow-[0_7px_17px_-10px_rgba(0,0,0,0.18)]',
+            'max-lg:sticky max-lg:top-[var(--site-header-h,64px)] max-lg:z-30 max-lg:-mx-4 max-lg:-mt-2 max-lg:bg-app-secondary max-lg:px-4 max-lg:py-2 max-lg:shadow-[0_4px_10px_-1px_rgba(0,0,0,0.165)]',
         )}
       >
         {appTop ? (
@@ -305,7 +312,10 @@ export function AstroConnectList() {
               onApply={setFilters}
             />
             <ResetFiltersButton variant="compact" filters={filters} onReset={setFilters} />
-            <ChipRow className="min-w-0 flex-1">{chipButtons}</ChipRow>
+            {/* Like the app's row: 16 px between chips, cut at both ends (no bleed to the screen edges). */}
+            <ChipRow className="min-w-0 flex-1" rowClassName="gap-4 max-lg:mx-0 max-lg:px-0">
+              {chipButtons}
+            </ChipRow>
           </div>
         ) : null}
         <ChipRow className={clsx('mt-4', appTop && 'hidden lg:block')}>{chipButtons}</ChipRow>
@@ -313,20 +323,21 @@ export function AstroConnectList() {
         {/* Hidden while the Free chat chip is on (that list is what it offers); a click turns the chip on. */}
         {filters.freeChat ? null : (
           <FreeChatBanner
-            className={appTop ? 'mt-3 lg:mt-5' : 'mt-5'}
+            className={appTop ? 'mt-2 lg:mt-5' : 'mt-5'}
             onSelect={() => setFilters({ freeChat: true })}
           />
         )}
       </div>
 
       {/* Phones: the app's one-per-row card. Tablet and desktop: a grid of the wider card. */}
-      <ul className="mt-5 flex flex-col gap-3 md:hidden">
+      {/* 8 px under the pinned band, 16 px between cards (the app's list). */}
+      <ul className={clsx('flex flex-col gap-4 md:hidden', appTop ? 'mt-2' : 'mt-5')}>
         {loadingFirstPage
           ? Array.from({ length: 4 }, (_, i) => (
               <li
                 key={i}
                 aria-hidden
-                className="h-[188px] animate-pulse rounded-[20px] border border-app-primary-100 bg-app-neutral-200"
+                className="h-[199px] animate-pulse rounded-2xl border border-app-primary-100 bg-app-neutral-200"
               />
             ))
           : astrologers.map(astrologer => (

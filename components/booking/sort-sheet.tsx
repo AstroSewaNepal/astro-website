@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Funnel, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import clsx from 'clsx';
 
+import { FilterIcon } from '@/components/astrologers/app-card-icons';
 import { SORT_OPTIONS, type SortOption } from '@/lib/booking/consultations';
 
 export type SortFilter<T extends string = SortOption> = {
@@ -62,12 +63,13 @@ export function SortSheet<T extends string = SortOption>({
     <DialogPrimitive.Root open={open} onOpenChange={openChange}>
       <DialogPrimitive.Trigger
         aria-label={title === 'Sort & Filter' ? 'Sort and filter' : title}
-        className="relative flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full border border-[#c9837a] text-primary lg:h-11 lg:w-11 lg:border-primary lg:bg-[#F8F3DF]"
+        // Phones: the app's HeaderCircleButton (42px, 1px light maroon ring, its 20px filter icon).
+        className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-app-primary-400 text-app-primary-800 lg:h-11 lg:w-11 lg:border-primary lg:bg-[#F8F3DF]"
       >
-        <Funnel className="h-5 w-5" aria-hidden />
+        <FilterIcon className="h-5 w-5" />
         {active ? (
           <span
-            className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary"
+            className="absolute right-2 top-2 h-2 w-2 rounded-full bg-app-primary-800 lg:right-2.5 lg:top-2.5"
             aria-hidden
           />
         ) : null}

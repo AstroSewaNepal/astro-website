@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ChevronRight, MessageCircle } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
+
+import { ChatIcon } from '@/components/astrologers/app-card-icons';
 
 import { useFreeChatStatus } from '@/hooks/use-free-chat';
 import { FREE_CHAT_LIST_PATH } from '@/lib/astrologers/list';
@@ -33,15 +35,18 @@ export function FreeChatBanner({
   if (status.data?.state !== 'available' || !status.data.showBanner) return null;
 
   const classes = clsx(
-    'flex w-full items-center gap-3 rounded-lg bg-[#720A0B] py-2.5 pl-4 pr-3 text-left text-white',
+    // Phones: the app's banner (12px gaps, 16 x 12 padding, 14/20 medium).
+    'flex w-full items-center gap-3 rounded-lg bg-[#720A0B] px-4 py-3 text-left text-white lg:py-2.5 lg:pr-3',
     !pinned && className,
   );
   const content = (
     <>
-      <MessageCircle className="h-[22px] w-[22px] shrink-0" strokeWidth={1.75} aria-hidden />
-      <span className="min-w-0 flex-1 font-app text-[15px] leading-snug">
+      <ChatIcon className="h-[22px] w-[22px] shrink-0" />
+      <span className="min-w-0 flex-1 font-app text-[14px] font-medium leading-5 lg:text-[15px] lg:font-normal lg:leading-snug">
         You have a free {status.data.minutes}-min chat with an astrologer.{' '}
-        <span className="underline underline-offset-2">Find one</span>
+        {/* The app's wording on phones ("Tap"); desktop keeps the link look. */}
+        <span className="lg:hidden">Tap to find one.</span>
+        <span className="underline underline-offset-2 max-lg:hidden">Find one</span>
       </span>
       <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
     </>

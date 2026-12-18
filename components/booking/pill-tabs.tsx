@@ -37,8 +37,9 @@ export function PillTabs<T extends string>({
           aria-selected={active === t.id}
           onClick={() => onChange(t.id)}
           className={clsx(
-            'h-10 min-w-0 flex-1 truncate rounded-full px-1 font-raleway text-[14px] font-semibold transition-colors sm:text-[15px]',
-            active === t.id ? 'bg-primary text-app-secondary' : 'text-primary',
+            // Phones: the app's 42px tab (PackageSwitchTab: 10 + 22 + 10) in its 60px bar.
+            'h-[42px] min-w-0 flex-1 truncate rounded-full px-1 font-raleway text-[14px] font-semibold transition-colors sm:text-[15px] lg:h-10',
+            active === t.id ? 'bg-app-primary-800 text-app-secondary' : 'text-app-primary-800',
             splitOnDesktop &&
               'lg:h-11 lg:flex-none lg:border lg:border-app-primary-400 lg:px-6 lg:text-[17px] lg:font-medium',
             splitOnDesktop && active === t.id && 'lg:border-primary',

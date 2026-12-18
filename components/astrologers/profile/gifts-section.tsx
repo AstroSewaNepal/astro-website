@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { GiftImage, GiftSendSheet } from '@/components/astrologers/gift-send-sheet';
+import { sectionTitle } from '@/components/astrologers/profile/styles';
 import { ChipRow } from '@/components/shared/chip-row';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { availableGifts, type Gift, giftPriceLabel } from '@/lib/astrologers/gifts';
@@ -11,6 +12,8 @@ import { availableGifts, type Gift, giftPriceLabel } from '@/lib/astrologers/gif
 /**
  * The app's GiftsSection: one sliding row of gifts priced for the buyer's country; tap one to send it. The shared
  * ChipRow hides the browser scrollbar and gives desktop the side arrows (a mouse has no other way to slide the row).
+ * The cream tile behind each gift is the web's own look and stays (Rabin + boss, 2026-12-18: they prefer it to the
+ * app's bare discs; the app is to copy these tiles later), so don't restyle the tiles to match the app.
  */
 export function GiftsSection({
   astrologerId,
@@ -34,7 +37,7 @@ export function GiftsSection({
 
   return (
     <section>
-      <h2 className="mb-3 text-[18px] font-semibold text-[#4a1a1a]">Send a Gift</h2>
+      <h2 className={`${sectionTitle} mb-3`}>Send a Gift</h2>
       <ChipRow className="" rowClassName="gap-3 pb-1">
         {list.map(gift => (
           <div key={gift._id} className="shrink-0">

@@ -10,18 +10,19 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import {
-  CalendarDays,
-  Clock3,
-  Loader2,
-  MessageSquareText,
-  RefreshCw,
-  Search,
-  Video,
-  X,
-} from 'lucide-react';
+import { Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
+import { PinnedTop } from '@/components/account/paper';
+import {
+  ChatIcon,
+  ClockIcon,
+  CrossCircleIcon,
+  EventsIcon,
+  ThreeDotsIcon,
+  VideoCameraIcon,
+} from '@/components/astrologers/app-card-icons';
+import { AstrologerCardMenu } from '@/components/astrologers/astrologer-card-menu';
 import { CancelFreeChatDialog } from '@/components/booking/cancel-free-chat-dialog';
 import { PillTabs } from '@/components/booking/pill-tabs';
 import { WaitingPackages } from '@/components/payments/waiting-packages';
@@ -67,6 +68,7 @@ import {
   nameClass,
   Sep,
   actionsClass,
+  buttonIcon,
   CardAvatar as Avatar,
   CardLine as Line,
   cardClass,
@@ -74,6 +76,7 @@ import {
   detailsClass,
   linesClass,
   outlineButton,
+  planRefClass,
   solidButton,
 } from '@/components/booking/consultation-card-parts';
 import { useHeaderSearch } from '@/lib/header-search';
@@ -237,145 +240,175 @@ export function MyConsultations({
 
   return (
     <div className="flex w-full flex-col">
-      {/* Phones: the sort button sits by the title (the search is the header's magnifier), so no row of its own. */}
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">My Consultations</h1>
-        {tab === 'subscription' ? null : (
-          <div className="lg:hidden">
-            <SortSheet
-              value={filters}
-              defaultSort={defaultSort(tab)}
-              active={filtered}
-              onApply={setFilters}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-y-3 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
-        {/* Phones: the group's own switch under the main tabs; desktop: the search box, the switch (and sort) on the
-            right. */}
-        <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
-          {searchBox}
-          {tab === 'subscription' ? (
-            <PillTabs
-              tabs={PLAN_VIEWS}
-              active={planView}
-              onChange={switchPlanView}
-              label="Plans"
-              className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
-            />
-          ) : (
-            <>
-              <PillTabs
-                tabs={SESSION_TABS}
-                active={tab}
-                onChange={switchTab}
-                label="Sessions"
-                className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+      {/* Phones: the title, both switches and the free chat banner stay put and only the list scrolls, like the
+          app's screen (its FlatList is the one thing that scrolls there). */}
+      <PinnedTop>
+        {/* Phones: the sort button sits by the title (the search is the header's magnifier), so no row of its own.
+          The app's title row: 42px tall (its round button), 10px above the tabs (important: the phone title rule in
+            globals.css sets 12px). */}
+        <div className="flex min-h-[42px] items-center justify-between gap-3 max-lg:mb-2.5! lg:mb-4">
+          {/* 2px down on phones: Android sets this 28/34 line that much lower than a browser does (measured). */}
+          <h1 className="text-[28px] font-normal leading-[34px] text-app-primary-800 max-lg:relative max-lg:top-[2px] lg:text-[34px] lg:leading-normal">
+            My Consultations
+          </h1>
+          {tab === 'subscription' ? null : (
+            <div className="lg:hidden">
+              <SortSheet
+                value={filters}
+                defaultSort={defaultSort(tab)}
+                active={filtered}
+                onApply={setFilters}
               />
-              <div className="max-lg:hidden">
-                <SortSheet
-                  value={filters}
-                  defaultSort={defaultSort(tab)}
-                  active={filtered}
-                  onApply={setFilters}
-                />
-              </div>
-            </>
+            </div>
           )}
         </div>
 
-        <PillTabs
-          tabs={CONSULTATION_GROUPS}
-          active={group}
-          onChange={next => switchTab(next === 'subscription' ? 'subscription' : lastSession)}
-          label="Consultations"
-          splitOnDesktop
-          className="lg:order-1"
-        />
-      </div>
-
-      <FreeChatBanner className="mb-5 max-lg:mb-3" pinned />
-      <WaitingPackages />
-      {loading ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : failed ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load your consultations.</p>
-          <button
-            type="button"
-            onClick={() => {
-              if (listTab) void list.refetch();
-              if (filter) void plans.refetch();
-            }}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
-      ) : empty ? (
-        <EmptyState
-          title={
-            tab === 'subscription'
-              ? search
-                ? 'No plans match your search'
-                : planView === 'ended'
-                  ? 'No Ended Subscriptions'
-                  : 'No Active Subscriptions'
-              : search
-                ? 'No consultations match your search'
-                : filtered
-                  ? 'No consultations match these filters'
-                  : 'No Consultation Found'
-          }
-          description={
-            tab === 'subscription'
-              ? planView === 'ended'
-                ? 'Plans that are used up or expired will appear here.'
-                : 'Your active subscription plans will appear here.'
-              : 'Consultation history will be available here.'
-          }
-        />
-      ) : (
-        <ul className="grid grid-cols-1 gap-4 lg:gap-3">
-          {shownPlans.map(p => (
-            <li key={p.id}>
-              <PlanCard plan={p} number={numbers.get(p.id) ?? 1} />
-            </li>
-          ))}
-          {items.map(c => (
-            <li key={c._id}>
-              <ConsultationCard
-                consultation={c}
-                completed={tab === 'completed'}
-                planNumber={c.subscriptionId ? (numbers.get(c.subscriptionId) ?? 1) : null}
-                sessionNumber={ordinals.get(c._id) ?? null}
+        <div className="flex flex-col gap-3 lg:mb-5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:border-b lg:border-app-primary-400/50 lg:pb-5">
+          {/* Phones: the group's own switch under the main tabs; desktop: the search box, the switch (and sort) on the
+            right. */}
+          <div className="order-2 flex min-w-0 items-center gap-3 lg:ml-auto lg:[&>label]:w-[220px] xl:[&>label]:w-[300px]">
+            {searchBox}
+            {tab === 'subscription' ? (
+              <PillTabs
+                tabs={PLAN_VIEWS}
+                active={planView}
+                onChange={switchPlanView}
+                label="Plans"
+                className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
               />
-            </li>
-          ))}
-        </ul>
-      )}
+            ) : (
+              <>
+                <PillTabs
+                  tabs={SESSION_TABS}
+                  active={tab}
+                  onChange={switchTab}
+                  label="Sessions"
+                  className="w-full sm:w-[300px] lg:w-[260px] lg:p-1"
+                />
+                <div className="max-lg:hidden">
+                  <SortSheet
+                    value={filters}
+                    defaultSort={defaultSort(tab)}
+                    active={filtered}
+                    onApply={setFilters}
+                  />
+                </div>
+              </>
+            )}
+          </div>
 
-      <div ref={end} aria-hidden />
-      {isFetchingNextPage ? (
-        <div className="flex justify-center py-6" role="status" aria-label="Loading more">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          <PillTabs
+            tabs={CONSULTATION_GROUPS}
+            active={group}
+            onChange={next => switchTab(next === 'subscription' ? 'subscription' : lastSession)}
+            label="Consultations"
+            splitOnDesktop
+            className="lg:order-1"
+          />
         </div>
-      ) : listTab && hasNextPage ? (
-        <div className="flex justify-center py-6">
-          <button
-            type="button"
-            onClick={() => void fetchNextPage()}
-            className="rounded-full bg-primary px-6 py-2.5 font-app text-[16px] text-white"
-          >
-            Show more
-          </button>
-        </div>
-      ) : null}
+
+        <FreeChatBanner className="mt-3 lg:mb-5 lg:mt-0" />
+      </PinnedTop>
+
+      {/* The app's list: 16px above the first card (and between cards). */}
+      <div className="max-lg:pt-4">
+        <WaitingPackages />
+        {loading ? (
+          <div className="flex justify-center py-20" role="status" aria-label="Loading">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : failed ? (
+          <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
+            <p>We could not load your consultations.</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (listTab) void list.refetch();
+                if (filter) void plans.refetch();
+              }}
+              className="mt-2 text-primary underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : empty ? (
+          <EmptyState
+            title={
+              tab === 'subscription'
+                ? search
+                  ? 'No plans match your search'
+                  : planView === 'ended'
+                    ? 'No Ended Subscriptions'
+                    : 'No Active Subscriptions'
+                : search
+                  ? 'No consultations match your search'
+                  : filtered
+                    ? 'No consultations match these filters'
+                    : 'No Consultation Found'
+            }
+            description={
+              tab === 'subscription'
+                ? planView === 'ended'
+                  ? 'Plans that are used up or expired will appear here.'
+                  : 'Your active subscription plans will appear here.'
+                : 'Consultation history will be available here.'
+            }
+          />
+        ) : (
+          <ul className="grid grid-cols-1 gap-4 lg:gap-3">
+            {shownPlans.map(p => (
+              <li key={p.id}>
+                <PlanCard plan={p} number={numbers.get(p.id) ?? 1} />
+              </li>
+            ))}
+            {items.map(c => (
+              <li key={c._id}>
+                <ConsultationCard
+                  consultation={c}
+                  completed={tab === 'completed'}
+                  planNumber={c.subscriptionId ? (numbers.get(c.subscriptionId) ?? 1) : null}
+                  sessionNumber={ordinals.get(c._id) ?? null}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div ref={end} aria-hidden />
+        {isFetchingNextPage ? (
+          <div className="flex justify-center py-6" role="status" aria-label="Loading more">
+            <Loader2 className="h-7 w-7 animate-spin text-primary" />
+          </div>
+        ) : listTab && hasNextPage ? (
+          <div className="flex justify-center py-6">
+            <button
+              type="button"
+              onClick={() => void fetchNextPage()}
+              className="rounded-full bg-primary px-6 py-2.5 font-app text-[16px] text-white"
+            >
+              Show more
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+/**
+ * The app's ⋮ in a card's top-right corner (16px, maroon). There it does nothing yet; here it opens the same
+ * Report / Block menu as the ⋮ on the astrologer's card and profile.
+ */
+function CardMenu({ astrologerUserId, name }: { astrologerUserId: string; name: string }) {
+  return (
+    <AstrologerCardMenu
+      astrologerUserId={astrologerUserId}
+      name={name}
+      // An 8px ring of tap room around the 16px icon, pulled back out of the layout.
+      triggerClassName="-m-2 shrink-0 self-start rounded-full p-2 text-app-primary-800 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+    >
+      <ThreeDotsIcon className="h-4 w-4" />
+    </AstrologerCardMenu>
   );
 }
 
@@ -394,26 +427,30 @@ function PlanCard({ plan, number }: { plan: UserSubscription; number: number }) 
       <div className={detailsClass}>
         <Avatar name={name} photo={photo} href={profile} tier={plan.astrologer?.tierName} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Link href={profile} className={nameClass}>
-            {name}
-          </Link>
+          <div className="flex min-w-0 gap-2">
+            <Link href={profile} className={clsx(nameClass, 'flex-1')}>
+              {name}
+            </Link>
+            <CardMenu astrologerUserId={plan.astrologerId} name={name} />
+          </div>
           <div className={linesClass}>
-            <Line icon={Video}>
+            <Line icon={VideoCameraIcon}>
               Subscription #{number}
               <Sep />
               {plan.plan.consultationMinutes} min consultation
             </Line>
-            <Line icon={CalendarDays}>
+            <Line icon={EventsIcon}>
               {planLabel(plan.plan.durationMonths)}
               <Sep />
               Ends {shortDate(plan.endAt)}
             </Line>
             <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-start">
-              <Line icon={Clock3}>
+              <Line icon={ClockIcon}>
                 {plan.usedConsultations} of {plan.totalConsultations} used
               </Line>
               {plan.amountPaid ? (
-                <span className={clsx(chipClass, 'text-[12px] lg:hidden')}>
+                // The app's paid chip: 12/16 bold in a 24px pill, in the last line's row.
+                <span className={clsx(chipClass, 'text-[12px] font-bold leading-4 lg:hidden')}>
                   {paidLabel(plan.amountPaid)}
                 </span>
               ) : null}
@@ -430,29 +467,29 @@ function PlanCard({ plan, number }: { plan: UserSubscription; number: number }) 
         {/* The chat history with this astrologer, like Completed's Chat (CEO, 2026-12-16); greyed out before any. */}
         {plan.chatBookingId ? (
           <Link href={chatPath(plan.chatBookingId)} className={clsx(outlineButton, narrowChat)}>
-            <MessageSquareText className="h-4 w-4" aria-hidden />
+            <ChatIcon className={buttonIcon} />
             Chat
           </Link>
         ) : (
           <button type="button" disabled className={clsx(outlineButton, narrowChat)}>
-            <MessageSquareText className="h-4 w-4" aria-hidden />
+            <ChatIcon className={buttonIcon} />
             <span className="max-[374px]:hidden">No chats yet</span>
             <span className="hidden max-[374px]:inline">Chat</span>
           </button>
         )}
         {action.kind === 'schedule' ? (
           <Link href={planSchedulePath(plan.astrologerId, plan.id)} className={solidButton}>
-            <CalendarDays className="h-[18px] w-[18px]" aria-hidden />
+            <EventsIcon className={buttonIcon} />
             {action.label}
           </Link>
         ) : action.kind === 'bookAgain' ? (
           <Link href={packagesPath(plan.astrologerId, 'subscription')} className={solidButton}>
-            <CalendarDays className="h-[18px] w-[18px]" aria-hidden />
+            <EventsIcon className={buttonIcon} />
             {action.label}
           </Link>
         ) : (
           <button type="button" disabled className={solidButton}>
-            <CalendarDays className="h-[18px] w-[18px]" aria-hidden />
+            <EventsIcon className={buttonIcon} />
             {action.label}
           </button>
         )}
@@ -493,40 +530,48 @@ function ConsultationCard({
   });
   const chip = sessionNumber ? `Consultation ${sessionNumber}` : priceChip(c.package);
   const lines = consultationLines(c);
-  const icons = { video: Video, date: CalendarDays, time: Clock3 } as const;
+  const icons = { video: VideoCameraIcon, date: EventsIcon, time: ClockIcon } as const;
 
   return (
     <article className={cardClass}>
       <div className={detailsClass}>
         <Avatar name={name} photo={photo} href={profile} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="@container flex min-w-0 flex-1 flex-col gap-1">
           {profile ? (
-            <Link href={profile} className={nameClass}>
-              {name}
-            </Link>
+            <div className="flex min-w-0 gap-2">
+              <Link href={profile} className={clsx(nameClass, 'flex-1')}>
+                {name}
+              </Link>
+              <CardMenu astrologerUserId={c.astrologerId} name={name} />
+            </div>
           ) : (
             <span className={nameClass}>{name}</span>
           )}
-          {planNumber ? (
-            <span className="font-app text-[13px] font-bold text-primary">
-              Subscription #{planNumber}
-            </span>
-          ) : null}
+          {planNumber ? <span className={planRefClass}>Subscription #{planNumber}</span> : null}
           <div className={linesClass}>
             {lines.map((line, i) =>
-              // Phones: the chip shares the last (short) line, like "1 of 4 used" on the plan card, so it adds no
-              // row and never narrows the long first line ("30 minutes consultation"). -my-1 keeps the row one text line tall.
+              // Phones: the chip shares the last (short) line, so it adds no row and never narrows the long first
+              // line ("30 minutes consultation"). The app pins its chip to the lines' bottom-right corner, where a
+              // long last line runs under it; here it is part of the row, so the two can't overlap.
               i === lines.length - 1 && chip ? (
                 <div
                   key={line.icon}
-                  className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:contents"
+                  className={clsx(
+                    'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 lg:contents',
+                    // Room for the app's 28px price chip beside the line: bottom edges level, on one row.
+                    !sessionNumber && '@min-[240px]:flex-nowrap @min-[240px]:items-end',
+                  )}
                 >
                   <Line icon={icons[line.icon]}>{line.text}</Line>
                   <span
                     className={clsx(
                       chipClass,
-                      '-my-1 lg:hidden',
-                      sessionNumber ? 'text-[10px]' : 'text-[12px]',
+                      'ml-auto lg:hidden',
+                      sessionNumber
+                        ? // The app's "Consultation 3": 10/14 in a 20px pill.
+                          '-my-0.5 px-2 py-[3px] text-[10px] leading-[14px]'
+                        : // The app's price chip: 14/20 in a 28px pill (12px where the card is narrow).
+                          '-my-1 text-[12px] leading-4 @min-[240px]:-mt-3 @min-[240px]:mb-0 @min-[240px]:text-[14px] @min-[240px]:leading-5',
                     )}
                   >
                     {chip}
@@ -560,7 +605,7 @@ function ConsultationCard({
             <>
               {/* The whole history with this astrologer; Leave a Review is in the chat's ended bar (2026-12-07). */}
               <Link href={chatPath(c._id)} className={outlineButton}>
-                <MessageSquareText className="h-4 w-4" aria-hidden />
+                <ChatIcon className={buttonIcon} />
                 Chat
               </Link>
               <Link
@@ -570,7 +615,7 @@ function ConsultationCard({
                 )}
                 className={solidButton}
               >
-                <CalendarDays className="h-[18px] w-[18px]" aria-hidden />
+                <EventsIcon className={buttonIcon} />
                 Book Again
               </Link>
             </>
@@ -583,7 +628,7 @@ function ConsultationCard({
                     onClick={() => setRescheduleNotice(true)}
                     className={clsx(outlineButton, 'opacity-50')}
                   >
-                    <X className="h-4 w-4" aria-hidden />
+                    <CrossCircleIcon className="h-3.5 w-3.5 shrink-0" />
                     Cancel
                   </button>
                 ) : (
@@ -595,7 +640,7 @@ function ConsultationCard({
                     }}
                     className={outlineButton}
                   >
-                    <X className="h-4 w-4" aria-hidden />
+                    <CrossCircleIcon className="h-3.5 w-3.5 shrink-0" />
                     Cancel
                   </button>
                 )
@@ -605,17 +650,17 @@ function ConsultationCard({
                   onClick={() => setRescheduleNotice(true)}
                   className={clsx(outlineButton, 'opacity-50')}
                 >
-                  <RefreshCw className="h-4 w-4" aria-hidden />
+                  <EventsIcon className={buttonIcon} />
                   Reschedule
                 </button>
               ) : (
                 <Link href={reschedulePath(c.astrologerId, c._id)} className={outlineButton}>
-                  <RefreshCw className="h-4 w-4" aria-hidden />
+                  <EventsIcon className={buttonIcon} />
                   Reschedule
                 </Link>
               )}
               <Link href={chatPath(c._id)} className={solidButton}>
-                <MessageSquareText className="h-4 w-4" aria-hidden />
+                <ChatIcon className={buttonIcon} />
                 Chat
               </Link>
             </>

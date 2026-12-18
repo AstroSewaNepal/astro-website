@@ -4,9 +4,14 @@ import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
+import { sectionTitle } from '@/components/astrologers/profile/styles';
+
 type Photo = { _id: string; url: string; thumbnail?: { url?: string | null } | null };
 
-/** The app's PhotoGallerySection: thumbnails, tap one to see it full size and swipe through the rest. */
+/**
+ * The app's PhotoGallerySection: 100 x 107 thumbnails 8 px apart with the count under them on the right; tap one to
+ * see it full size and swipe through the rest.
+ */
 export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }) {
   const [open, setOpen] = useState<number | null>(null);
   if (!photos.length) return null;
@@ -16,15 +21,15 @@ export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }
 
   return (
     <section>
-      <h2 className="mb-3 font-app text-[18px] font-semibold text-[#4a1a1a]">Photos</h2>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
+      <h2 className={`${sectionTitle} mb-2`}>Photos</h2>
+      <div className="flex gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {photos.map((photo, i) => (
           <button
             key={photo._id}
             type="button"
             onClick={() => setOpen(i)}
             aria-label={`Open photo ${i + 1} of ${photos.length}`}
-            className="h-[96px] w-[96px] shrink-0 overflow-hidden rounded-xl bg-[#efe6da] lg:h-[120px] lg:w-[120px]"
+            className="h-[107px] w-[100px] shrink-0 overflow-hidden rounded-xl bg-app-neutral-300 lg:h-[128px] lg:w-[120px]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- backend media URLs */}
             <img
@@ -35,7 +40,7 @@ export function PhotoGallery({ photos, name }: { photos: Photo[]; name: string }
           </button>
         ))}
       </div>
-      <p className="mt-1.5 font-app text-sm text-[#6d6d6d]">
+      <p className="mt-2 px-1 text-right font-app text-[12px] leading-4 text-[#6D6D6D]">
         {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
       </p>
 

@@ -8,6 +8,7 @@ import AstroSewaLogo from '@/components/logo';
 import UserLineIcon from '@/components/icons/user/user-line';
 import ChevronDownIcon from '@/components/icons/chevron-down';
 import LanguageEarthIcon from '@/components/icons/language/earth';
+import { ArrowDownFillIcon, GlobeIcon } from '@/components/account/app-icons';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -385,8 +386,11 @@ function LandingHeaderClient() {
           'before:pointer-events-none before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-b before:border-[#e3c9b5]/70 before:bg-[#fbf7ee]/85 before:backdrop-blur-md before:transition-opacity before:duration-200',
           scrolled ? 'before:opacity-100' : 'before:opacity-0',
           'acct:before:hidden',
-          // Account pages: a slim frosted app bar that stays pinned; on desktop the logo and menu live in the sidebar.
-          'acct:border-b acct:border-app-primary-100/70 acct:bg-app-secondary/80 acct:px-4 acct:py-2.5 acct:backdrop-blur-md',
+          // Account pages: a slim app bar that stays pinned, solid cream like the app's header (no see-through; the
+          // line under it only on desktop, where the logo and menu live in the sidebar).
+          // Below desktop the bar spans the whole window (the site's `container` stopped it at 640 / 768 px on tablets,
+          // leaving paper showing at both ends).
+          'acct:bg-app-secondary acct:px-4 acct:py-2.5 max-lg:acct:max-w-none shell:border-b shell:border-app-primary-100/70',
           'shell:max-w-none shell:px-6 xl:shell:px-8 shell:py-3',
         )}
       >
@@ -807,8 +811,9 @@ function AppHeaderBar({
       />
     </svg>
   );
+  // 4 px of padding around the 24 px icon, counted in the row like the app's (no negative margin).
   const iconClass =
-    '-m-1 rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400';
+    'rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400';
 
   return (
     <div className="flex items-center xl:hidden shell:hidden">
@@ -839,20 +844,26 @@ function AppHeaderBar({
           </svg>
         </button>
       )}
-      <Link href="/" aria-label="AstroSewa" className="mx-4 flex min-w-0 flex-1 justify-center">
-        <AstroSewaLogo className="w-[100px] max-w-full text-[#611508]" />
+      {/* The app's logo box is 100 x 40 (the bar is 16 + 40 + 16 = 72 px tall), in its maroon. */}
+      <Link
+        href="/"
+        aria-label="AstroSewa"
+        className="mx-4 flex h-10 min-w-0 flex-1 items-center justify-center"
+      >
+        <AstroSewaLogo className="w-[100px] max-w-full text-app-primary-800" />
       </Link>
       <div className="flex shrink-0 items-center gap-3">
-        {/* The web app is English only for now: the app's pill as a label, like the desktop one. */}
+        {/* The web app is English only for now: the app's pill as a label, like the desktop one. Its own globe and
+            arrow at 16 px, the code in 12 px medium. */}
         <span
-          className="flex h-6 items-center gap-px rounded-2xl bg-app-primary-800 px-2 text-white"
+          className="flex h-6 items-center gap-px rounded-2xl bg-app-primary-800 px-2 text-app-secondary"
           aria-label={`Language: ${langLabel}`}
         >
-          <LanguageEarthIcon className="h-3 w-3" />
-          <span className="px-0.5 font-app text-[11px] font-medium leading-none">{langLabel}</span>
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
-            <path d="M1.5 3.5h7L5 7.5z" fill="currentColor" />
-          </svg>
+          <GlobeIcon className="h-4 w-4" />
+          <span className="font-app text-[12px] font-medium leading-[18px] text-white">
+            {langLabel}
+          </span>
+          <ArrowDownFillIcon className="h-4 w-4" />
         </span>
         <button
           type="button"

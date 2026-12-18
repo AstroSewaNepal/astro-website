@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 
+import { AstrologerCardMenu } from '@/components/astrologers/astrologer-card-menu';
 import { VerifiedBadge } from '@/components/astrologers/verified-badge';
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import {
@@ -57,7 +58,15 @@ export function AstrologerGridCard({
   const discounted = (cheapest?.discountPercent ?? 0) > 0;
 
   return (
-    <article className="group flex h-full flex-col rounded-[22px] border border-app-primary-100 bg-app-secondary p-5 shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)] transition duration-200 hover:-translate-y-0.5 hover:border-app-primary-200 hover:shadow-[0_18px_36px_-22px_rgba(92,56,23,0.7)]">
+    <article className="group relative flex h-full flex-col rounded-[22px] border border-app-primary-100 bg-app-secondary p-5 shadow-[0_10px_26px_-20px_rgba(92,56,23,0.6)] transition duration-200 hover:-translate-y-0.5 hover:border-app-primary-200 hover:shadow-[0_18px_36px_-22px_rgba(92,56,23,0.7)]">
+      {/* Report / Block, as on the profile (boss, 2026-12-18): outside the profile link, in the top right corner. */}
+      {astrologer.user?._id ? (
+        <AstrologerCardMenu
+          astrologerUserId={astrologer.user._id}
+          name={name}
+          triggerClassName="absolute right-2.5 top-3.5 z-[1] flex h-8 w-8 items-center justify-center rounded-full text-app-primary-800 outline-none transition-colors hover:bg-app-primary-800/10 focus-visible:ring-2 focus-visible:ring-app-primary-400"
+        />
+      ) : null}
       <MaybeLink href={href} className="flex items-start gap-4">
         <span className="relative block h-[84px] w-[84px] shrink-0">
           <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary ring-2 ring-app-neutral-300">
@@ -86,7 +95,8 @@ export function AstrologerGridCard({
         </span>
 
         <span className="min-w-0 flex-1 pt-1 font-app">
-          <span className="flex min-w-0 items-center gap-1.5">
+          {/* Right padding keeps the name clear of the ⋮ in the corner. */}
+          <span className="flex min-w-0 items-center gap-1.5 pr-6">
             <span className="truncate text-[17px] font-bold text-app-primary-800">{name}</span>
             {astrologer.isAstrologerActive ? <VerifiedBadge size={15} /> : null}
           </span>

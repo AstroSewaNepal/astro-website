@@ -68,7 +68,7 @@ function BellLink({
         href={href}
         aria-current={here ? 'page' : undefined}
         aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
-        className="relative -m-1 flex shrink-0 items-center justify-center rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
+        className="relative flex shrink-0 items-center justify-center rounded-full p-1 text-app-primary-400 outline-none focus-visible:ring-2 focus-visible:ring-app-primary-400"
       >
         {/* The app's notification-bell.svg */}
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -83,7 +83,7 @@ function BellLink({
         {badge ? (
           <span
             aria-hidden
-            className="absolute -right-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-[1.5px] border-app-secondary bg-[#C70000] px-[3px] font-app text-[10px] font-bold leading-none text-white"
+            className="absolute -right-0.5 -top-px flex h-[17px] min-w-[17px] items-center justify-center rounded-full border-[1.5px] border-app-secondary bg-[#C70000] px-[3px] font-app text-[10px] font-bold leading-none text-white"
           >
             {badge}
           </span>

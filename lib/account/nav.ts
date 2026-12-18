@@ -86,7 +86,8 @@ export const ACCOUNT_NAV: Record<PrivateKind, AccountNav> = {
     tabs: [
       { ...home('/client'), tabIcon: HomeTabIcon },
       { ...c.astroConnect, label: 'Astrologers', tabIcon: AstrologersTabIcon },
-      { ...c.live, tabIcon: LiveTabIcon },
+      // The app's tab says "Watch Live" (tabBar:watchLive); the sidebar and drawer keep the short "Live".
+      { ...c.live, label: 'Watch Live', tabIcon: LiveTabIcon },
       { ...c.consultations, label: 'Consultations', tabIcon: ChatTabIcon },
       { ...c.remedies, tabIcon: RemediesTabIcon },
     ],

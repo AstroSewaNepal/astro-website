@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Star, UsersRound } from 'lucide-react';
 
+import { UsersIcon } from '@/components/account/app-icons';
+
 import type { Astrologer } from '@/components/pages/landing/talk-to-our-astrologer/types';
 import { HomeScreenBanner } from '@/components/pwa/home-screen-banner';
 import { PushBanner } from '@/components/pwa/push-banner';
@@ -22,33 +24,46 @@ const HOME_COUNTRY = 'NP';
 const LIMIT = 10;
 
 /**
- * The app's free services on Home (Calendar is hidden there too). `note` shows on desktop only: phones keep the
- * app's small tiles.
+ * The app's free services on Home (Calendar is hidden there too), with its labels. The pictures are the app's own
+ * SVGs at 3x; `box` is the square the app draws each one in (its `size`), `w` x `h` the picture's own pixels. `note`
+ * shows on desktop only: phones keep the app's small tiles.
  */
 const FREE_SERVICES = [
   {
     label: 'Horoscope',
     note: 'Daily, weekly and monthly readings',
     href: '/client/horoscope',
-    icon: '/images/client-home/horoscope.png',
+    icon: '/images/client-home/horoscope.webp',
+    box: 99,
+    w: 297,
+    h: 297,
   },
   {
     label: 'Kundali Chart',
     note: 'Your birth chart in seconds',
     href: '/client/kundali',
-    icon: '/images/client-home/kundali.png',
+    icon: '/images/client-home/kundali.webp',
+    box: 98,
+    w: 294,
+    h: 223,
   },
   {
-    label: 'Matchmaking',
+    label: 'Kundali Match',
     note: 'Check compatibility for marriage',
     href: '/client/kundali-matching',
-    icon: '/images/client-home/matchmaking.png',
+    icon: '/images/client-home/matchmaking.webp',
+    box: 100,
+    w: 300,
+    h: 300,
   },
   {
     label: 'Astro Reports',
     note: 'Detailed reports on your chart',
     href: '/client/reports',
-    icon: '/images/client-home/astro-reports.png',
+    icon: '/images/client-home/astro-reports.webp',
+    box: 98,
+    w: 294,
+    h: 285,
   },
 ];
 
@@ -56,27 +71,46 @@ const WHY = [
   {
     label: 'Private & Confidential',
     note: 'Your chats and details stay between you and your astrologer.',
-    icon: '/images/client-home/private.png',
+    icon: '/images/client-home/private.webp',
+    w: 150,
+    h: 119,
   },
   {
     label: 'Verified Astrologers',
     note: 'Every astrologer is checked and approved before they consult.',
-    icon: '/images/client-home/verified.png',
+    icon: '/images/client-home/verified.webp',
+    w: 141,
+    h: 150,
   },
   {
     label: 'Secured Payment',
     note: 'Every payment goes through a secure, trusted gateway.',
-    icon: '/images/client-home/secure-payment.png',
+    icon: '/images/client-home/secure-payment.webp',
+    w: 119,
+    h: 150,
   },
 ];
 
+// Phones copy the app's Home value by value (ap src/screens/Client/Home, boss 2026-12-18): sizes, weights, gaps and
+// colours below are its StyleSheet numbers, so change them there first. Desktop (lg:) keeps its own layout.
+
+/** The app's section header: title h3-semibold (20/26) in primary800, 16 px above the content. */
+const sectionHeader = 'mb-4 flex items-center justify-between gap-3';
 const sectionTitle =
-  'font-app text-[20px] font-semibold text-app-primary-900 lg:text-[24px] lg:font-bold';
+  'font-app text-[20px] font-semibold leading-[26px] text-app-primary-800 lg:text-[24px] lg:font-bold lg:leading-normal';
+/** "View All": body-m-medium (14/20) in primary800, 2 px in from the edge. */
 const viewAll =
-  'shrink-0 whitespace-nowrap font-app text-[15px] text-primary underline-offset-2 hover:underline';
-/** The app's cream card with a soft shadow; on desktop it lifts on hover. */
-const card =
-  'rounded-[20px] border border-app-primary-100 bg-app-secondary shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:bg-app-secondary/90 lg:transition lg:duration-200 lg:hover:-translate-y-0.5 lg:hover:border-app-primary-200 lg:hover:shadow-[0_14px_30px_-18px_rgba(92,56,23,0.55)]';
+  'shrink-0 whitespace-nowrap pr-0.5 font-app text-[14px] font-medium leading-5 text-app-primary-800 underline-offset-2 hover:underline lg:text-[15px]';
+/** The app's sideways lists: 6 px between items, cut at the left page edge, running off the right edge of the screen. */
+const sideList =
+  '-mr-4 flex gap-1.5 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
+/** Desktop only: the cream card with a soft shadow that lifts on hover (the app's cards are flat). */
+const desktopCard =
+  'lg:rounded-[20px] lg:border-app-primary-100 lg:bg-app-secondary/90 lg:shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:transition lg:duration-200 lg:hover:-translate-y-0.5 lg:hover:border-app-primary-200 lg:hover:shadow-[0_14px_30px_-18px_rgba(92,56,23,0.55)]';
+/** The app's empty box (no one online, no one recommended): 100 px tall, centred, thin primary200 line. */
+const emptyBox =
+  'flex h-[100px] items-center justify-center gap-2.5 rounded-2xl border border-app-primary-200 bg-app-secondary px-4 font-app';
+const emptyText = 'text-[14px] font-medium leading-5 text-app-primary-600';
 
 /**
  * Client home, as the app's HomeContent: online astrologers, free services, recommended astrologers, why us.
@@ -99,15 +133,10 @@ export function ClientHome({ firstName }: { firstName?: string }) {
   });
 
   return (
-    // Phones: the app's 16px between sections (boss, 2026-12-16: compact like the app); desktop keeps its air.
-    <div className="flex w-full flex-col gap-4 lg:gap-11">
-      {/* No search bar under the greeting: it took too much room; Astro Connect has the search (desktop: top bar).
-          No "Welcome back" line and a smaller greeting on phones (boss, 2026-12-16). */}
-      <div className="lg:hidden">
-        <h1 className="font-app text-[22px] font-bold leading-tight text-primary">
-          {firstName ? `Namaste, ${firstName}` : 'Namaste'}
-        </h1>
-      </div>
+    // Phones: the app's 16px between sections and 24 px above the first (the shell gives 8); desktop keeps its air.
+    // `data-paper-cream`: the app's Home has a cream base under its paper (see AccountShell).
+    <div data-paper-cream className="flex w-full flex-col gap-4 max-lg:pt-4 lg:gap-11">
+      {/* Phones have no greeting, like the app (boss, 2026-12-18); desktop keeps its welcome banner. */}
       <WelcomeHero firstName={firstName} />
 
       {/* Where the app shows its location banner: under the greeting, above Online Astrologers. */}
@@ -116,32 +145,35 @@ export function ClientHome({ firstName }: { firstName?: string }) {
       <FreeChatBanner pinned />
 
       <section>
-        <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
+        <div className={sectionHeader}>
           <h2 className={`${sectionTitle} flex items-center gap-2`}>
             Online Astrologers
             {online.data ? (
-              <span className="flex items-center gap-1 rounded-full bg-app-primary-800/10 px-2 py-0.5 text-sm text-primary">
-                <UsersRound className="h-3.5 w-3.5" aria-hidden />
+              // The app's count: a thin maroon outline, 12 px icon, 10 px semibold number on a 20 px line.
+              <span className="flex items-center gap-1 rounded-xl border border-app-primary-800 px-1.5 py-0.5 text-[10px] font-semibold leading-5 text-app-primary-800">
+                <UsersIcon className="h-3 w-3" />
                 {online.data.length}
               </span>
             ) : null}
           </h2>
           <Link href="/astrologers" className={viewAll}>
-            View all
+            View All
           </Link>
         </div>
         {online.isPending ? (
           <AvatarRowSkeleton />
         ) : online.data?.length ? (
-          <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 lg:mx-0 lg:gap-6 lg:px-0">
+          <ul className={`${sideList} lg:mr-0 lg:gap-6 lg:pr-0`}>
             {online.data.map(a => (
-              <li key={a._id} className="w-[80px] shrink-0 lg:w-[88px]">
-                <AstrologerLink
-                  astrologer={a}
-                  className="flex flex-col items-center gap-2 text-center"
-                >
-                  <Avatar astrologer={a} size={72} online={isAstrologerOnline(a.status)} />
-                  <span className="line-clamp-1 w-full font-app text-[14px] text-app-primary-900">
+              <li key={a._id} className="w-[75px] shrink-0 lg:w-[88px]">
+                <AstrologerLink astrologer={a} className="flex flex-col items-center text-center">
+                  <Avatar
+                    astrologer={a}
+                    size={72}
+                    online={isAstrologerOnline(a.status)}
+                    border="border border-app-primary-400"
+                  />
+                  <span className="mt-3 w-full truncate font-app text-[14px] font-semibold leading-5 text-app-primary-800">
                     {name(a)}
                   </span>
                 </AstrologerLink>
@@ -149,12 +181,17 @@ export function ClientHome({ firstName }: { firstName?: string }) {
             ))}
           </ul>
         ) : (
-          <div className="flex items-center gap-2 rounded-2xl border border-dashed border-app-primary-400 bg-app-secondary/70 px-4 py-5 font-app lg:gap-4 lg:px-6">
+          <div
+            className={`${emptyBox} lg:h-auto lg:justify-start lg:gap-4 lg:border-dashed lg:border-app-primary-400 lg:bg-app-secondary/70 lg:px-6 lg:py-5`}
+          >
             <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-primary-800/10 text-primary lg:flex">
               <UsersRound className="h-6 w-6" aria-hidden />
             </span>
-            <UsersRound className="h-5 w-5 shrink-0 text-app-primary-600 lg:hidden" aria-hidden />
-            <p className="flex-1 text-[15px] text-app-primary-600 lg:font-semibold lg:text-app-primary-700">
+            {/* The app's users.svg keeps its own maroon whatever colour it is given. */}
+            <UsersIcon className="h-5 w-5 shrink-0 text-app-primary-800 lg:hidden" />
+            <p
+              className={`${emptyText} lg:flex-1 lg:text-[15px] lg:font-semibold lg:text-app-primary-700`}
+            >
               No one&apos;s online right now
               <span className="hidden text-[14px] font-normal text-app-primary-500 lg:block">
                 You can still book a time with any astrologer.
@@ -172,28 +209,37 @@ export function ClientHome({ firstName }: { firstName?: string }) {
       </section>
 
       <section>
-        <h2 className={`${sectionTitle} mb-3 lg:mb-4`}>Free Services</h2>
-        {/* Phones: the app's row of 110 x 130 tiles that slide sideways. Desktop: a grid of wide cards. */}
-        <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:overflow-visible lg:px-0 2xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+        <div className={sectionHeader}>
+          <h2 className={sectionTitle}>Free Services</h2>
+          <Link href="/free-services" className={viewAll}>
+            View All
+          </Link>
+        </div>
+        {/* Phones: the app's row of 110 x 130 tiles that slide sideways (thin maroon line, 16 px corners, the
+            picture nearly filling the tile, 2 px above its 12 px label). Desktop: a grid of wide cards. */}
+        <ul
+          className={`${sideList} lg:mr-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:overflow-visible lg:pr-0 2xl:grid-cols-4`}
+        >
           {FREE_SERVICES.map(s => (
             <li key={s.href} className="shrink-0">
               <Link
                 href={s.href}
-                className={`${card} group flex h-[130px] w-[110px] flex-col items-center justify-center gap-2 px-2 text-center transition-colors hover:bg-app-accent-100 lg:h-full lg:w-full lg:flex-row lg:justify-start lg:gap-4 lg:p-4 lg:text-left lg:hover:bg-app-secondary`}
+                className={`${desktopCard} group flex h-[130px] w-[110px] flex-col items-center justify-center gap-0.5 rounded-2xl border border-app-primary-800 bg-app-secondary text-center max-lg:active:opacity-60 lg:h-full lg:w-full lg:flex-row lg:justify-start lg:gap-4 lg:p-4 lg:text-left lg:hover:bg-app-secondary`}
               >
-                <span className="flex shrink-0 items-center justify-center lg:h-[76px] lg:w-[76px] lg:rounded-2xl lg:bg-app-secondary">
+                <span
+                  className="flex h-[var(--box)] w-[var(--box)] shrink-0 items-center justify-center lg:h-[76px] lg:w-[76px] lg:rounded-2xl lg:bg-app-secondary"
+                  style={{ '--box': `${s.box}px` } as React.CSSProperties}
+                >
                   <Image
                     src={s.icon}
                     alt=""
-                    // The PNGs' own size; CSS scales them to 64 px tall.
-                    width={160}
-                    height={160}
-                    className="h-[64px] object-contain lg:h-[56px]"
-                    style={{ width: 'auto' }}
+                    width={s.w}
+                    height={s.h}
+                    className="h-full w-full object-contain lg:h-[56px] lg:w-auto"
                   />
                 </span>
                 <span className="min-w-0 lg:flex-1">
-                  <span className="block font-app text-[12px] text-primary lg:text-[16px] lg:font-bold">
+                  <span className="block font-app text-[12px] leading-5 text-app-primary-800 lg:text-[16px] lg:font-bold lg:leading-normal">
                     {s.label}
                   </span>
                   <span className="hidden font-app text-[13px] leading-snug text-app-primary-600 lg:block">
@@ -211,17 +257,20 @@ export function ClientHome({ firstName }: { firstName?: string }) {
       </section>
 
       <section>
-        <div className="mb-3 flex items-center justify-between gap-3 lg:mb-4">
+        <div className={sectionHeader}>
           <h2 className={sectionTitle}>Recommended Astrologers</h2>
           <Link href="/astrologers" className={viewAll}>
-            View all
+            View All
           </Link>
         </div>
         {recommended.isPending ? (
           <AvatarRowSkeleton cards />
         ) : recommended.data?.length ? (
           // One row that slides sideways at every width, like the app (desktop: arrows, wider cards).
-          <ChipRow className="-my-3" rowClassName="gap-3 py-3 lg:gap-4">
+          <ChipRow
+            className="lg:-my-3"
+            rowClassName="gap-1.5 max-lg:ml-0 max-lg:pl-0 lg:gap-4 lg:py-3"
+          >
             {recommended.data.map(a => {
               const tier = tierLabel(a.tier?.name);
               const style = tierStyle(a.tier?.name);
@@ -231,34 +280,32 @@ export function ClientHome({ firstName }: { firstName?: string }) {
                 <div key={a._id} className="w-[132px] shrink-0 lg:w-[200px]">
                   <AstrologerLink
                     astrologer={a}
-                    className={`${card} flex h-full flex-col items-center gap-2 px-3 pb-4 pt-5 text-center lg:pb-5 lg:pt-6`}
+                    className={`${desktopCard} flex h-full flex-col items-center gap-2 rounded-[20px] border border-app-primary-100 bg-app-secondary px-3 pb-4 pt-5 text-center max-lg:active:opacity-80 lg:pb-5 lg:pt-6`}
                   >
-                    <Avatar astrologer={a} size={84} online={isAstrologerOnline(a.status)} />
-                    <span className="line-clamp-1 w-full font-app text-[15px] font-semibold text-app-primary-900 lg:text-[16px]">
+                    <Avatar
+                      astrologer={a}
+                      size={84}
+                      online={isAstrologerOnline(a.status)}
+                      border="border-2 border-app-neutral-300"
+                    />
+                    <span className="w-full truncate font-app text-[15px] font-semibold leading-5 text-app-primary-900 lg:text-[16px]">
                       {name(a)}
                     </span>
                     {rating || years ? (
-                      <span className="flex items-center gap-1 font-app text-[12px] text-app-primary-600 lg:gap-1.5 lg:text-[13px]">
-                        {rating ? (
-                          <span className="inline-flex items-center gap-0.5">
-                            <Star
-                              className="h-3.5 w-3.5 fill-app-primary-800 text-app-primary-800"
-                              aria-hidden
-                            />
-                            {rating}
-                          </span>
-                        ) : null}
+                      <span className="flex items-center gap-1 font-app text-[12px] leading-4 text-app-primary-600 lg:gap-1.5 lg:text-[13px]">
+                        {rating ? <SolidStar className="h-3 text-app-primary-800" /> : null}
+                        {rating}
                         {rating && years ? <span aria-hidden>·</span> : null}
-                        {years}
+                        {years ? <span>{years}</span> : null}
                       </span>
                     ) : null}
                     {tier ? (
                       <span
-                        className="flex items-center gap-1 rounded-full px-2.5 py-0.5 font-app text-xs font-semibold"
+                        className="flex max-w-full items-center gap-1 rounded-full px-2.5 py-[3px] font-app text-[12px] font-semibold leading-4"
                         style={{ backgroundColor: style.bg, color: style.text }}
                       >
-                        <TierIcon name={a.tier?.name} className="h-3.5 w-3.5 shrink-0" />
-                        {tier}
+                        <TierIcon name={a.tier?.name} className="h-[13px] w-[13px] shrink-0" />
+                        <span className="truncate">{tier}</span>
                       </span>
                     ) : null}
                   </AstrologerLink>
@@ -267,30 +314,38 @@ export function ClientHome({ firstName }: { firstName?: string }) {
             })}
           </ChipRow>
         ) : (
-          <p className="rounded-2xl border border-dashed border-app-primary-400 px-4 py-5 font-app text-[15px] text-app-primary-600">
-            No astrologers recommended right now
-          </p>
+          <div className={emptyBox}>
+            <Star
+              className="h-5 w-5 shrink-0 fill-app-primary-400 text-app-primary-400"
+              aria-hidden
+            />
+            <p className={emptyText}>No astrologers recommended right now</p>
+          </div>
         )}
       </section>
 
       <section>
-        <h2 className={`${sectionTitle} mb-3 lg:mb-4`}>Why Astro Sewa</h2>
+        <div className={sectionHeader}>
+          <h2 className={sectionTitle}>Why Astro Sewa</h2>
+        </div>
+        {/* Phones: the app's three cards (primary400 line, 16 px corners, a 50 px picture, 12 px above 16/22 bold
+            text). The app's 16 px only fits "Confidential" from 384 px screens up (it is 5.66 em wide) and breaks the
+            word below that; here the text shrinks with the card instead, so the word stays whole. */}
         <ul className="grid grid-cols-3 gap-3 lg:gap-4">
           {WHY.map(w => (
             <li
               key={w.label}
-              className="flex flex-col items-center gap-3 rounded-[20px] border border-app-primary-100 bg-app-secondary px-2 py-5 text-center shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)] lg:flex-row lg:items-start lg:gap-4 lg:bg-app-secondary/90 lg:px-6 lg:py-6 lg:text-left"
+              className="@container flex min-h-[96px] min-w-0 flex-col items-center gap-3 rounded-2xl border border-app-primary-400 bg-app-secondary px-2 py-4 text-center lg:flex-row lg:items-start lg:gap-4 lg:rounded-[20px] lg:border-app-primary-100 lg:bg-app-secondary/90 lg:px-6 lg:py-6 lg:text-left lg:shadow-[0_8px_20px_-16px_rgba(92,56,23,0.6)]"
             >
               <Image
                 src={w.icon}
                 alt=""
-                width={64}
-                height={52}
-                className="h-12 shrink-0 object-contain"
-                style={{ width: 'auto' }}
+                width={w.w}
+                height={w.h}
+                className="h-[50px] w-[50px] shrink-0 object-contain lg:h-12 lg:w-auto"
               />
-              <span>
-                <span className="block font-app text-[14px] font-semibold leading-tight text-primary sm:text-[16px] lg:text-[17px] lg:font-bold">
+              <span className="min-w-0 max-w-full">
+                <span className="block break-words font-app text-[length:min(16px,calc(100cqw/5.68))] font-bold leading-[1.375] text-app-primary-800 lg:text-[17px] lg:leading-tight">
                   {w.label}
                 </span>
                 <span className="mt-1 hidden font-app text-[14px] leading-snug text-app-primary-600 lg:block">
@@ -369,30 +424,52 @@ function AstrologerLink({
   );
 }
 
+/** The app's initials (AstrologerAvatar): the first letters of up to two words. */
+const initials = (fullName: string) =>
+  fullName
+    .split(' ')
+    .filter(Boolean)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+/**
+ * The app's AstrologerAvatar: a grey (neutral300) circle with the photo or dark bold initials, the caller's border,
+ * and the online dot at the top right (a fifth of the size, white ring).
+ */
 function Avatar({
   astrologer,
   size,
   online,
+  border,
 }: {
   astrologer: Astrologer;
   size: number;
   online?: boolean;
+  border: string;
 }) {
   const photo =
     astrologer.user?.profilePicture?.thumbnail?.url || astrologer.user?.profilePicture?.url;
   return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-app-primary-100 font-app text-2xl font-semibold text-primary ring-2 ring-app-neutral-300">
-        {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
-          <img src={photo} alt="" className="h-full w-full object-cover" />
-        ) : (
-          name(astrologer).charAt(0).toUpperCase()
-        )}
-      </span>
+    <span
+      className={`relative flex shrink-0 items-center justify-center rounded-full bg-app-neutral-300 font-app text-[24px] font-bold leading-8 text-app-neutral-800 ${border}`}
+      style={{ width: size, height: size }}
+    >
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- backend media URLs
+        <img
+          src={photo}
+          alt=""
+          className="absolute inset-0 h-full w-full rounded-full object-cover"
+        />
+      ) : (
+        initials(name(astrologer))
+      )}
       {online ? (
         <span
-          className="absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-app-secondary bg-app-green"
+          className="absolute right-0.5 top-0.5 z-[1] rounded-full border-[3px] border-white bg-app-green"
+          style={{ width: size * 0.2, height: size * 0.2 }}
           aria-label="Online"
         />
       ) : null}
@@ -400,16 +477,25 @@ function Avatar({
   );
 }
 
+/** The app's rating star (FontAwesome 6 solid "star"), in the text colour. */
+function SolidStar({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 576 512" className={className} fill="currentColor" aria-hidden>
+      <path d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z" />
+    </svg>
+  );
+}
+
 function AvatarRowSkeleton({ cards = false }: { cards?: boolean }) {
   return (
-    <div className="flex gap-4 overflow-hidden" aria-hidden>
+    <div className="-mr-4 flex gap-1.5 overflow-hidden lg:mr-0 lg:gap-4" aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
         <span
           key={i}
           className={
             cards
-              ? 'h-[170px] w-[132px] shrink-0 animate-pulse rounded-[20px] bg-app-neutral-200'
-              : 'h-[72px] w-[72px] shrink-0 animate-pulse rounded-full bg-app-neutral-200'
+              ? 'h-[196px] w-[132px] shrink-0 animate-pulse rounded-[20px] bg-app-neutral-200'
+              : 'h-[100px] w-[75px] shrink-0 animate-pulse rounded-2xl bg-app-neutral-200'
           }
         />
       ))}

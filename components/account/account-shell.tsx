@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -26,6 +26,7 @@ import {
   parentPage,
   type PrivateKind,
 } from '@/lib/account/nav';
+import { PaperLayer } from '@/components/account/paper';
 
 const noSubscribe = () => () => {};
 
@@ -242,30 +243,64 @@ function SidebarSocials() {
   );
 }
 
+/**
+ * A tab's label, as the app's (Text size xxs, weight medium, one line, adjustsFontSizeToFit): 12 px, and a label
+ * wider than its tab ("Consultations" on small phones) gets a smaller font instead of being cut off.
+ */
+function TabLabel({ text, active }: { text: string; active: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      const room = box.clientWidth;
+      const need = el.scrollWidth;
+      if (room > 0 && need > room)
+        el.style.fontSize = `${Math.floor((12 * room * 10) / need) / 10}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    // The font loads after the first measure.
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <span className="flex h-[18px] w-full items-center justify-center overflow-hidden">
+      <span
+        ref={ref}
+        // The app's label colours (COLORS.PRIMARY / PRIMARY_DISABLED), not the icons' tint.
+        className={clsx(
+          'whitespace-nowrap text-[12px] font-medium leading-[18px]',
+          active ? 'text-app-primary-800' : 'text-[#B88A8B]',
+        )}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
 function TabItem({ item, active }: { item: AccountNavItem; active: boolean }) {
   const Icon = item.icon;
   const TabIcon = item.tabIcon;
   const body = (
     <>
-      {/* Active tab: the icon sits in a soft maroon pill. */}
-      <span
-        className={clsx(
-          'flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-          active && 'bg-app-primary-800/10',
-        )}
-      >
+      {/* The app's tab (React Navigation): 5 px padding, a 28 px icon row with a 24 px icon, the label under it. No
+          pill behind the active icon: the app only darkens it. */}
+      <span className="flex h-7 items-center justify-center">
         {TabIcon ? (
           <TabIcon className="h-6 w-6" active={active} />
         ) : (
-          <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} aria-hidden />
+          <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden />
         )}
       </span>
-      <span className={clsx('max-w-full truncate text-[11px] leading-4', active && 'font-bold')}>
-        {item.label}
-      </span>
+      <TabLabel text={item.label} active={active} />
     </>
   );
-  const base = 'flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 font-app';
+  const base = 'flex min-w-0 flex-1 flex-col items-center px-[5px] pt-[5px] font-app';
   if (item.soon) {
     return (
       <span aria-disabled className={clsx(base, 'text-app-primary-400/50')}>
@@ -315,18 +350,17 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
       data-account-shell
       // Desktop side padding kept small beside the sidebar (boss, 2026-12-17: the gap after it was too wide); the top
       // bar matches it (landing-header shell:px-6 xl:shell:px-8).
-      className="flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-6 lg:pb-16 xl:px-8"
+      className="group/shell flex w-full min-w-0 flex-1 px-4 pb-12 lg:px-6 lg:pb-16 xl:px-8"
     >
       {/* The app's own "Nepali kagaz" (PaperBackground, boss 2026-12-16): its paper-bg photo stretched over the
           screen at 45% under a 25% cream veil. A still layer behind everything, like the
           app's screen (one photo can't stretch down a long page; background-attachment: fixed fails on iPhone).
           30 KB, and SiteChrome drops the site's 103 KB texture on these pages. */}
-      {/* Under it the app's own base (React Navigation's default #F2F2F2, not cream): on cream the paper read a shade
-          too yellow next to the app (boss, 2026-12-17). */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#f2f2f2]">
-        <div className="absolute inset-0 bg-[url('/images/app/paper-bg.webp')] bg-cover bg-center opacity-45" />
-        <div className="absolute inset-0 bg-app-secondary opacity-25" />
-      </div>
+      {/* Under it the app's own base, which differs per screen: most (My Consultations, Remedies, My Payments,
+          Settings) leave React Navigation's default #F2F2F2 under the paper, while Home and Astro Connect give
+          their Screen a cream background, so the same paper reads yellower there. A page that copies a cream
+          screen marks itself with `data-paper-cream` (measured on a phone, 2026-12-18: 8 points of blue apart). */}
+      <PaperLayer className="fixed inset-0 -z-10" />
       {/* Desktop: fixed full-height sidebar with its own scroll; the page scrolls beside it. SiteChrome pads by
           --account-sidebar-w and the header turns into the top bar (the `shell` variant, globals.css). */}
       <aside
@@ -394,9 +428,11 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
 
       <nav
         aria-label="Account tabs"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-app-neutral-300 bg-app-secondary/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(92,56,23,0.08)] backdrop-blur-md lg:hidden"
+        // Solid cream like the app's tab bar (no see-through), with its faint top line and shadow.
+        className="fixed inset-x-0 bottom-0 z-40 border-t-[0.5px] border-[#d8d8d8] bg-app-secondary pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(0,0,0,0.06)] lg:hidden"
       >
-        <div className="mx-auto flex max-w-xl px-1">
+        {/* The app's 49 px bar; the label's line reaches 2 px below it, into the bottom inset when there is one. */}
+        <div className="mx-auto flex min-h-[51px] max-w-xl">
           {nav.tabs.map(item => (
             <TabItem key={item.href} item={item} active={isActive(pathname, item, homeHref)} />
           ))}
