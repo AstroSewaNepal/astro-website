@@ -4,7 +4,7 @@ import { canUseShareSheet } from '@/lib/share';
 import { BackChevron } from '@/components/account/subpage-back';
 import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Share2 } from 'lucide-react';
+import { Loader2, Minus, Plus, Share2, ShoppingCart } from 'lucide-react';
 import clsx from 'clsx';
 
 import {
@@ -155,8 +155,8 @@ export function CartControls({
             'flex items-center justify-between',
             footer
               ? 'h-[52px] justify-center gap-8'
-              : // The app's row: 1px border, 8 x 4 padding around a 20px line.
-                'h-[30px] rounded-[8px] border border-app-primary-400 px-2 lg:h-[34px]',
+              : // The design's row: 1px maroon border, 8 x 4 padding, 20px round maroon buttons.
+                'h-[30px] rounded-[8px] border border-app-primary-800 px-2',
           )}
         >
           <button
@@ -166,17 +166,25 @@ export function CartControls({
             aria-label={line.quantity > 1 ? 'Remove one' : 'Remove from cart'}
             className={clsx(
               'flex items-center justify-center text-app-primary-800 disabled:opacity-50',
-              // Card: the app's 14px icon in an 18px button, with tap room pulled back out of the layout.
-              footer ? 'h-11 w-11' : '-m-1.5 h-[30px] w-[30px]',
+              // Card: a 20px disc in a 30px tap area pulled back out of the layout.
+              footer ? 'h-11 w-11' : '-m-[5px] h-[30px] w-[30px]',
             )}
           >
-            <QuantityMinusIcon className={footer ? 'h-6 w-6' : 'h-3.5 w-3.5'} />
+            {footer ? (
+              <QuantityMinusIcon className="h-6 w-6" />
+            ) : (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-app-primary-800 text-[#FFFAE6]">
+                <Minus className="h-4 w-4" strokeWidth={3} aria-hidden />
+              </span>
+            )}
           </button>
           <span
             aria-live="polite"
             className={clsx(
               'text-center font-semibold text-app-neutral-800',
-              footer ? 'min-w-8 text-[16px] leading-[22px]' : 'min-w-5 text-[14px] leading-5',
+              footer
+                ? 'min-w-8 text-[16px] leading-[22px]'
+                : 'min-w-5 text-[16px] font-normal leading-[22px] text-app-primary-800',
             )}
           >
             {busy ? (
@@ -195,10 +203,16 @@ export function CartControls({
             aria-label="Add one more"
             className={clsx(
               'flex items-center justify-center text-app-primary-800 disabled:opacity-50',
-              footer ? 'h-11 w-11' : '-m-1.5 h-[30px] w-[30px]',
+              footer ? 'h-11 w-11' : '-m-[5px] h-[30px] w-[30px]',
             )}
           >
-            <QuantityPlusIcon className={footer ? 'h-6 w-6' : 'h-3.5 w-3.5'} />
+            {footer ? (
+              <QuantityPlusIcon className="h-6 w-6" />
+            ) : (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-app-primary-800 text-[#FFFAE6]">
+                <Plus className="h-4 w-4" strokeWidth={3} aria-hidden />
+              </span>
+            )}
           </button>
         </div>
       ) : (
@@ -210,15 +224,17 @@ export function CartControls({
             'flex w-full items-center justify-center gap-2 bg-app-primary-800 text-white disabled:opacity-60',
             footer
               ? 'h-[52px] rounded-full text-[17px] font-semibold'
-              : // The app's card button: 12/16 text with 6px above and below.
-                'h-7 rounded-[8px] text-[12px] leading-4 lg:h-[34px] lg:text-[14px]',
+              : // The design's card button: 30px, cart icon, 16/22 text.
+                'h-[30px] rounded-[8px] text-[16px] leading-[22px] text-[#FFFAE6] @max-[130px]:gap-1 @max-[130px]:text-[14px]',
           )}
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           ) : footer ? (
             <CartIcon className="h-5 w-5" />
-          ) : null}
+          ) : (
+            <ShoppingCart className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+          )}
           Add to Cart
         </button>
       )}
@@ -236,10 +252,12 @@ export function ShareRemedyButton({
   remedy,
   price,
   className,
+  iconClassName = 'h-[18px] w-[18px]',
 }: {
   remedy: Pick<Remedy, 'id' | 'name' | 'discount'>;
   price: { currency: string; value: number };
   className?: string;
+  iconClassName?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
@@ -271,11 +289,11 @@ export function ShareRemedyButton({
         void share();
       }}
       aria-label={copied ? 'Link copied' : `Share ${remedy.name}`}
-      className={clsx('relative flex shrink-0 items-center justify-center text-primary', className)}
+      className={clsx('flex shrink-0 items-center justify-center text-primary', className)}
     >
-      <Share2 className="h-[18px] w-[18px]" aria-hidden />
+      <Share2 className={iconClassName} strokeWidth={1.5} aria-hidden />
       {copied ? (
-        <span className="absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-[#1C1C1C] px-2 py-1 text-[12px] text-white">
+        <span className="absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-[#1C1C1C] px-2 py-1 font-app text-[12px] text-white">
           Link copied
         </span>
       ) : null}

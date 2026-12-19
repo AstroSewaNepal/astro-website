@@ -13,6 +13,8 @@ export type Consultation = {
     fullName?: string | null;
     profilePicture?: { url?: string | null; thumbnail?: { url?: string | null } | null } | null;
     isPendingDeletion?: boolean;
+    /** The astrologer's tier (Popular, Top Choice, ...), for the badge on the photo. */
+    tierName?: string | null;
   } | null;
   scheduledStartAt: string;
   scheduledEndAt: string;

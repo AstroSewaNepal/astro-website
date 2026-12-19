@@ -120,15 +120,15 @@ export function RichTextEditor({
   return (
     <div
       className={clsx(
-        'overflow-hidden rounded-2xl border bg-white/40 focus-within:border-primary',
-        invalid ? 'border-app-angry-500' : 'border-app-primary-400',
+        'overflow-hidden rounded-[8px] border bg-[#FFFCFC] focus-within:border-app-primary-800',
+        invalid ? 'border-[#FF2100]' : 'border-[#B2B2B2]',
       )}
     >
       <div
         role="toolbar"
         aria-label="Text formatting"
         aria-controls={id}
-        className="flex gap-1 overflow-x-auto border-b border-app-primary-100 bg-app-secondary px-2 py-1.5 [scrollbar-width:none]"
+        className="flex justify-center gap-1 overflow-x-auto border-b border-[#B2B2B2] px-2 py-0.5 [scrollbar-width:none]"
       >
         {TOOLS.map(tool => (
           <button
@@ -141,11 +141,11 @@ export function RichTextEditor({
             onMouseDown={e => e.preventDefault()}
             onClick={() => runTool(tool)}
             className={clsx(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors',
+              'flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] transition-colors',
               active[tool.id] ? 'bg-primary text-white' : 'text-primary hover:bg-app-primary-100',
             )}
           >
-            <tool.icon className="h-[18px] w-[18px]" aria-hidden />
+            <tool.icon className="h-4 w-4" aria-hidden />
           </button>
         ))}
       </div>
@@ -153,7 +153,7 @@ export function RichTextEditor({
         {empty && placeholder ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute left-4 top-3 font-app text-[16px] text-app-neutral-400"
+            className="pointer-events-none absolute left-3 top-2 font-raleway text-[14px] leading-4 text-[#7F7F7F]"
           >
             {placeholder}
           </span>
@@ -175,7 +175,7 @@ export function RichTextEditor({
             document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
           }}
           onDrop={e => e.preventDefault()}
-          className="min-h-[160px] px-4 py-3 font-app text-[16px] leading-[1.6] text-app-neutral-800 outline-none [&_h1]:mb-1.5 [&_h1]:text-[20px] [&_h1]:font-bold [&_h2]:mb-1 [&_h2]:text-[18px] [&_h2]:font-bold [&_li]:mb-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5"
+          className="min-h-[104px] px-3 py-2 font-raleway text-[14px] leading-[1.45] text-[#333333] outline-none [&_h1]:mb-1.5 [&_h1]:text-[20px] [&_h1]:font-bold [&_h2]:mb-1 [&_h2]:text-[18px] [&_h2]:font-bold [&_li]:mb-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-5"
         />
       </div>
     </div>

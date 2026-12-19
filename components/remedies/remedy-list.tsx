@@ -5,7 +5,6 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
-import { PinnedTop } from '@/components/account/paper';
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
@@ -17,10 +16,11 @@ import {
   type Remedy,
   type RemedyCategory,
 } from '@/lib/remedies/catalogue';
+import { categoryArtKey, categoryHeaderPhoto, categoryTitle } from '@/lib/remedies/design';
 
-import { GoToCartBar, RemediesHeader } from './remedy-bits';
 import { RemedyCard, RemedyCardSkeleton } from './remedy-card';
-import { SearchBox } from './search-box';
+import { CategoryHero, DesignSearchBox } from './remedy-design-header';
+import { useRemedyPaths } from './remedy-paths';
 import { ChipRow } from '@/components/shared/chip-row';
 import { EmptyState } from '@/components/shared/empty-state';
 
@@ -43,6 +43,7 @@ const NO_FILTER: SortFilter<RemedySort> = { sort: 'default', from: '', to: '', m
  */
 export function RemedyList({ categoryId }: { categoryId: string }) {
   const backend = useBackendClient();
+  const paths = useRemedyPaths();
   const { countryCode, isResolved } = useBuyerCountry();
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search);
@@ -132,61 +133,64 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
   ];
   const loadingFirstPage = !isResolved || (list.isPending && !list.data);
 
+  const title = categoryTitle(category?.title) || 'Remedies';
+  const art = categoryArtKey(category?.title);
+  const sortSheet = (
+    <SortSheet
+      value={filters}
+      defaultSort="default"
+      active={filtering}
+      onApply={setFilters}
+      options={SORTS}
+      dateRange={false}
+      amountRange
+      amountLabel="Price Range"
+    />
+  );
+  const chipRow = (className: string, chipClass: (active: boolean) => string) => (
+    <ChipRow className={className} rowClassName="gap-2.5 pb-1">
+      {chips.map(chip => (
+        <button
+          key={chip.id ?? 'all'}
+          type="button"
+          aria-pressed={tag === chip.id}
+          onClick={() => setTag(tag === chip.id ? null : chip.id)}
+          className={chipClass(tag === chip.id)}
+        >
+          {chip.label}
+        </button>
+      ))}
+    </ChipRow>
+  );
+
   return (
     <div className="flex w-full flex-col">
-      {/* Phones: the title row (cart) and the chips stay put while the products scroll, like the app's screen. */}
-      <PinnedTop>
-        <RemediesHeader
-          title={category?.title ?? 'Remedies'}
-          centered
-          filter={
-            <SortSheet
-              value={filters}
-              defaultSort="default"
-              active={filtering}
-              onApply={setFilters}
-              options={SORTS}
-              dateRange={false}
-              amountRange
-              amountLabel="Price Range"
-            />
-          }
-        />
-        <SearchBox
+      {/* The design (Figma "Puja & Rituals1"): the category's photo top (on phones its button row stays pinned; on
+          desktop it is one rounded banner), then the search box and the chips. The filter button beside the
+          search box is the web's own (boss, 2026-12-18); the design has none. */}
+      <CategoryHero
+        title={title}
+        description={category?.description}
+        photo={art ? categoryHeaderPhoto(art) : (category?.image?.url ?? null)}
+        backHref={paths.home}
+      />
+      <div className="mx-1 mt-4 flex items-center gap-2 lg:mx-0 lg:mt-5">
+        <DesignSearchBox
           value={search}
           onChange={setSearch}
           label="Search remedies"
-          placeholder="Search remedies..."
+          className="lg:max-w-[520px]"
         />
-
-        {/* Phones: the app's chips (12px under the title row, 14/20 in a 34px maroon-outlined pill, 4px below). */}
-        <ChipRow className="mt-3 lg:mt-4">
-          {chips.map(chip => (
-            <button
-              key={chip.id ?? 'all'}
-              type="button"
-              aria-pressed={tag === chip.id}
-              onClick={() => setTag(tag === chip.id ? null : chip.id)}
-              className={clsx(
-                'shrink-0 rounded-full border px-4 py-1.5 text-[14px] leading-5 transition-colors lg:text-[15px] lg:leading-normal',
-                tag === chip.id
-                  ? 'border-app-primary-800 bg-app-primary-800 text-white'
-                  : 'border-app-primary-800 text-app-primary-800 hover:bg-primary/[0.06] lg:border-app-primary-400',
-              )}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </ChipRow>
-      </PinnedTop>
-
-      {/* The category's whole description (boss, 2026-12-18): the Remedies list shows only its first two lines. It
-          scrolls away with the products; the title row above stays. */}
-      {category?.description ? (
-        <p className="mb-3 mt-1 text-[14px] leading-5 text-[#79787A] lg:mb-5 lg:text-[15px] lg:leading-6">
-          {category.description}
-        </p>
-      ) : null}
+        {sortSheet}
+      </div>
+      {chipRow('mx-1 mt-4 lg:mx-0', active =>
+        clsx(
+          'h-8 shrink-0 rounded-[16px] px-4 font-raleway text-[14px] leading-4 transition-colors',
+          active
+            ? 'bg-app-primary-800 text-[#FFFAE6]'
+            : 'border border-app-primary-800 text-app-primary-800 hover:bg-app-primary-800/[0.06]',
+        ),
+      )}
 
       {list.isError && !all.length ? (
         <div className="py-16 text-center text-[17px] text-app-primary-900">
@@ -207,8 +211,8 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
           }
         />
       ) : (
-        // The app's grid: 16px under the chips, two columns 12px apart.
-        <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:mt-5 xl:grid-cols-4">
+        // The design's grid: 20px under the chips, two columns 8px apart, rows 12px apart.
+        <ul className="mt-4 grid grid-cols-2 gap-x-2 gap-y-3 max-lg:mx-1 md:grid-cols-3 lg:mt-5 lg:grid-cols-4 lg:gap-3 xl:grid-cols-5">
           {loadingFirstPage
             ? Array.from({ length: 6 }, (_, i) => (
                 <li key={i}>
@@ -239,8 +243,6 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
           </button>
         </div>
       ) : null}
-
-      <GoToCartBar />
     </div>
   );
 }

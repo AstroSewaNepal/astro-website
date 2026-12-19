@@ -201,7 +201,22 @@ export function hasOwnBack(pathname: string): boolean {
   // The product page links back to its category itself.
   return (
     /^\/(client|astrologer)\/consultations\/[^/]+$/.test(pathname) ||
-    /^\/(astrologer\/)?remedy\/[^/]+$/.test(pathname)
+    /^\/(astrologer\/)?remedy\/[^/]+$/.test(pathname) ||
+    // A category draws back on its photo top (the astrologer's Manage pages keep the shell's).
+    /^\/(astrologer\/)?remedies\/(?!manage$)[^/]+$/.test(pathname)
+  );
+}
+
+/**
+ * The shop's inside pages (a category, a product, the cart): on phones and tablets they show no site header, each draws its
+ * own top as in the Remedies design (boss's Figma, 2026-12-18).
+ */
+export function hasOwnTop(pathname: string | null | undefined): boolean {
+  const path = pathname ?? '';
+  return (
+    /^\/(astrologer\/)?(remedy|remedies)\/[^/]+$/.test(path) ||
+    path === '/client/cart' ||
+    /^\/astrologer\/remedies\/manage\/[^/]+$/.test(path)
   );
 }
 
