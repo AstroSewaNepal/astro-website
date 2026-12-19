@@ -23,6 +23,7 @@ import { CategoryHero, DesignSearchBox } from './remedy-design-header';
 import { useRemedyPaths } from './remedy-paths';
 import { ChipRow } from '@/components/shared/chip-row';
 import { EmptyState } from '@/components/shared/empty-state';
+import { PaperLayer } from '@/components/account/paper';
 
 type Tag = { _id?: string; name?: string };
 
@@ -167,30 +168,41 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
     <div className="flex w-full flex-col">
       {/* The design (Figma "Puja & Rituals1"): the category's photo top (on phones its button row stays pinned; on
           desktop it is one rounded banner), then the search box and the chips. The filter button beside the
-          search box is the web's own (boss, 2026-12-18); the design has none. */}
-      <CategoryHero
-        title={title}
-        description={category?.description}
-        photo={art ? categoryHeaderPhoto(art) : (category?.image?.url ?? null)}
-        backHref={paths.home}
-      />
-      <div className="mx-1 mt-4 flex items-center gap-2 lg:mx-0 lg:mt-5">
-        <DesignSearchBox
-          value={search}
-          onChange={setSearch}
-          label="Search remedies"
-          className="lg:max-w-[520px]"
+          search box is the web's own (boss, 2026-12-18); the design has none.
+          Phones: the whole top stays put and only the products scroll, like the app (boss, 2026-12-19). It carries
+          its own copy of the shell's paper (as PinnedTop does) so the cards disappear under it. Short screens
+          (under 600px) scroll it away to leave the list room. */}
+      <div className="max-lg:relative max-lg:z-30 max-lg:-mx-4 max-lg:-mt-2 max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:[@media(min-height:600px)]:sticky max-lg:[@media(min-height:600px)]:top-0">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 hidden [clip-path:inset(0)] max-lg:block"
+        >
+          <PaperLayer className="fixed inset-0" />
+        </div>
+        <CategoryHero
+          title={title}
+          description={category?.description}
+          photo={art ? categoryHeaderPhoto(art) : (category?.image?.url ?? null)}
+          backHref={paths.home}
         />
-        {sortSheet}
+        <div className="mx-1 mt-4 flex items-center gap-2 lg:mx-0 lg:mt-5">
+          <DesignSearchBox
+            value={search}
+            onChange={setSearch}
+            label="Search remedies"
+            className="lg:max-w-[520px]"
+          />
+          {sortSheet}
+        </div>
+        {chipRow('mx-1 mt-4 lg:mx-0', active =>
+          clsx(
+            'h-8 shrink-0 rounded-[16px] px-4 font-raleway text-[14px] leading-4 transition-colors',
+            active
+              ? 'bg-app-primary-800 text-[#FFFAE6]'
+              : 'border border-app-primary-800 text-app-primary-800 hover:bg-app-primary-800/[0.06]',
+          ),
+        )}
       </div>
-      {chipRow('mx-1 mt-4 lg:mx-0', active =>
-        clsx(
-          'h-8 shrink-0 rounded-[16px] px-4 font-raleway text-[14px] leading-4 transition-colors',
-          active
-            ? 'bg-app-primary-800 text-[#FFFAE6]'
-            : 'border border-app-primary-800 text-app-primary-800 hover:bg-app-primary-800/[0.06]',
-        ),
-      )}
 
       {list.isError && !all.length ? (
         <div className="py-16 text-center text-[17px] text-app-primary-900">
@@ -211,8 +223,8 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
           }
         />
       ) : (
-        // The design's grid: 20px under the chips, two columns 8px apart, rows 12px apart.
-        <ul className="mt-4 grid grid-cols-2 gap-x-2 gap-y-3 max-lg:mx-1 md:grid-cols-3 lg:mt-5 lg:grid-cols-4 lg:gap-3 xl:grid-cols-5">
+        // The design's grid: 16px under the chips (12 of it inside the pinned top on phones), two columns 8px apart, rows 12px apart.
+        <ul className="mt-1 grid grid-cols-2 gap-x-2 gap-y-3 max-lg:mx-1 md:grid-cols-3 lg:mt-5 lg:grid-cols-4 lg:gap-3 xl:grid-cols-5">
           {loadingFirstPage
             ? Array.from({ length: 6 }, (_, i) => (
                 <li key={i}>
