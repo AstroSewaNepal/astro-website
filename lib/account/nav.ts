@@ -208,7 +208,7 @@ export function hasOwnBack(pathname: string): boolean {
 }
 
 /**
- * The shop's inside pages (a category, a product, the cart, the orders): on phones and tablets they show no site header, each draws its
+ * The shop's inside pages (a category, a product, the cart): on phones and tablets they show no site header, each draws its
  * own top as in the Remedies design (boss's Figma, 2026-12-18).
  */
 export function hasOwnTop(pathname: string | null | undefined): boolean {
@@ -216,7 +216,6 @@ export function hasOwnTop(pathname: string | null | undefined): boolean {
   return (
     /^\/(astrologer\/)?(remedy|remedies)\/[^/]+$/.test(path) ||
     path === '/client/cart' ||
-    path === '/client/payments' ||
     /^\/astrologer\/remedies\/manage\/[^/]+$/.test(path)
   );
 }

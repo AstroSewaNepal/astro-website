@@ -3,16 +3,7 @@
 import { useDeferredValue, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CircleChevronRight,
-  FileText,
-  Gem,
-  Heart,
-  House,
-  Loader2,
-  Package,
-  Star,
-} from 'lucide-react';
+import { CircleChevronRight, Gem, Loader2 } from 'lucide-react';
 
 import { PinnedTop } from '@/components/account/paper';
 
@@ -24,7 +15,6 @@ import {
   categoryIllustration,
   categoryTitle,
   itemsAvailableLabel,
-  type CategoryArtKey,
 } from '@/lib/remedies/design';
 
 import { RemediesHeader } from './remedy-bits';
@@ -100,19 +90,11 @@ export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) 
   );
 }
 
-/** The item-count chip's icon, one per category in the design. */
-const COUNT_ICON: Record<CategoryArtKey, typeof Star> = {
-  puja: Star,
-  healing: Heart,
-  products: Package,
-  vastu: House,
-  reports: FileText,
-};
-
 /**
  * The design's category card (Figma "Remedies (red illustrations)"): the category's line drawing, its title, two
- * lines of description, a "View All" pill and the number of items. On a narrow phone the drawing gets a little
- * narrower and the pill loses its arrow, so the two chips still share one row.
+ * lines of description, a "View All" pill and the number of items. The drawings are trimmed to their ink and sit
+ * in a narrow, tall box (Rabin, 2026-12-19), so the two chips share one row; on a very narrow phone the pill
+ * loses its arrow.
  */
 function CategoryCard({ category }: { category: RemedyCategory }) {
   const paths = useRemedyPaths();
@@ -130,13 +112,12 @@ function CategoryCard({ category }: { category: RemedyCategory }) {
     },
     staleTime: 10 * 60 * 1000,
   });
-  const CountIcon = art ? COUNT_ICON[art] : Star;
   return (
     <Link
       href={paths.category(category._id)}
       className="group flex h-full items-center gap-2 rounded-[12px] border border-[#BE7B71] bg-[#FFFAE6] px-2 py-3 shadow-[2px_2px_4px_rgba(113,10,12,0.24)] transition-shadow hover:shadow-[2px_4px_12px_rgba(113,10,12,0.3)]"
     >
-      <span className="flex h-[99px] w-[clamp(84px,28vw,120px)] shrink-0 items-center justify-center overflow-hidden rounded-[12px] lg:w-[120px]">
+      <span className="flex h-[108px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] lg:w-[104px]">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element -- design artwork / backend media URLs
           <img
@@ -162,18 +143,17 @@ function CategoryCard({ category }: { category: RemedyCategory }) {
             </span>
           ) : null}
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @max-[216px]:gap-x-2">
-          <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[20px] bg-app-primary-800 px-3 text-[12px] leading-4 text-[#FFFAE6]">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[20px] bg-app-primary-800 px-2.5 text-[12px] leading-4 text-[#FFFAE6]">
             View All
             <CircleChevronRight
-              className="h-4 w-4 @max-[216px]:hidden"
+              className="h-4 w-4 @max-[190px]:hidden"
               strokeWidth={1.25}
               aria-hidden
             />
           </span>
           {typeof count.data === 'number' ? (
-            <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[4px] border border-app-primary-800 px-2 font-raleway text-[10px] font-medium leading-3 text-app-primary-800">
-              <CountIcon className="h-2.5 w-2.5" strokeWidth={2} aria-hidden />
+            <span className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-[4px] border border-app-primary-800 px-1.5 font-raleway text-[10px] font-medium leading-3 text-app-primary-800">
               {itemsAvailableLabel(count.data)}
             </span>
           ) : null}

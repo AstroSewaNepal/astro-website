@@ -570,7 +570,12 @@ function ConsultationCard({
   return (
     <article className={cardClass}>
       <div className={detailsClass}>
-        <Avatar name={name} photo={photo} href={profile} />
+        <Avatar
+          name={name}
+          photo={photo}
+          href={profile}
+          tier={gone ? null : c.astrologer?.tierName}
+        />
         <div className="@container flex min-w-0 flex-1 flex-col gap-1">
           {profile ? (
             <div className="flex min-w-0 gap-2">
