@@ -137,7 +137,8 @@ const Footer: React.FC = () => {
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 2xl:gap-32 items-center lg:items-start text-center lg:text-left">
           {/* Left Section - Logo and Download */}
           <div className="flex flex-col gap-5 lg:gap-14 max-w-[300px] w-full lg:max-w-[278px] lg:w-auto mx-auto lg:mx-0 items-center lg:items-start text-center lg:text-left">
-            <div className="w-[150px] h-[46px] lg:w-[187px] lg:h-[58px] rounded-lg flex items-center justify-center mx-auto lg:mx-0">
+            {/* Desktop: centred over the two download badges (133 + 16 + 133 = 282 px row, 187 px logo, so 48 px in). */}
+            <div className="w-[150px] h-[46px] lg:w-[187px] lg:h-[58px] rounded-lg flex items-center justify-center mx-auto lg:ml-12 lg:mr-0">
               <Image
                 src={AstroSewaTransparentLogo}
                 alt="Astro Sewa Logo"

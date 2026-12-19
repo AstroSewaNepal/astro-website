@@ -368,7 +368,7 @@ export function AccountShell({ kind, children }: { kind: PrivateKind; children: 
         aria-label="Account menu"
       >
         {/* The logo goes to the web app's Home (boss, 2026-12-18; it used to go to the landing page). */}
-        <Link href={`/${kind}`} className="block px-7 pb-4 pt-7" aria-label="Astro Sewa Home">
+        <Link href={`/${kind}`} className="flex justify-center px-7 pb-4 pt-7" aria-label="Astro Sewa Home">
           <AstroSewaLogo className="h-auto w-[150px] text-app-primary-800" />
         </Link>
         <div
