@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import clsx from 'clsx';
 
-import { coverImage, moneyLabel, remedyPrice, type Remedy } from '@/lib/remedies/catalogue';
+import { cardImage, moneyLabel, remedyPrice, type Remedy } from '@/lib/remedies/catalogue';
 
 import { CartControls, ShareRemedyButton } from './remedy-bits';
 import { useRemedyPaths } from './remedy-paths';
@@ -21,7 +21,7 @@ export function RemedyCard({
 }) {
   const paths = useRemedyPaths();
   const price = remedyPrice(remedy);
-  const image = coverImage(remedy.media);
+  const image = cardImage(remedy.media);
   // Products the admin adds have no astrologer: they're Astro Sewa's own (boss, 2026-12-17).
   const seller = `by ${remedy.astrologer?.astrologerName || 'Astro Sewa'}`;
   const about = line === 'seller' ? seller : remedy.subtitle?.trim() || seller;

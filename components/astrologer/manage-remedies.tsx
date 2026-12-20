@@ -28,7 +28,7 @@ import {
   type MyRemediesResponse,
 } from '@/lib/astrologer/remedies';
 import { BackendError } from '@/lib/backend/client';
-import { coverImage, type Remedy } from '@/lib/remedies/catalogue';
+import { cardImage, type Remedy } from '@/lib/remedies/catalogue';
 import { categoryTitle } from '@/lib/remedies/design';
 
 type Notice = { tone: 'ok' | 'error'; text: string };
@@ -332,7 +332,7 @@ function RemedyRow({
   onToggle: (isActive: boolean) => void;
   onDelete: () => void;
 }) {
-  const cover = coverImage(remedy.media);
+  const cover = cardImage(remedy.media);
   // While the switch saves, show where it is going.
   const shown = toggling ? !remedy.isActive : remedy.isActive;
   const box = 'rounded-[4px] border border-[#BE7B71]';

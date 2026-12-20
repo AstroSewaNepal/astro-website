@@ -311,7 +311,8 @@ export function GoToCartBar() {
   if (!isClient || count === 0) return null;
   return (
     <>
-      <div aria-hidden className="h-2 lg:hidden" />
+      {/* Room for the bar (58px + 8 under it) so the last row of products can scroll clear of it. */}
+      <div aria-hidden className="h-[72px] lg:hidden" />
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 px-4 pb-2 lg:hidden">
         <Link
           href={CART_PATH}

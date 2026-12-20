@@ -56,6 +56,7 @@ import {
   useRemedyManagement,
 } from './manage-remedies';
 import { RichTextEditor } from './rich-text-editor';
+import { prepareChatImage, preparedImageName } from '@/lib/chat/image';
 
 // The Remedies design's form (boss's Figma "Remedy Form" and its "Error State", 2026-12-18).
 const fieldClass =
@@ -672,7 +673,9 @@ function PhotoPicker({
       const temp = temps[i]!;
       try {
         const body = new FormData();
-        body.append('image', chosen[i]!);
+        // Shrunk in the browser first, like chat photos: phone photos can be several MB each.
+        const prepared = await prepareChatImage(chosen[i]!);
+        body.append('image', prepared, preparedImageName(chosen[i]!, prepared, 'remedy-photo.jpg'));
         const uploaded = await backend.post<RemedyMediaUpload>(REMEDY_MEDIA_API, body);
         if (!uploaded?.mediaId) throw new Error('no id');
         onUploaded(uploaded.mediaId);

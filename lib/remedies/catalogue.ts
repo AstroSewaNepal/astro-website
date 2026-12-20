@@ -11,7 +11,14 @@ export type RemedyCategory = {
   image?: { mediaId?: string; url?: string | null } | null;
 };
 
-export type RemedyMedia = { mediaId: string; url: string; order: number; isDefault: boolean };
+export type RemedyMedia = {
+  mediaId: string;
+  url: string;
+  /** A 640 px WebP copy for lists (backend, 2026-12-20); older servers/photos may lack it. */
+  cardUrl?: string;
+  order: number;
+  isDefault: boolean;
+};
 
 export type Remedy = {
   id: string;
@@ -116,6 +123,16 @@ export function moneyLabel(currency: string, value: number): string {
 export function coverImage(media: RemedyMedia[] | null | undefined): string | null {
   const list = Array.isArray(media) ? media : [];
   return (list.find(m => m.isDefault) ?? list[0])?.url ?? null;
+}
+
+/**
+ * The cover for a list card: its small card copy, else the original. Lists show many products at once, and the
+ * originals can be several MB each (a test page of 8 weighed 6.8 MB; its card copies 189 KB).
+ */
+export function cardImage(media: RemedyMedia[] | null | undefined): string | null {
+  const list = Array.isArray(media) ? media : [];
+  const cover = list.find(m => m.isDefault) ?? list[0];
+  return cover?.cardUrl || cover?.url || null;
 }
 
 export function sortedMedia(media: RemedyMedia[] | null | undefined): RemedyMedia[] {

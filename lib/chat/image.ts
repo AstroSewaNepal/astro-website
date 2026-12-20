@@ -126,3 +126,8 @@ export async function prepareChatImage(file: File): Promise<Blob> {
     decoded.close();
   }
 }
+
+/** FormData's file name for a prepared photo: a shrunk one is a JPEG, one sent as it is keeps its own name. */
+export function preparedImageName(file: File, prepared: Blob, fallback = 'photo.jpg'): string {
+  return prepared === file ? file.name : fallback;
+}

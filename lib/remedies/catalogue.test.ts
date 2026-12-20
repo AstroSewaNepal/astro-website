@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   categoryPath,
+  cardImage,
   coverImage,
   deliveryLabel,
   matchesCategory,
@@ -83,6 +84,12 @@ describe('labels and media', () => {
   it('picks the default image and sorts the gallery', () => {
     expect(coverImage(remedy.media)).toBe('https://x/1.jpg');
     expect(coverImage([])).toBeNull();
+    // Lists take the small card copy when there is one, else the original.
+    expect(cardImage(remedy.media)).toBe('https://x/1.jpg');
+    expect(
+      cardImage([{ mediaId: 'm1', url: 'https://x/1.jpg', cardUrl: 'https://x/card-1.webp', order: 1, isDefault: true }]),
+    ).toBe('https://x/card-1.webp');
+    expect(cardImage(null)).toBeNull();
     expect(sortedMedia(remedy.media).map(m => m.mediaId)).toEqual(['m1', 'm2']);
   });
 

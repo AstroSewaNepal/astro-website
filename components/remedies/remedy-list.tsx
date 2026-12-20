@@ -19,6 +19,7 @@ import {
 import { categoryArtKey, categoryHeaderPhoto, categoryTitle } from '@/lib/remedies/design';
 
 import { RemedyCard, RemedyCardSkeleton } from './remedy-card';
+import { GoToCartBar } from './remedy-bits';
 import { CategoryHero, DesignSearchBox } from './remedy-design-header';
 import { useRemedyPaths } from './remedy-paths';
 import { ChipRow } from '@/components/shared/chip-row';
@@ -255,6 +256,9 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
           </button>
         </div>
       ) : null}
+
+      {/* The big floating "Go to Cart" of the old layout, back beside the design's cart button (boss, 2026-12-20). */}
+      <GoToCartBar />
     </div>
   );
 }

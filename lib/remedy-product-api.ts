@@ -1,4 +1,5 @@
 import { tryGetPublicBackendBaseUrl } from '@/lib/utils/url';
+import { prepareChatImage, preparedImageName } from '@/lib/chat/image';
 import type { DeliveryType } from '@/lib/remedy-order-api';
 
 export type RemedyOwnerType = 'ASTROLOGER_OWNED' | 'PLATFORM_OWNED';
@@ -167,7 +168,9 @@ export async function uploadRemedyMedia(
   if (!base) throw new Error('NEXT_PUBLIC_BACKEND_URL is not set');
 
   const formData = new FormData();
-  formData.append('image', file);
+  // Shrunk in the browser first, like chat photos: phone photos can be several MB each.
+  const prepared = await prepareChatImage(file);
+  formData.append('image', prepared, preparedImageName(file, prepared, 'remedy-photo.jpg'));
 
   const res = await fetch(`${base}/admin/remedies/media`, {
     method: 'POST',
