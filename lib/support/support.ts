@@ -9,6 +9,16 @@ import { imageProblem, joinPhone } from '@/lib/account/profile';
 export const SUPPORT_PHONES = ['+977 9818080676'];
 export const SUPPORT_EMAILS = ['support@astrosewa.com'];
 
+/** The support number on WhatsApp: country code + number, digits only (WhatsApp's click-to-chat format). */
+export const SUPPORT_WHATSAPP_NUMBER = '9779818080676';
+
+/** WhatsApp's click-to-chat link: opens a chat with support in the app (phones) or WhatsApp Web (computers). */
+export const whatsAppLink = (text?: string) =>
+  `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+
+/** Customer Support's WhatsApp row (boss, 2026-12-20): the chat opens with this start, ready to finish. */
+export const SUPPORT_WHATSAPP_URL = whatsAppLink('Hello AstroSewa, I need help with ');
+
 /** The website's own legal pages (the app opens the same pages). */
 export const POLICY_LINKS = [
   { label: 'Terms & Conditions', href: '/terms-and-conditions' },

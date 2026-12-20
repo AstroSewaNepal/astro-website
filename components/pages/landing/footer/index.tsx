@@ -16,9 +16,11 @@ import {
 } from '@/components/images';
 import { AppStoreGuideButton } from '@/components/pwa/app-store-guide-button';
 import { PLAY_STORE_URL } from '@/lib/constants/app-store';
+import { whatsAppLink } from '@/lib/support/support';
 
-const WHATSAPP_URL =
-  'https://wa.me/9779818080676?text=Hello%20AstroSewa%20team%2C%20I%20would%20like%20to%20discuss%20your%20services%20and%20need%20some%20assistance%20with%20my%20astrology%20requirements.%20Please%20let%20me%20know%20the%20best%20way%20to%20proceed.';
+const WHATSAPP_URL = whatsAppLink(
+  'Hello AstroSewa team, I would like to discuss your services and need some assistance with my astrology requirements. Please let me know the best way to proceed.',
+);
 
 export const SOCIALS: { href: string; label: string; alt: string; logo: StaticImageData }[] = [
   {

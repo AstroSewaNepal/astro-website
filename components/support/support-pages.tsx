@@ -18,6 +18,7 @@ import {
 } from '@/lib/account/profile';
 import { cn } from '@/lib/utils';
 import { DialCodeSelect } from '@/components/ui/dial-code-select';
+import { WhatsAppIcon } from '@/components/account/app-icons';
 import {
   emailUsBody,
   emailUsErrors,
@@ -25,6 +26,7 @@ import {
   POLICY_LINKS,
   SUPPORT_EMAILS,
   SUPPORT_PHONES,
+  SUPPORT_WHATSAPP_URL,
   supportImagesProblem,
   supportPath,
   type EmailUsErrors,
@@ -43,9 +45,17 @@ const labelClass = 'mb-1.5 block font-app text-[16px] font-medium text-primary';
 export function SupportHome({ kind }: { kind: PrivateKind }) {
   const { data: session } = useSession();
   const firstName = session?.user?.name?.split(' ')[0];
-  const items = [
+  // WhatsApp (boss, 2026-12-20) opens a chat with support in WhatsApp, in a new tab: the app on phones, WhatsApp Web
+  // or the desktop app on computers.
+  const items: {
+    label: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+    external?: boolean;
+  }[] = [
     { label: 'Email Us', href: supportPath(kind, 'email-us'), icon: Mail },
     { label: 'Contact Details', href: supportPath(kind, 'contact'), icon: Phone },
+    { label: 'WhatsApp', href: SUPPORT_WHATSAPP_URL, icon: WhatsAppIcon, external: true },
     { label: 'Policies', href: supportPath(kind, 'policies'), icon: FileText },
   ];
   return (
@@ -59,11 +69,19 @@ export function SupportHome({ kind }: { kind: PrivateKind }) {
       <ul className="divide-y divide-dashed divide-[#611508]/25 border-y border-dashed border-[#611508]/25">
         {items.map(item => (
           <li key={item.href}>
-            <Link href={item.href} className={rowClass}>
-              <item.icon className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden />
-              <span className="flex-1">{item.label}</span>
-              <ChevronRight className="h-5 w-5" aria-hidden />
-            </Link>
+            {item.external ? (
+              <a href={item.href} target="_blank" rel="noopener noreferrer" className={rowClass}>
+                <item.icon className="h-6 w-6 shrink-0" strokeWidth={1.75} />
+                <span className="flex-1">{item.label}</span>
+                <ChevronRight className="h-5 w-5" aria-hidden />
+              </a>
+            ) : (
+              <Link href={item.href} className={rowClass}>
+                <item.icon className="h-6 w-6 shrink-0" strokeWidth={1.75} />
+                <span className="flex-1">{item.label}</span>
+                <ChevronRight className="h-5 w-5" aria-hidden />
+              </Link>
+            )}
           </li>
         ))}
       </ul>
