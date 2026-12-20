@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import clsx from 'clsx';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Check, ChevronDown, Copy, Ellipsis, Menu, Share, SquarePlus, X } from 'lucide-react';
 
@@ -76,17 +77,49 @@ function stepsFor(state: HomeScreenState): Step[] {
       openStep,
     ];
   }
+  // Another browser: the steps are for Safari (step 1 sends them there), whose version can't be read from here, so
+  // they cover both Safari layouts.
   return [
     {
       text: (
         <>
-          Tap <b>Share</b> <ShareIcon /> next to the address bar (or in the <MoreIcon /> menu).
+          In Safari, tap <b>Share</b> <ShareIcon /> (behind <PageMenuIcon /> or <MoreIcon /> if you
+          can&apos;t see it).
         </>
       ),
     },
-    addStep,
+    {
+      text: (
+        <>
+          Tap <b>Add to Home Screen</b> <AddIcon /> (under <b>View More</b> on newer iPhones), then{' '}
+          <b>Add</b>.
+        </>
+      ),
+    },
     openStep,
   ];
+}
+
+/**
+ * Step 1 for every iPhone/iPad browser (CEO, 2026-12-20): the guide is for Safari, so it starts there, with the link
+ * to copy for anyone in Chrome, an app's browser and so on.
+ */
+function safariStep(state: HomeScreenState): Step {
+  return {
+    text: (
+      <>
+        Open this page in <b>Safari</b>.{' '}
+        {state.browser === 'in-app' ? (
+          <>
+            Tap <MoreIcon /> and choose <b>Open in Safari</b>, or copy the link below.
+          </>
+        ) : (
+          <>Copy the link below and paste it into Safari.</>
+        )}
+        <CopyLink className="mt-2" />
+      </>
+    ),
+  };
 }
 
 /**
@@ -151,26 +184,55 @@ function Advantages({ kind = 'client' }: { kind?: PrivateKind }) {
   );
 }
 
-function CopyLink() {
+/** Copies the site's address. Some in-app browsers block the clipboard API: the old copy command is the fallback. */
+function CopyLink({ className }: { className?: string }) {
   const [copied, setCopied] = useState(false);
+  const fallback = (url: string) => {
+    const field = document.createElement('textarea');
+    field.value = url;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.append(field);
+    field.select();
+    const ok = document.execCommand('copy');
+    field.remove();
+    if (ok) setCopied(true);
+  };
+  // The dialog's content only renders in the browser (when opened), so window is there.
+  const url = window.location.origin;
+  const copy = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => setCopied(true), () => fallback(url));
+    } else {
+      fallback(url);
+    }
+  };
+  // A share field (Rabin, 2026-12-20): the link in a rounded box with COPY at its end.
   return (
-    <button
-      type="button"
-      onClick={() => {
-        void navigator.clipboard
-          ?.writeText(window.location.origin)
-          .then(() => setCopied(true))
-          .catch(() => undefined);
-      }}
-      className="mx-auto mt-1 flex h-[40px] items-center gap-2 rounded-full border border-[#BE7B71] px-5 font-app text-[15px] text-[#720A0B]"
-    >
-      {copied ? (
-        <Check className="h-4 w-4" aria-hidden />
-      ) : (
-        <Copy className="h-4 w-4" aria-hidden />
+    <div
+      className={clsx(
+        'flex h-[44px] w-full items-center gap-2 rounded-full border border-[#BE7B71] bg-[#FFFAE6] pl-4 pr-1',
+        className,
       )}
-      {copied ? 'Link copied' : 'Copy link'}
-    </button>
+    >
+      <span className="min-w-0 flex-1 truncate text-left font-app text-[14px] text-[#4a1a1a]">
+        {window.location.host}
+      </span>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? 'Link copied' : 'Copy link'}
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#720A0B] px-4 font-app text-[13px] font-semibold uppercase tracking-wide text-white"
+      >
+        {copied ? (
+          <Check className="h-4 w-4" aria-hidden />
+        ) : (
+          <Copy className="h-4 w-4" aria-hidden />
+        )}
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
   );
 }
 
@@ -226,18 +288,6 @@ export function HomeScreenGuide({
         AstroSewa is on your Home Screen. Keep opening it from there.
       </p>
     );
-  } else if (state.browser === 'in-app') {
-    body = (
-      <>
-        <Advantages kind={kind} />
-        <p className="font-app text-[15px] leading-relaxed text-[#4a1a1a]">
-          This app&apos;s browser can&apos;t do it. Tap <MoreIcon /> and choose{' '}
-          <b>Open in Safari</b> (or <b>Open in browser</b>), or copy the link and paste it into
-          Safari.
-        </p>
-        <CopyLink />
-      </>
-    );
   } else {
     body = (
       <>
@@ -245,12 +295,7 @@ export function HomeScreenGuide({
         <p className="-mb-1 text-left font-app text-[14px] font-semibold text-[#720A0B]">
           Add it to your Home Screen:
         </p>
-        {steps(stepsFor(state))}
-        {state.browser === 'other' ? (
-          <p className="font-app text-[13px] leading-relaxed text-[#7a5a4a]">
-            No <b>Add to Home Screen</b>? Open astrosewa.com in Safari and try there.
-          </p>
-        ) : null}
+        {steps([safariStep(state), ...stepsFor(state)])}
       </>
     );
   }
