@@ -1,14 +1,15 @@
 'use client';
 
 import { canUseShareSheet } from '@/lib/share';
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type TouchEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Check, ChevronDown, ChevronUp, Ellipsis, Gift, Heart, ListOrdered, Loader2, Lock, Minimize2, Phone, Share2, Volume2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronUp, Ellipsis, Gift, Heart, ListOrdered, Loader2, Lock, Maximize, Minimize2, Phone, Share2, Shrink, Volume2, X } from 'lucide-react';
 
+import { CustomerSupportIcon } from '@/components/account/app-icons';
 import { CallIcon, DonateIcon } from '@/components/astrologers/app-card-icons';
 import { ReviewDialog } from '@/components/booking/review-dialog';
 import { packagesPath } from '@/lib/booking/packages';
@@ -194,11 +195,15 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
   const [queueOpen, setQueueOpen] = useState(false);
   // Back on a stream: a Book Later note has nothing left to return to.
   useEffect(() => clearBookLater(), []);
+  // The app's maximise button (phones): hide everything over the video. Every stream opens with it all shown, as in
+  // the app (its room screen is new per stream).
+  const [bare, setBare] = useState(false);
   const [callRoom, setCallRoom] = useState(current?.roomId ?? null);
   if ((current?.roomId ?? null) !== callRoom) {
     setCallRoom(current?.roomId ?? null);
     setCallOpen(false);
     setGiftOpen(false);
+    setBare(false);
   }
   // My turn (step 5): the "It's your turn" window opens by itself once per turn; "Not now" closes it and the queue
   // line opens it again while the 60 seconds run.
@@ -223,6 +228,15 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
   // Gifts are for viewers who are not on the call themselves (the app's rule).
   if (giftOpen && (inMyCall || ended)) setGiftOpen(false);
   const resumeShown = !!state && state.phase === 'watching' && state.resumeNeeded;
+
+  // Desktop full screen: the player alone fills the screen (Esc or the button leaves). Popups are drawn outside the
+  // player, where full screen would hide them, so any popup opening leaves full screen first.
+  const player = useRef<HTMLDivElement>(null);
+  const { canFull, isFull, toggleFull } = usePlayerFullScreen(player);
+  const popupOpen = leaveOpen || endCallOpen || callOpen || giftOpen || queueOpen || turn.open || !!state?.reviewFor;
+  useEffect(() => {
+    if (popupOpen && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }, [popupOpen]);
   const errorAt = errorPlace({ turnOpen: turn.open, called, resumeShown });
 
   // One toast at a time: a payment result here, else the session's one-off notice (your turn expired, removed...).
@@ -345,6 +359,7 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
       {/* Left: the player (the whole screen on phones). */}
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-none">
         <div
+          ref={player}
           className={clsx('relative flex h-full w-full flex-col overflow-hidden bg-black lg:rounded-2xl', tall)}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -357,10 +372,53 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
             {current ? (
               <>
                 <div className="lg:hidden">
-                  <LiveHeader room={current} state={state} me={me} onClose={askLeave} onMinimise={inMyCall ? minimise : null} />
+                  {bare ? (
+                    // Hidden overlays keep only a running call's countdown (the app's rule).
+                    state?.call?.kickAt ? (
+                      <div className="pointer-events-none absolute left-3 top-[max(12px,env(safe-area-inset-top))]">
+                        <CountdownPill endsAt={state.call.kickAt} />
+                      </div>
+                    ) : null
+                  ) : (
+                    <>
+                      {/* The app's top row: back (the same leave question as X) and Customer Support, which is hidden
+                          during my own call (leaving the page mid-call goes through the call's own exit only). */}
+                      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[max(8px,env(safe-area-inset-top))]">
+                        <button type="button" onClick={askLeave} aria-label="Back" className="pointer-events-auto -ml-1 flex h-9 w-9 items-center justify-center text-primary">
+                          <ChevronLeft className="h-[26px] w-[26px]" strokeWidth={2.5} aria-hidden />
+                        </button>
+                        {!inMyCall ? (
+                          <Link href="/client/support" aria-label="Customer Support" className="pointer-events-auto -mr-1 flex h-9 w-9 items-center justify-center text-primary">
+                            <CustomerSupportIcon className="h-[24px] w-[24px]" />
+                          </Link>
+                        ) : null}
+                      </div>
+                      <LiveHeader room={current} state={state} me={me} onClose={askLeave} onMinimise={inMyCall ? minimise : null} />
+                    </>
+                  )}
+                  {/* The app's spot: under the header row on the right, or at the top while the overlays are hidden. */}
+                  <button
+                    type="button"
+                    onClick={() => setBare(b => !b)}
+                    aria-label={bare ? 'Show chat and buttons' : 'Full screen'}
+                    aria-pressed={bare}
+                    className={clsx(
+                      'absolute right-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white',
+                      bare ? 'top-[max(12px,env(safe-area-inset-top))]' : 'top-[calc(max(8px,env(safe-area-inset-top))+100px)]',
+                    )}
+                  >
+                    {bare ? <Shrink className="h-5 w-5" aria-hidden /> : <Maximize className="h-5 w-5" aria-hidden />}
+                  </button>
                 </div>
                 <div className="hidden lg:block">
-                  <CallPills state={state} me={me} name={current.astrologerName ?? 'Astrologer'} onClose={askLeave} onMinimise={inMyCall ? minimise : null} />
+                  <CallPills
+                    state={state}
+                    me={me}
+                    name={current.astrologerName ?? 'Astrologer'}
+                    onClose={askLeave}
+                    onMinimise={inMyCall ? minimise : null}
+                    fullScreen={canFull ? { on: isFull, toggle: toggleFull } : null}
+                  />
                 </div>
               </>
             ) : null}
@@ -377,7 +435,7 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
           </div>
 
           {/* Phone: chat feed left, actions right, composer along the bottom (over the video). */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
+          <div className={clsx('pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 p-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden', bare && 'hidden')}>
             <div className="flex items-end gap-2">
               <div className="pointer-events-auto min-w-0 flex-1">
                 {state ? <LiveChatFeed items={withoutBlockedComments(feedItems(state.messages, state.gifts, astrologerId), blockedIds)} className="max-h-[38vh]" roomName={current?.roomName} /> : null}
@@ -686,7 +744,8 @@ function LiveHeader({
   const mine = !!call && call.callerId === me.id;
   const banner = callBannerText(call?.mode ?? null, mine ? name : (call?.callerName ?? null), mine ? 'caller' : 'viewer');
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
+    // Under the app's top row (back + Customer Support, 40px).
+    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 p-3 pt-[calc(max(8px,env(safe-area-inset-top))+40px)]">
       <div className="flex items-center gap-2">
         <div className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-full bg-black/50 py-1 pl-1.5 pr-3">
           <Link href={`/astrologer-profile/${encodeURIComponent(room.astrologerId)}`} className="relative shrink-0" aria-label={`${name}'s profile`}>
@@ -724,8 +783,9 @@ function LiveHeader({
           <X className="h-4 w-4" strokeWidth={2.5} aria-hidden />
         </button>
       </div>
+      {/* max-w: the full-screen button sits on the right at this height. */}
       {banner ? (
-        <div className="flex w-fit max-w-full items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
+        <div className="flex w-fit max-w-[calc(100%-48px)] items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5">
           <span className="h-2 w-2 shrink-0 rounded-full bg-primary ring-1 ring-white/80" aria-hidden />
           <span className="truncate font-app text-[12px] font-semibold text-white">{banner}</span>
         </div>
@@ -741,12 +801,15 @@ function CallPills({
   name,
   onClose,
   onMinimise,
+  fullScreen,
 }: {
   state: LiveState | null;
   me: Me;
   name: string;
   onClose: () => void;
   onMinimise: (() => void) | null;
+  /** Null where the browser has no full screen for a page element. */
+  fullScreen: { on: boolean; toggle: () => void } | null;
 }) {
   const call = state?.call ?? null;
   const mine = !!call && call.callerId === me.id;
@@ -763,6 +826,17 @@ function CallPills({
         {call?.kickAt ? <CountdownPill endsAt={call.kickAt} /> : null}
       </div>
       <div className="flex gap-2">
+        {fullScreen ? (
+          <button
+            type="button"
+            onClick={fullScreen.toggle}
+            aria-label={fullScreen.on ? 'Exit full screen' : 'Full screen'}
+            aria-pressed={fullScreen.on}
+            className="pointer-events-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/50 text-white"
+          >
+            {fullScreen.on ? <Shrink className="h-[18px] w-[18px]" aria-hidden /> : <Maximize className="h-[18px] w-[18px]" aria-hidden />}
+          </button>
+        ) : null}
         <MinimiseButton onMinimise={onMinimise} />
         <button
           type="button"
@@ -775,6 +849,30 @@ function CallPills({
       </div>
     </div>
   );
+}
+
+/**
+ * The browser's full screen for the desktop player. `canFull` is false where pages can't take an element full screen
+ * (iPhone Safari), so the button is not shown there.
+ */
+function usePlayerFullScreen(player: React.RefObject<HTMLDivElement | null>) {
+  const canFull = useSyncExternalStore(noSubscribe, () => !!document.fullscreenEnabled, () => false);
+  // The browser drops full screen by itself when the player leaves the page.
+  const isFull = useSyncExternalStore(
+    onFullScreenChange,
+    () => !!player.current && document.fullscreenElement === player.current,
+    () => false,
+  );
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    else void player.current?.requestFullscreen().catch(() => {});
+  };
+  return { canFull, isFull, toggleFull };
+}
+const noSubscribe = () => () => {};
+function onFullScreenChange(changed: () => void) {
+  document.addEventListener('fullscreenchange', changed);
+  return () => document.removeEventListener('fullscreenchange', changed);
 }
 
 /** During my call: keep it in a small window and use the rest of the site (doc 18, the active caller). */
