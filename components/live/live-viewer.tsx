@@ -381,10 +381,11 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
                     ) : null
                   ) : (
                     <>
-                      {/* The app's top row: back (the same leave question as X) and Customer Support, which is hidden
+                      {/* The app's top row: back (during my call it minimises to the small window like the Minimise
+                          button, otherwise the same leave question as X) and Customer Support, which is hidden
                           during my own call (leaving the page mid-call goes through the call's own exit only). */}
                       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[max(8px,env(safe-area-inset-top))]">
-                        <button type="button" onClick={askLeave} aria-label="Back" className="pointer-events-auto -ml-1 flex h-9 w-9 items-center justify-center text-primary">
+                        <button type="button" onClick={inMyCall ? minimise : askLeave} aria-label="Back" className="pointer-events-auto -ml-1 flex h-9 w-9 items-center justify-center text-primary">
                           <ChevronLeft className="h-[26px] w-[26px]" strokeWidth={2.5} aria-hidden />
                         </button>
                         {!inMyCall ? (

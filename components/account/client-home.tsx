@@ -134,8 +134,13 @@ export function ClientHome({ firstName }: { firstName?: string }) {
 
   return (
     // Phones: the app's 16px between sections and 24 px above the first (the shell gives 8); desktop keeps its air.
+    // The free chat banner, when it comes first (child 1 is the desktop-only greeting), sits 12 px under the header
+    // like the app's, not 32 (boss, 2026-12-20).
     // `data-paper-cream`: the app's Home has a cream base under its paper (see AccountShell).
-    <div data-paper-cream className="flex w-full flex-col gap-4 max-lg:pt-4 lg:gap-11">
+    <div
+      data-paper-cream
+      className="flex w-full flex-col gap-4 max-lg:pt-4 lg:gap-11 max-lg:[&>[data-free-chat-strip]:nth-child(2)]:-mt-5"
+    >
       {/* Phones have no greeting, like the app (boss, 2026-12-18); desktop keeps its welcome banner. */}
       <WelcomeHero firstName={firstName} />
 

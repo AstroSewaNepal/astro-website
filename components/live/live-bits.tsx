@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Check, Heart } from 'lucide-react';
+import { Check, CheckCheck, Heart, X } from 'lucide-react';
 
 import { countdownTone, formatCountdown } from '@/lib/live/ui';
 
@@ -19,18 +19,37 @@ export function LiveToast({ toast, onDismiss }: { toast: LiveToastMessage; onDis
   }, [id, tone, onDismiss]);
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[max(72px,calc(env(safe-area-inset-top)+64px))] z-[95] flex justify-center px-4">
+      {/* The app's AlertToast: its "live" look (milky, rose outline) for notices, and its error look for problems. */}
       <button
         type="button"
         role="status"
         aria-live="polite"
         onClick={onDismiss}
         className={clsx(
-          'pointer-events-auto flex w-full max-w-[420px] flex-col gap-0.5 rounded-2xl px-4 py-3 text-left font-app shadow-lg',
-          toast.tone === 'good' ? 'bg-[#1f5130] text-white' : toast.tone === 'bad' ? 'bg-primary text-white' : 'bg-[#2b1b14]/95 text-white',
+          'pointer-events-auto flex w-full max-w-[420px] items-center gap-3 rounded-[38px] border p-3 text-left font-app shadow-lg',
+          tone === 'bad' ? 'border-[#FF3B3B] bg-[#FEECEF] text-[#4D4D4D]' : 'border-[#BE7B71] bg-[#F8F3DF] text-black',
         )}
       >
-        <span className="text-[15px] font-semibold">{toast.title}</span>
-        {toast.text ? <span className="text-[13px] text-white/85">{toast.text}</span> : null}
+        <span
+          aria-hidden
+          className={clsx(
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white',
+            tone === 'bad' ? 'bg-[#FF3B3B]' : 'bg-[#BE7B71]',
+          )}
+        >
+          {tone === 'bad' ? (
+            <X className="h-[18px] w-[18px]" strokeWidth={2.5} />
+          ) : tone === 'good' ? (
+            <CheckCheck className="h-[18px] w-[18px]" strokeWidth={2.5} />
+          ) : (
+            <span className="text-[18px] font-bold leading-none">!</span>
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-[15px] font-medium leading-5">{toast.title}</span>
+          {toast.text ? <span className="text-[12px] leading-4 opacity-70">{toast.text}</span> : null}
+        </span>
+        <X className="h-[18px] w-[18px] shrink-0" aria-hidden />
       </button>
     </div>
   );

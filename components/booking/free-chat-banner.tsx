@@ -72,6 +72,7 @@ export function FreeChatBanner({
 function PinnedStrip({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <div
+      data-free-chat-strip
       className={clsx(
         'max-lg:sticky max-lg:top-[var(--site-header-h,72px)] max-lg:z-30 max-lg:-mx-4 max-lg:px-4 max-lg:py-2',
         className,
