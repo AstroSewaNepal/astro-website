@@ -14,6 +14,7 @@ import {
   MicOffIcon,
   VideoCallIcon,
 } from '@/components/call/call-icons';
+import { MicPicker } from '@/components/call/mic-picker';
 import type { CallRequest } from '@/components/call/call-provider';
 import { platformOf } from '@/lib/call/media-check';
 import { formatCountdown } from '@/lib/chat/session';
@@ -315,6 +316,14 @@ export function CallScreen({
             </button>
           </div>
         ) : null}
+        {state.micNotice ? (
+          <p
+            role="status"
+            className="max-w-sm rounded-xl bg-black/60 px-3 py-2 text-center text-[13px] text-white/85"
+          >
+            {state.micNotice}
+          </p>
+        ) : null}
         {state.cameraProblem && !state.cameraOn ? (
           <p className="max-w-sm rounded-xl bg-black/60 px-3 py-2 text-center text-[13px] text-white/85">
             {state.cameraProblem}
@@ -451,12 +460,15 @@ function Controls({
     />
   );
   const mic = (
-    <Control
-      label={state.micOn ? 'Mute' : 'Unmute'}
-      pressed={!state.micOn}
-      onClick={() => void session.toggleMic()}
-      icon={state.micOn ? MicIcon : MicOffIcon}
-    />
+    <span className="relative">
+      <Control
+        label={state.micOn ? 'Mute' : 'Unmute'}
+        pressed={!state.micOn}
+        onClick={() => void session.toggleMic()}
+        icon={state.micOn ? MicIcon : MicOffIcon}
+      />
+      <MicPicker control={session} ready={state.micOn} className="absolute right-0 top-0" />
+    </span>
   );
   const end = <Control label="End" danger onClick={() => void session.end()} icon={EndCallIcon} />;
 

@@ -9,6 +9,16 @@ export const VIDEO_ZOOM_CLASS = 'object-contain [transform:scale(var(--live-zoom
 export const VIDEO_ZOOM_ALL_CLASS = 'object-contain [transform:scale(var(--live-zoom,1))]';
 
 /**
+ * Your own camera on a live screen (the parent must be positioned). Phones fill the area and crop the edges, the
+ * 1-to-1 call's plain recipe: with the measured zoom an iPhone showed its own picture small, with bars on every
+ * side. Desktop shows the whole picture.
+ */
+export const VIDEO_SELF_CLASS = 'absolute inset-0 h-full w-full object-cover lg:object-contain';
+/** The same in the small floating window, where desktop keeps the measured zoom. */
+export const VIDEO_SELF_ALL_CLASS =
+  'absolute inset-0 h-full w-full object-cover lg:object-contain lg:[transform:scale(var(--live-zoom,1))]';
+
+/**
  * The style that carries a live video's zoom. It follows the picture's own shape (a phone turning, a camera
  * switch) and the area's size (a call splitting the screen). Desktop layouts ignore it and show the whole picture
  * (VIDEO_ZOOM_CLASS); the small window uses it everywhere (VIDEO_ZOOM_ALL_CLASS).

@@ -28,6 +28,7 @@ import {
   type LiveDataMessage,
   type LiveGift,
 } from '@/lib/live/messages';
+import { MIC_MOVED_TEXT, MIC_REFUSED_TEXT, MIC_SILENT_TEXT, watchMicLoss } from '@/lib/call/mic-devices';
 import { liveMediaProblemText } from '@/lib/call/media-check';
 import { findOwnGift, type OwnGiftExpected } from '@/lib/live/gifts';
 import { classifyLiveError, liveRequestRefused, type LiveApi, type LiveQueueStatus } from '@/lib/live/api';
@@ -135,6 +136,11 @@ export interface LiveLocalTrack extends LiveTrack {
   unmute(): Promise<unknown>;
   stop(): void;
   restartTrack?: (options: { facingMode: 'user' | 'environment' }) => Promise<void>;
+  /** Audio: another microphone for the same track. */
+  setDeviceId?: (deviceId: string | { exact: string }) => Promise<boolean>;
+  mediaStreamTrack?: { getSettings(): { deviceId?: string } };
+  on?(event: string, listener: () => void): unknown;
+  off?(event: string, listener: () => void): unknown;
 }
 
 export interface LiveRemotePublication {
@@ -509,6 +515,33 @@ export class LiveSession {
     await this.publishMyTracks();
   }
 
+  /** Moves my microphone to another device (the picker on the mic button): the same track, nothing republished. */
+  async switchMic(deviceId: string): Promise<boolean> {
+    const track = this.myAudio;
+    if (!track?.setDeviceId) return false;
+    const before = this.micDeviceId();
+    try {
+      // "exact": asked for plainly, Chrome and Edge hand back the default microphone instead of the picked one.
+      if ((await track.setDeviceId({ exact: deviceId })) !== false) return true;
+    } catch {
+      // Falls through to going back.
+    }
+    // It could not be opened (Firefox asks about each new microphone, and "Not now" lands here; or the device is
+    // busy). LiveKit stops the old microphone BEFORE it opens the new one, so go back to it, or say we are silent.
+    try {
+      await track.setDeviceId(before ? { exact: before } : 'default');
+      if (this.myAudio === track) this.set({ notice: this.notice(MIC_REFUSED_TEXT) });
+    } catch {
+      await track.mute().catch(() => undefined);
+      if (this.myAudio === track) this.set({ micOn: false, notice: this.notice(MIC_SILENT_TEXT) });
+    }
+    return false;
+  }
+
+  micDeviceId(): string | undefined {
+    return this.myAudio?.mediaStreamTrack?.getSettings().deviceId;
+  }
+
   async toggleMic(): Promise<void> {
     const track = this.myAudio;
     if (!track || this.state.phase !== 'in-call') return;
@@ -692,7 +725,15 @@ export class LiveSession {
       return false;
     }
     this.myVideo = tracks.find(t => t.kind === 'video') ?? null;
-    this.myAudio = tracks.find(t => t.kind === 'audio') ?? null;
+    const mine = (this.myAudio = tracks.find(t => t.kind === 'audio') ?? null);
+    // The microphone in use went away mid-call: say so (it moved to the default one, or went silent).
+    watchMicLoss(mine, outcome => {
+      if (this.myAudio !== mine || this.ending) return;
+      this.set({
+        ...(outcome === 'silent' ? { micOn: false } : {}),
+        notice: this.notice(outcome === 'moved' ? MIC_MOVED_TEXT : MIC_SILENT_TEXT),
+      });
+    });
     if (!this.myVideo || !this.myAudio) {
       for (const t of tracks) t.stop();
       this.abortJoin(MEDIA_PROBLEM);

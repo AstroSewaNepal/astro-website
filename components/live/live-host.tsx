@@ -14,10 +14,11 @@ import { LIVE_ROOMS_KEY } from '@/components/live/live-feed';
 import { LiveGiftFloats } from '@/components/live/live-gift-floats';
 import { HostConfirmDialog, HostQueueDialog, HostViewersDialog } from '@/components/live/live-host-panels';
 import { LiveHostSetup } from '@/components/live/live-host-setup';
+import { MicPicker } from '@/components/call/mic-picker';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useHostSession } from '@/hooks/use-host-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
-import { useVideoZoom, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
+import { useVideoZoom, VIDEO_SELF_CLASS, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
 import type { LiveRoomSummary } from '@/lib/live/api';
 import { compactCount, livePath } from '@/lib/live/feed';
 import { liveHostApi } from '@/lib/live/host-api';
@@ -172,6 +173,7 @@ export function LiveHost({ me }: { me: Me }) {
         onContinue={() => (running ? void session.resume(toInfo(running)) : undefined)}
         onEndRunning={() => endRunning.mutate()}
         endingRunning={endRunning.isPending}
+        onCancel={desktop ? undefined : close}
       />
     ) : null;
   const actions = session && state && live ? (
@@ -205,7 +207,7 @@ export function LiveHost({ me }: { me: Me }) {
         {live && state ? (
           <HostHeader state={state} me={me} desktop={desktop} onViewers={() => setViewersOpen(true)} onMinimise={minimise} onClose={close} />
         ) : !ended ? (
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 pt-[max(12px,env(safe-area-inset-top))]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between p-3 pt-[max(12px,env(safe-area-inset-top))]">
             <span className="rounded-full bg-black/50 px-3 py-1.5 font-app text-[13px] font-semibold text-white">Camera preview</span>
             <button
               type="button"
@@ -220,8 +222,9 @@ export function LiveHost({ me }: { me: Me }) {
 
         {/* Phone: everything else sits over the video. */}
         {!desktop && before ? (
-          <div className="absolute inset-x-0 bottom-0 max-h-[82%] overflow-y-auto overscroll-contain p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-            {setup}
+          // The app's price window: a card in the middle of the dimmed camera preview.
+          <div className="absolute inset-0 flex flex-col overflow-y-auto overscroll-contain bg-black/65 px-6 pb-[max(24px,env(safe-area-inset-bottom))] max-[359px]:px-3 pt-[max(60px,calc(env(safe-area-inset-top)+48px))]">
+            <div className="m-auto w-full max-w-[380px]">{setup}</div>
           </div>
         ) : null}
         {!desktop && live && state ? (
@@ -350,7 +353,6 @@ export function LiveHost({ me }: { me: Me }) {
 function HostStage({ session, state, me }: { session: HostSession | null; state: HostState | null; me: Me }) {
   const selfVideo = useRef<HTMLVideoElement>(null);
   const callerVideo = useRef<HTMLVideoElement>(null);
-  const selfZoom = useVideoZoom(selfVideo);
   const callerZoom = useVideoZoom(callerVideo);
   // The caller's sound has its own place above the pages (live-host-runtime), so only the pictures are handed over.
   useEffect(() => {
@@ -371,8 +373,7 @@ function HostStage({ session, state, me }: { session: HostSession | null; state:
           autoPlay
           playsInline
           muted
-          style={selfZoom}
-          className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, state?.facing !== 'environment' && '-scale-x-100', !cameraOn && 'invisible')}
+          className={clsx(VIDEO_SELF_CLASS, state?.facing !== 'environment' && '-scale-x-100', !cameraOn && 'invisible')}
         />
         {hasCamera && !cameraOn ? (
           <Centered>
@@ -579,10 +580,13 @@ function HostActions({
     const flipOn = canFlip && state.cameraOn;
     return (
       <div className="flex flex-col items-center gap-1.5">
-        <button type="button" onClick={() => void session.toggleMic()} className={railItem} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
-          <span className={railCircle}>{glyph(state.micOn ? 'mic-on' : 'mic', !state.micOn)}</span>
-          Mic
-        </button>
+        <span className="relative">
+          <button type="button" onClick={() => void session.toggleMic()} className={railItem} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
+            <span className={railCircle}>{glyph(state.micOn ? 'mic-on' : 'mic', !state.micOn)}</span>
+            Mic
+          </button>
+          <MicPicker control={session} ready className="absolute -left-2 -top-1" />
+        </span>
         <button type="button" onClick={() => void session.toggleCamera()} className={railItem} aria-pressed={!state.cameraOn} aria-label={state.cameraOn ? 'Turn camera off' : 'Turn camera on'}>
           <span className={railCircle}>{glyph(state.cameraOn ? 'camera' : 'camera-off', !state.cameraOn)}</span>
           Camera
@@ -636,10 +640,13 @@ function HostActions({
           {shared ? 'Copied' : 'Share'}
         </button>
       ) : null}
-      <button type="button" onClick={() => void session.toggleMic()} className={item} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
-        <span className={clsx(circle, !state.micOn && off)}>{state.micOn ? <Mic className="h-6 w-6" aria-hidden /> : <MicOff className="h-6 w-6" aria-hidden />}</span>
-        Mic
-      </button>
+      <span className="relative">
+        <button type="button" onClick={() => void session.toggleMic()} className={item} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
+          <span className={clsx(circle, !state.micOn && off)}>{state.micOn ? <Mic className="h-6 w-6" aria-hidden /> : <MicOff className="h-6 w-6" aria-hidden />}</span>
+          Mic
+        </button>
+        <MicPicker control={session} ready className="absolute -right-2 -top-1" />
+      </span>
       <button type="button" onClick={() => void session.toggleCamera()} className={item} aria-pressed={!state.cameraOn} aria-label={state.cameraOn ? 'Turn camera off' : 'Turn camera on'}>
         <span className={clsx(circle, !state.cameraOn && off)}>
           {state.cameraOn ? <Video className="h-6 w-6" aria-hidden /> : <VideoOff className="h-6 w-6" aria-hidden />}

@@ -9,7 +9,7 @@ import { ReviewDialog } from '@/components/booking/review-dialog';
 import { Avatar, CountdownPill, LiveToast, type LiveToastMessage } from '@/components/live/live-bits';
 import { LiveEndCallDialog, useLiveCallGuards } from '@/components/live/live-my-call';
 import { useMiniDrag } from '@/hooks/use-mini-drag';
-import { useVideoZoom, VIDEO_ZOOM_ALL_CLASS } from '@/hooks/use-video-zoom';
+import { useVideoZoom, VIDEO_SELF_ALL_CLASS, VIDEO_ZOOM_ALL_CLASS } from '@/hooks/use-video-zoom';
 import type { LiveRoomSummary } from '@/lib/live/api';
 import { livePath } from '@/lib/live/feed';
 import type { LiveSession, LiveState } from '@/lib/live/session';
@@ -180,7 +180,7 @@ function CallerMini({
               playsInline
               muted
               style={selfZoom}
-              className={clsx('h-full w-full', VIDEO_ZOOM_ALL_CLASS, state.facing !== 'environment' && '-scale-x-100')}
+              className={clsx(VIDEO_SELF_ALL_CLASS, state.facing !== 'environment' && '-scale-x-100')}
             />
           </div>
 

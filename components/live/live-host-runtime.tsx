@@ -9,7 +9,7 @@ import { CountdownPill, LiveToast, type LiveToastMessage } from '@/components/li
 import { HostConfirmDialog } from '@/components/live/live-host-panels';
 import { useLiveCallGuards } from '@/components/live/live-my-call';
 import { useMiniDrag } from '@/hooks/use-mini-drag';
-import { useVideoZoom, VIDEO_ZOOM_ALL_CLASS } from '@/hooks/use-video-zoom';
+import { useVideoZoom, VIDEO_SELF_ALL_CLASS, VIDEO_ZOOM_ALL_CLASS } from '@/hooks/use-video-zoom';
 import { ASTROLOGER_LIVE_PATH } from '@/lib/astrologer/home';
 import { compactCount } from '@/lib/live/feed';
 import type { HostSession, HostState } from '@/lib/live/host-session';
@@ -121,7 +121,7 @@ function HostMini({ session, state }: { session: HostSession; state: HostState }
               playsInline
               muted
               style={selfZoom}
-              className={clsx('h-full w-full', VIDEO_ZOOM_ALL_CLASS, state.facing !== 'environment' && '-scale-x-100', !state.cameraOn && 'invisible')}
+              className={clsx(VIDEO_SELF_ALL_CLASS, state.facing !== 'environment' && '-scale-x-100', !state.cameraOn && 'invisible')}
             />
             {!state.cameraOn ? (
               <span className="absolute inset-0 flex items-center justify-center text-white/70">

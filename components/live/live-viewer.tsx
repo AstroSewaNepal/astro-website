@@ -35,7 +35,7 @@ import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { useLiveCallStandby } from '@/hooks/use-live-call-standby';
 import { useLiveSession } from '@/hooks/use-live-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
-import { useVideoZoom, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
+import { useVideoZoom, VIDEO_SELF_CLASS, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
 import { ACCOUNT_HOME } from '@/lib/auth/account';
 import { liveApi, type LiveRoomSummary } from '@/lib/live/api';
 import {
@@ -636,7 +636,6 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
   const selfVideo = useRef<HTMLVideoElement>(null);
   const hostZoom = useVideoZoom(hostVideo);
   const callerZoom = useVideoZoom(callerVideo);
-  const selfZoom = useVideoZoom(selfVideo);
   // The sound box lives above the pages (live-caller-runtime), so a call's voice never stops on the way.
   useEffect(() => {
     session?.setMediaElements({
@@ -683,8 +682,7 @@ function Stage({ session, state, room, me }: { session: LiveSession | null; stat
           autoPlay
           playsInline
           muted
-          style={selfZoom}
-          className={clsx('h-full w-full', VIDEO_ZOOM_CLASS, state?.facing !== 'environment' && '-scale-x-100', (!mine || !state?.cameraOn) && 'hidden')}
+          className={clsx(VIDEO_SELF_CLASS, state?.facing !== 'environment' && '-scale-x-100', (!mine || !state?.cameraOn) && 'hidden')}
         />
         {split && !(mine ? state?.cameraOn : state?.callerCameraOn) ? (
           <Centered>

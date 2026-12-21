@@ -11,6 +11,14 @@
 // - After leaving: POST /video-call/consultation/left, so the chat's call message shows ended or missed.
 // - A voice call becomes video when someone turns a camera on (the app offers "turn on video?").
 
+import {
+  MIC_MOVED_TEXT,
+  MIC_REFUSED_TEXT,
+  MIC_SILENT_TEXT,
+  watchMicLoss,
+  type MicTrackEvents,
+} from '@/lib/call/mic-devices';
+
 export type CallType = 'audio' | 'video';
 
 export type CallPhase =
@@ -45,6 +53,8 @@ export type CallState = {
   facing: 'user' | 'environment';
   /** The camera could not be started (blocked, missing, busy); the call goes on as voice. */
   cameraProblem: string | null;
+  /** The microphone in use was disconnected mid-call: what happened to the sound (shown until the mic is used again). */
+  micNotice: string | null;
   other: { present: boolean; micOn: boolean; cameraOn: boolean };
   /** The other person turned their camera on during a voice call (offer to turn ours on, like the app). */
   otherStartedVideo: boolean;
@@ -79,6 +89,7 @@ export interface CallParticipant {
 }
 
 export interface CallLocalParticipant extends CallParticipant {
+  /** Answers with the microphone's publication when turned on. */
   setMicrophoneEnabled(enabled: boolean): Promise<unknown>;
   setCameraEnabled(
     enabled: boolean,
@@ -93,6 +104,9 @@ export interface CallRoom {
   disconnect(): Promise<void>;
   startAudio(): Promise<void>;
   readonly canPlaybackAudio: boolean;
+  /** Another microphone for the call, and the one in use (the picker on the mic button). */
+  switchActiveDevice?(kind: 'audioinput', deviceId: string): Promise<boolean>;
+  getActiveDevice?(kind: 'audioinput'): string | undefined;
   readonly localParticipant: CallLocalParticipant;
   readonly remoteParticipants: Map<string, CallParticipant>;
 }
@@ -186,6 +200,7 @@ export class CallSession {
       cameraOn: false,
       facing: 'user',
       cameraProblem: null,
+      micNotice: null,
       other: { present: false, micOn: false, cameraOn: false },
       otherStartedVideo: false,
       audioBlocked: false,
@@ -262,7 +277,7 @@ export class CallSession {
 
     if (choices.mic !== false) {
       try {
-        await this.room.localParticipant.setMicrophoneEnabled(true);
+        this.watchMic(await this.room.localParticipant.setMicrophoneEnabled(true));
         this.set({ micOn: true });
       } catch {
         await this.finish('failed', MIC_PROBLEM);
@@ -272,12 +287,55 @@ export class CallSession {
     if (this.opts.callType === 'video' && choices.camera !== false) await this.turnCameraOn();
   }
 
+  /** The microphone in use went away mid-call: say so (it moved to the default one, or went silent). */
+  private watchMic(publication: unknown): void {
+    const track = (publication as { track?: MicTrackEvents } | undefined)?.track;
+    if (!track || track === this.watchedMic) return;
+    this.watchedMic = track;
+    watchMicLoss(track, outcome => {
+      if (this.ending || this.watchedMic !== track) return;
+      this.set(outcome === 'silent' ? { micOn: false, micNotice: MIC_SILENT_TEXT } : { micNotice: MIC_MOVED_TEXT });
+    });
+  }
+  private watchedMic: MicTrackEvents | null = null;
+
+  /** Moves the call to another microphone (the picker on the mic button) without restarting it. */
+  async switchMic(deviceId: string): Promise<boolean> {
+    if (!this.room?.switchActiveDevice || !this.live()) return false;
+    const room = this.room;
+    const switchTo = (id: string) => room.switchActiveDevice?.('audioinput', id) ?? Promise.resolve(false);
+    const before = this.micDeviceId() ?? 'default';
+    try {
+      if ((await switchTo(deviceId)) !== false) {
+        this.set({ micNotice: null });
+        return true;
+      }
+    } catch {
+      // Falls through to going back.
+    }
+    // It could not be opened (Firefox asks about each new microphone, and "Not now" lands here; or the device is
+    // busy). LiveKit stops the old microphone BEFORE it opens the new one, so go back to it, or say we are silent.
+    try {
+      await switchTo(before);
+      if (!this.ending) this.set({ micNotice: MIC_REFUSED_TEXT });
+    } catch {
+      await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      if (!this.ending) this.set({ micOn: false, micNotice: MIC_SILENT_TEXT });
+    }
+    return false;
+  }
+
+  micDeviceId(): string | undefined {
+    return this.room?.getActiveDevice?.('audioinput');
+  }
+
   async toggleMic(): Promise<void> {
     if (!this.room || !this.live()) return;
     const next = !this.state.micOn;
     try {
-      await this.room.localParticipant.setMicrophoneEnabled(next);
-      this.set({ micOn: next });
+      const publication = await this.room.localParticipant.setMicrophoneEnabled(next);
+      if (next) this.watchMic(publication);
+      this.set({ micOn: next, micNotice: null });
     } catch {
       if (next) this.set({ error: MIC_PROBLEM });
     }

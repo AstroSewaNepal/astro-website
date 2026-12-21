@@ -13,6 +13,7 @@
 //   purpose; the one exception is the watchdog for a caller video that never arrives.
 // - Chat and gifts are saved to the room's metadata by the host, in the app's shape, for late joiners.
 
+import { watchMicLoss } from '@/lib/call/mic-devices';
 import { liveMediaProblemText } from '@/lib/call/media-check';
 import {
   decodeLiveMessage,
@@ -310,6 +311,14 @@ export class HostSession {
       this.callLock = lock;
       this.myVideo = video;
       this.myAudio = audio;
+      // The microphone in use went away mid-stream: say so (it moved to the default one, or went silent).
+      watchMicLoss(audio, outcome => {
+        if (this.myAudio !== audio || this.ending) return;
+        this.set({
+          ...(outcome === 'silent' ? { micOn: false } : {}),
+          notice: this.notice('Microphone disconnected', outcome === 'moved' ? 'Now using your default microphone' : 'Reconnect it or choose another microphone, then unmute'),
+        });
+      });
       const selfVideo = this.elements.selfVideo;
       if (selfVideo) video.attach(selfVideo);
       this.set({ phase: 'preview', micOn: true, cameraOn: true });
@@ -419,6 +428,33 @@ export class HostSession {
   }
 
   // ---- During the stream ----
+
+  /** Moves my microphone to another device (the picker on the mic button): the same track, nothing republished. */
+  async switchMic(deviceId: string): Promise<boolean> {
+    const track = this.myAudio;
+    if (!track?.setDeviceId) return false;
+    const before = this.micDeviceId();
+    try {
+      // "exact": asked for plainly, Chrome and Edge hand back the default microphone instead of the picked one.
+      if ((await track.setDeviceId({ exact: deviceId })) !== false) return true;
+    } catch {
+      // Falls through to going back.
+    }
+    // It could not be opened (Firefox asks about each new microphone, and "Not now" lands here; or the device is
+    // busy). LiveKit stops the old microphone BEFORE it opens the new one, so go back to it, or say we are silent.
+    try {
+      await track.setDeviceId(before ? { exact: before } : 'default');
+      if (this.myAudio === track) this.set({ notice: this.notice('Microphone not changed', 'That microphone could not be used') });
+    } catch {
+      await track.mute().catch(() => undefined);
+      if (this.myAudio === track) this.set({ micOn: false, notice: this.notice('Microphone is off', 'Choose another microphone, then unmute') });
+    }
+    return false;
+  }
+
+  micDeviceId(): string | undefined {
+    return this.myAudio?.mediaStreamTrack?.getSettings().deviceId;
+  }
 
   async toggleMic(): Promise<void> {
     const track = this.myAudio;

@@ -7,6 +7,7 @@ import { Loader2, Mic, MicOff, PhoneOff, SwitchCamera, Video, VideoOff } from 'l
 
 import { useCalls } from '@/components/call/call-provider';
 import type { LiveCallKind } from '@/lib/call/live-block';
+import { MicPicker } from '@/components/call/mic-picker';
 import { keepScreenOn } from '@/lib/call/wake-lock';
 import { callTypeTitle, turnTimeText } from '@/lib/live/call-slot';
 import type { LiveSession, LiveState } from '@/lib/live/session';
@@ -184,12 +185,15 @@ export function LiveCallControls({
   const off = 'border-[#A5A5A5] bg-[#E6E1D8] text-[#9B9B9B]';
   return (
     <>
-      <button type="button" onClick={() => void session.toggleMic()} className={item} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
-        <span className={clsx(circle, !state.micOn && off)}>
-          {state.micOn ? <Mic className="h-6 w-6" aria-hidden /> : <MicOff className="h-6 w-6" aria-hidden />}
-        </span>
-        Mic
-      </button>
+      <span className="relative">
+        <button type="button" onClick={() => void session.toggleMic()} className={item} aria-pressed={!state.micOn} aria-label={state.micOn ? 'Mute microphone' : 'Unmute microphone'}>
+          <span className={clsx(circle, !state.micOn && off)}>
+            {state.micOn ? <Mic className="h-6 w-6" aria-hidden /> : <MicOff className="h-6 w-6" aria-hidden />}
+          </span>
+          Mic
+        </button>
+        <MicPicker control={session} ready className={row ? 'absolute -right-2 -top-1' : 'absolute -left-2 -top-1'} />
+      </span>
       <button type="button" onClick={() => void session.toggleCamera()} className={item} aria-pressed={!state.cameraOn} aria-label={state.cameraOn ? 'Turn camera off' : 'Turn camera on'}>
         <span className={clsx(circle, !state.cameraOn && off)}>
           {state.cameraOn ? <Video className="h-6 w-6" aria-hidden /> : <VideoOff className="h-6 w-6" aria-hidden />}
