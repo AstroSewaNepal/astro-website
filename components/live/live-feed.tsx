@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useHeaderSearch } from '@/lib/header-search';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { liveApi, type LiveRoomSummary } from '@/lib/live/api';
@@ -18,6 +17,7 @@ import {
 } from '@/lib/live/feed';
 import { FreeChatBanner } from '@/components/booking/free-chat-banner';
 import { EmptyState } from '@/components/shared/empty-state';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 export const LIVE_ROOMS_KEY = ['live', 'rooms'] as const;
 
@@ -61,20 +61,9 @@ export function LiveFeed() {
       </h1>
 
       {rooms.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : rooms.isError && !shown.length ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>Could not load live streams.</p>
-          <button
-            type="button"
-            onClick={() => rooms.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void rooms.refetch()} />
       ) : !shown.length && query && order.shown.length ? (
         <EmptyState title="No live astrologers match your search" description="Try a different name." />
       ) : !shown.length ? (

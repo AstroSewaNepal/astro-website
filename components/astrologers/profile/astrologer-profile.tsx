@@ -56,6 +56,7 @@ import { packagesPath } from '@/lib/booking/packages';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
 import { ChipRow } from '@/components/shared/chip-row';
 import { TierIcon } from '@/components/astrologers/tier-icon';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 /** The app's initials (AstrologerAvatar): the first letters of up to two words. */
 const initials = (fullName: string) =>
@@ -115,23 +116,12 @@ export function AstrologerProfile({
   }
   if (profile.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-        <p>We could not load this profile.</p>
-        <button
-          type="button"
-          onClick={() => profile.refetch()}
-          className="mt-2 text-primary underline"
-        >
-          Try again
-        </button>
-      </div>
+      <DesignError onRetry={() => void profile.refetch()} />
     );
   }
   if (!profile.data) {
     return (
-      <div className="flex justify-center py-20" role="status" aria-label="Loading">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <DesignLoading />
     );
   }
 

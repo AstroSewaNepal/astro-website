@@ -40,6 +40,7 @@ import {
 } from '@/lib/astrologer/packages';
 
 import { OfferFormDialog, type OfferKind } from './offer-form-dialog';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 const TABS: { id: PackageTab; label: string }[] = [
   { id: 'perSession', label: 'Per Session' },
@@ -255,20 +256,9 @@ export function ManagePackages({ initialTab }: { initialTab: PackageTab }) {
       ) : null}
 
       {!userId || !isResolved || active.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : active.isError ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load your {isPackages ? 'packages' : 'plans'}.</p>
-          <button
-            type="button"
-            onClick={() => active.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void active.refetch()} />
       ) : (isPackages ? packageList : planList).length === 0 ? (
         <EmptyState
           title={isPackages ? 'No packages yet' : 'No subscription plans yet'}

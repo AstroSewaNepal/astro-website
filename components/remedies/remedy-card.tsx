@@ -22,6 +22,9 @@ export function RemedyCard({
   const paths = useRemedyPaths();
   const price = remedyPrice(remedy);
   const image = cardImage(remedy.media);
+  const priceNow = moneyLabel(price.currency, price.value);
+  // "NPR 16,000" without the "NPR ": the same number format, no currency.
+  const priceOld = price.full !== null ? moneyLabel(price.currency, price.full).replace(/^\S+\s/, '') : null;
   // Products the admin adds have no astrologer: they're Astro Sewa's own (boss, 2026-12-17).
   const seller = `by ${remedy.astrologer?.astrologerName || 'Astro Sewa'}`;
   const about = line === 'seller' ? seller : remedy.subtitle?.trim() || seller;
@@ -75,15 +78,15 @@ export function RemedyCard({
           </p>
         </div>
         <div aria-hidden className="h-px bg-[#BE7B71]/50" />
-        <p className="flex flex-wrap items-center justify-between gap-x-2">
-          {price.full !== null ? (
-            <s className="font-raleway text-[14px] leading-4 text-[#7F7F7F] @max-[170px]:text-[12px] @max-[150px]:text-[10px]">
-              {moneyLabel(price.currency, price.full)}
-            </s>
-          ) : null}
-          <span className="ml-auto text-[16px] font-semibold leading-[22px] text-app-primary-800">
-            {moneyLabel(price.currency, price.value)}
-          </span>
+        {/* Both prices always share one line (boss, 2026-12-21) and neither is ever cut off: the text is 16px when
+            it fits, and shrinks with the card's width and the number of characters when it doesn't (measured: a
+            character of the real price is about 0.58 of the font size wide, of the old one 0.52; 10px = the gap). The old price goes without its currency to leave the real one room. */}
+        <p
+          style={{ '--price-ems': priceNow.length * 0.58 + (priceOld ? priceOld.length * 0.85 * 0.52 : 0) } as React.CSSProperties}
+          className="flex items-baseline justify-between gap-x-2 whitespace-nowrap text-[length:min(16px,max(9px,calc((100cqw-10px)/var(--price-ems))))] leading-[22px]"
+        >
+          {priceOld ? <s className="font-raleway text-[0.85em] text-[#7F7F7F]">{priceOld}</s> : null}
+          <span className="ml-auto font-semibold text-app-primary-800">{priceNow}</span>
         </p>
         <div className="relative z-[1] mt-auto">
           <CartControls remedy={remedy} variant="card" />

@@ -30,6 +30,7 @@ import {
 } from '@/lib/astro-reports/reports';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useHeaderSearch } from '@/lib/header-search';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 const AVATAR = {
   male: '/images/astro-reports/male.png',
@@ -185,24 +186,13 @@ function ReportList({ tab, query }: { tab: ReportTab; query: string }) {
 
   if (list.isPending) {
     return (
-      <div className="flex justify-center py-20" role="status" aria-label="Loading">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <DesignLoading />
     );
   }
 
   if (list.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-        <p>We could not load your reports.</p>
-        <button
-          type="button"
-          onClick={() => list.refetch()}
-          className="mt-2 text-primary underline"
-        >
-          Try again
-        </button>
-      </div>
+      <DesignError onRetry={() => void list.refetch()} />
     );
   }
 
@@ -218,7 +208,7 @@ function ReportList({ tab, query }: { tab: ReportTab; query: string }) {
         }
         description={
           query
-            ? undefined
+            ? 'Try a different name.'
             : tab === 'kundali'
               ? 'Every kundali you make while logged in is saved here.'
               : 'Every match making you do while logged in is saved here.'

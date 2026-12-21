@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import {
@@ -18,6 +17,7 @@ import { ApprovalWelcome } from './approval-welcome';
 import { AstrologerSignupForm } from './astrologer-signup-form';
 import { OnboardingStatusView } from './onboarding-status-view';
 import { SignOutButton } from './sign-out-button';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 /**
  * The astrologer area opens only for an approved (active) account, like the app's astrologer-role layout.
@@ -47,24 +47,13 @@ export function AstrologerGate({ children }: { children: React.ReactNode }) {
 
   if (me.isPending || (id && status.isPending)) {
     return (
-      <div className="flex flex-1 justify-center py-24" role="status" aria-label="Loading">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <DesignLoading />
     );
   }
   if (me.isError || status.isError) {
     return (
       <OnboardingFrame>
-        <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
-          <p>We could not load your account.</p>
-          <button
-            type="button"
-            onClick={() => (me.isError ? me.refetch() : status.refetch())}
-            className="mt-3 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void (me.isError ? me.refetch() : status.refetch())} />
       </OnboardingFrame>
     );
   }

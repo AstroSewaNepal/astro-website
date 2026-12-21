@@ -31,6 +31,7 @@ import {
 } from '@/lib/booking/packages';
 import { signInAgainPath } from '@/lib/auth/account';
 import { EmptyState } from '@/components/shared/empty-state';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 const TABS: { id: PackageTab; label: string }[] = [
   { id: 'perSession', label: 'Per Session' },
@@ -155,23 +156,17 @@ export function PackagesScreen({
       {/* Phones: the one part that scrolls. */}
       <div className="min-h-0 flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain">
         {!isResolved || active.isPending ? (
-          <div className="flex justify-center py-20" role="status" aria-label="Loading">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <DesignLoading />
         ) : active.isError ? (
-          <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-            <p>We could not load the {tab === 'perSession' ? 'packages' : 'plans'}.</p>
-            <button
-              type="button"
-              onClick={() => active.refetch()}
-              className="mt-2 text-primary underline"
-            >
-              Try again
-            </button>
-          </div>
+          <DesignError onRetry={() => void active.refetch()} />
         ) : list.length === 0 ? (
           <EmptyState
             title={tab === 'perSession' ? 'No packages yet' : 'No subscription plans yet'}
+            description={
+              tab === 'perSession'
+                ? 'This astrologer has not added any packages yet.'
+                : 'This astrologer has not added any subscription plans yet.'
+            }
           />
         ) : tab === 'perSession' ? (
           <ul className="grid gap-2 lg:grid-cols-2 lg:gap-5 xl:grid-cols-3">

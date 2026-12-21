@@ -1,8 +1,10 @@
 import { RotateCw } from 'lucide-react';
 import clsx from 'clsx';
 
-// The Remedies design's full-page states (boss's Figma "Error State" and "Loading State", 2026-12-18): a line
-// drawing, a title, one or two lines under it, and "Try Again" or three dots.
+// The design's full-page states (boss's Figma "Error State" and "Loading State", 2026-12-18): a line drawing, a
+// title, one or two lines under it, and "Try Again" or three dots. Made for Remedies; since 2026-12-21 every web
+// app screen's first load and load failure use them (boss). The drawings are small files (one flat colour, 2x the
+// shown size: 19 KB and 6 KB) and the browser keeps them after the first screen.
 
 function Frame({
   art,
@@ -49,7 +51,8 @@ export function DesignLoading({
   className?: string;
 }) {
   return (
-    <div role="status" aria-label="Loading">
+    // Shows after a short wait, so a fast load doesn't flash the big drawing (design-state-in, globals.css).
+    <div role="status" aria-label="Loading" className="motion-safe:animate-[design-state-in_0.2s_ease-out_0.3s_both]">
       <Frame art="loading" title="Fetching your data" text={text} className={className}>
         <div className="flex items-center gap-2" aria-hidden>
           {[0, 1, 2].map(i => (

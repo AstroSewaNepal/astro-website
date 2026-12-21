@@ -301,6 +301,24 @@ export function ShareRemedyButton({
   );
 }
 
+/** Desktop's "Go to Cart (n)": a button at the end of the search row, there once the cart has something (boss, 2026-12-21). */
+export function GoToCartButton() {
+  const { isClient, count } = useRemedyCart();
+  if (!isClient || count === 0) return null;
+  return (
+    <Link
+      href={CART_PATH}
+      className="ml-auto hidden h-11 shrink-0 items-center gap-2 rounded-full bg-app-primary-800 px-6 font-raleway text-[16px] font-medium text-app-secondary transition-opacity hover:opacity-90 lg:flex"
+    >
+      <CartIcon className="h-[18px] w-[18px]" />
+      Go to Cart
+      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-app-secondary px-1 font-app text-[11px] leading-[14px] text-app-primary-800">
+        {count}
+      </span>
+    </Link>
+  );
+}
+
 /**
  * A floating "Go to Cart (n)" bar over a category's products on phones, as the app's (its large button: 58px,
  * Raleway 20/26). Fixed a little above the tabs, so it never scrolls away with the page (boss, 2026-12-18; it was

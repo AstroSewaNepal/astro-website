@@ -138,6 +138,21 @@ html:has([data-account-shell]),
 html:has([data-account-shell]) body {
   overscroll-behavior-y: none;
 }
+/* The full-page loading drawing fades in after a short wait (components/remedies/remedy-states.tsx). */
+@keyframes design-state-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* The web app's pages don't pinch-zoom or double-tap-zoom, like the app (boss, 2026-12-21): scrolling both ways
+   stays. iPhones ignore the viewport tag's zoom lock, but follow this. Public pages (blog, landing) keep zoom, and
+   a chat photo opens in its own tab to be zoomed. */
+html:has([data-account-shell]) {
+  touch-action: pan-x pan-y;
+}
 /* Sideways rows (gifts, long names sliding, chip rows) stop at their ends too instead of bouncing on their own; the
    root rule above doesn't reach inner scrollers. Base layer, so an overscroll-* utility still wins. */
 @layer base {

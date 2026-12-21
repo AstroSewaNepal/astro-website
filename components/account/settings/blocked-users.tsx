@@ -9,6 +9,7 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { safeImageUrl } from '@/lib/chat/messages';
 import { BLOCKED_LIST_KEY, BLOCKS_KEY, type BlockedUser } from '@/lib/moderation';
 import { EmptyState } from '@/components/shared/empty-state';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 /** The app loads one page of this size (BlockedUsersScreen). */
 const LIMIT = 100;
@@ -55,20 +56,9 @@ export function BlockedUsers() {
         </p>
       ) : null}
       {list.isPending ? (
-        <div className="flex justify-center py-16" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : list.isError ? (
-        <div className="py-16 text-center text-[17px] text-app-primary-900">
-          <p>Could not load blocked users.</p>
-          <button
-            type="button"
-            onClick={() => list.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void list.refetch()} />
       ) : !users.length ? (
         <EmptyState
           title="You haven't blocked anyone"

@@ -32,6 +32,7 @@ import { DialCodeSelect } from '@/components/ui/dial-code-select';
 import { OptionSelect } from '@/components/shared/option-select';
 
 import { SignOutButton } from './sign-out-button';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 type NewImage = { id: string; file: File; preview: string };
 type TagType = 'skill' | 'expertise' | 'language';
@@ -93,23 +94,12 @@ export function AstrologerSignupForm({
 
   if (details.isPending || tags.isPending) {
     return (
-      <div className="flex justify-center py-20" role="status" aria-label="Loading">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <DesignLoading />
     );
   }
   if (details.isError || tags.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-        <p>We could not load {mode === 'edit' ? 'your profile' : 'the sign-up form'}.</p>
-        <button
-          type="button"
-          onClick={() => (details.isError ? details.refetch() : tags.refetch())}
-          className="mt-3 text-primary underline"
-        >
-          Try again
-        </button>
-      </div>
+      <DesignError onRetry={() => void (details.isError ? details.refetch() : tags.refetch())} />
     );
   }
   return (

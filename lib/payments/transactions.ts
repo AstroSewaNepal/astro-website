@@ -129,7 +129,13 @@ export type TransactionView = {
   /** ISO time shown on the card: the session time, when the gift was sent, when it was paid. */
   at: string;
   status: { key: string; label: string } | null;
+  /** The card's rows (the design's order card): what was paid for, each with its price. */
+  lines: TransactionLine[];
+  /** A remedy order's tracking number: the card's "Order ID". Other payments show their own id there. */
+  orderId: string | null;
 };
+
+export type TransactionLine = { name: string; note: string | null; price: string };
 
 /** One card of the app's TransactionCard, as plain text. Null for a row it can't show. */
 export function transactionView(t: Transaction): TransactionView | null {
@@ -143,7 +149,7 @@ export function transactionView(t: Transaction): TransactionView | null {
 
   if (t.type === 'consultation' && t.consultation) {
     const c = t.consultation;
-    return {
+    return oneLine({
       ...base,
       title: c.astrologerName || 'Astrologer',
       subtitle: c.packageType
@@ -154,13 +160,13 @@ export function transactionView(t: Transaction): TransactionView | null {
       amount: `${c.currency} ${Math.round(c.amount)}`,
       at: c.scheduledStartAt ?? t.createdAt,
       status: status(c.status),
-    };
+    });
   }
   if (t.type === 'gift' && t.gift) {
     const g = t.gift;
     // Free gifts come back labelled as a Khalti payment of 0 (the backend's fallback method): show them as free.
     const free = g.amount === 0;
-    return {
+    return oneLine({
       ...base,
       ...(free ? { method: 'free', methodLabel: 'Free' } : {}),
       title: g.giftTitle || 'Gift',
@@ -168,18 +174,18 @@ export function transactionView(t: Transaction): TransactionView | null {
       amount: free ? 'Free' : `${g.currency} ${g.amount.toFixed(2)}`,
       at: g.sentAt ?? t.createdAt,
       status: null,
-    };
+    });
   }
   if (t.type === 'live' && t.live) {
     const l = t.live;
-    return {
+    return oneLine({
       ...base,
       title: l.astrologerName || 'Astrologer',
       subtitle: LIVE_CALL_LABEL[l.callType ?? ''] ?? 'Live Call',
       amount: `${l.currency} ${Math.round(l.amount)}`,
       at: l.paidAt ?? t.createdAt,
       status: null,
-    };
+    });
   }
   if (t.type === 'remedy' && t.remedy) {
     const r = t.remedy;
@@ -188,16 +194,34 @@ export function transactionView(t: Transaction): TransactionView | null {
     const total =
       items.reduce((sum, i) => sum + i.discountedPrice * i.quantity, 0) +
       (r.totalDeliveryCharge ?? 0);
+    const currency = items[0]?.currency ?? 'NPR';
+    const lines: TransactionLine[] = items.map(i => ({
+      name: i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name,
+      note: null,
+      price: `${i.currency} ${Math.round(i.discountedPrice * i.quantity)}`,
+    }));
+    if (r.totalDeliveryCharge) {
+      lines.push({ name: 'Delivery charge', note: null, price: `${currency} ${Math.round(r.totalDeliveryCharge)}` });
+    }
+    const title = items.map(i => i.name).join(', ') || 'Remedy order';
+    const amount = `${currency} ${Math.round(total)}`;
     return {
       ...base,
-      title: items.map(i => i.name).join(', ') || 'Remedy order',
+      title,
       subtitle: r.trackingNumber ? `Order ${r.trackingNumber}` : null,
-      amount: `${items[0]?.currency ?? 'NPR'} ${Math.round(total)}`,
+      amount,
       at: t.createdAt,
       status: status(r.status ?? 'placed'),
+      lines: lines.length ? lines : [{ name: title, note: null, price: amount }],
+      orderId: r.trackingNumber || null,
     };
   }
   return null;
+}
+
+/** A payment for one thing (a consultation, a gift, a live call): its card has the one row. */
+function oneLine(view: Omit<TransactionView, 'lines' | 'orderId'>): TransactionView {
+  return { ...view, lines: [{ name: view.title, note: view.subtitle, price: view.amount }], orderId: null };
 }
 
 /** "08 Nov 2026 · 10:15 AM", in the viewer's time zone. */

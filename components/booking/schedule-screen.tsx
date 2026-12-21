@@ -66,6 +66,7 @@ import {
 } from '@/lib/booking/subscriptions';
 import { RescheduleReasonDialog } from '@/components/booking/reschedule-reason-dialog';
 import { rebookApiPath } from '@/lib/payments/rebook';
+import { DesignLoading } from '@/components/remedies/remedy-states';
 
 const noSubscribe = () => () => {};
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kathmandu';
@@ -882,9 +883,7 @@ function FreeChatClosed({
 
 function Spinner() {
   return (
-    <div className="flex justify-center py-20" role="status" aria-label="Loading">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-    </div>
+    <DesignLoading />
   );
 }
 

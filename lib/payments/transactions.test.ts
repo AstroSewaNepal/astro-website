@@ -50,6 +50,8 @@ describe('transactionView', () => {
       amount: 'NPR 549',
       at: '2026-11-09T04:30:00.000Z',
       status: { key: 'CONFIRMED', label: 'Confirmed' },
+      orderId: null,
+      lines: [{ name: 'Rowisee', note: 'Basic · 15 min', price: 'NPR 549' }],
     });
   });
 
@@ -73,6 +75,12 @@ describe('transactionView', () => {
       title: 'Rudraksha, Yantra',
       amount: 'NPR 1350',
       status: { label: 'In Transit' },
+      orderId: 'TRK-1',
+      lines: [
+        { name: 'Rudraksha × 2', note: null, price: 'NPR 1000' },
+        { name: 'Yantra', note: null, price: 'NPR 250' },
+        { name: 'Delivery charge', note: null, price: 'NPR 100' },
+      ],
     });
   });
 

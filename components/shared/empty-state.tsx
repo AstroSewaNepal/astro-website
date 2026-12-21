@@ -12,7 +12,8 @@ export function EmptyState({
   className,
 }: {
   title: React.ReactNode;
-  description?: React.ReactNode;
+  /** Always given: every empty page has a line under the picture (boss, 2026-12-21). */
+  description: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -31,9 +32,7 @@ export function EmptyState({
         height={155}
         className="h-[150px] w-auto object-contain"
       />
-      {description ? (
-        <p className="max-w-[380px] text-[17px] font-semibold text-primary">{description}</p>
-      ) : null}
+      <p className="max-w-[380px] text-[17px] font-semibold text-primary">{description}</p>
       {children}
     </div>
   );

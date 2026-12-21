@@ -84,6 +84,7 @@ import {
   solidButton,
 } from '@/components/booking/consultation-card-parts';
 import { useHeaderSearch } from '@/lib/header-search';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -349,23 +350,14 @@ export function MyConsultations({
       <div className="max-lg:pt-4">
         <WaitingPackages />
         {loading ? (
-          <div className="flex justify-center py-20" role="status" aria-label="Loading">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <DesignLoading />
         ) : failed ? (
-          <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-            <p>We could not load your consultations.</p>
-            <button
-              type="button"
-              onClick={() => {
-                if (listTab) void list.refetch();
-                if (filter) void plans.refetch();
-              }}
-              className="mt-2 text-primary underline"
-            >
-              Try again
-            </button>
-          </div>
+          <DesignError
+            onRetry={() => {
+              if (listTab) void list.refetch();
+              if (filter) void plans.refetch();
+            }}
+          />
         ) : empty ? (
           <EmptyState
             title={

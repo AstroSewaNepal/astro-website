@@ -70,6 +70,7 @@ import {
 } from '@/lib/booking/subscriptions';
 import { chatPath } from '@/lib/chat/messages';
 import { useHeaderSearch } from '@/lib/header-search';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 const SEARCH_DELAY_MS = 400;
 /** Upcoming: soonest first; Completed is history: latest first (as the client's list). */
@@ -315,20 +316,9 @@ export function AstrologerConsultations({
         </div>
       ) : null}
       {loading ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : failed ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load your consultations.</p>
-          <button
-            type="button"
-            onClick={() => void (onPlans ? plans.refetch() : list.refetch())}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void (onPlans ? plans.refetch() : list.refetch())} />
       ) : empty && onPlans ? (
         <EmptyState
           title={

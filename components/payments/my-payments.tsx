@@ -2,15 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { Check, Copy, CreditCard, Loader2, Search, X } from 'lucide-react';
+import Link from 'next/link';
+import { Check, Copy, EllipsisVertical, Flag, Loader2, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import {
   TRANSACTION_FILTERS,
   type TransactionFilter,
-  type TransactionKind,
   type TransactionsPage,
   type TransactionView,
   nextTransactionsPage,
@@ -23,22 +30,11 @@ import { useHeaderSearch } from '@/lib/header-search';
 
 const SEARCH_DELAY_MS = 400;
 
-const KIND_STYLE: Record<TransactionKind, string> = {
-  consultation: 'bg-app-secondary-100 text-app-secondary-500',
-  remedy: 'bg-app-accent-100 text-app-primary-700',
-  gift: 'bg-app-primary-100 text-primary',
-  live: 'bg-app-green/10 text-app-green',
-};
-
-const STATUS_STYLE: Record<string, string> = {
-  PENDING: 'bg-app-accent-100 text-app-primary-700',
-  CONFIRMED: 'bg-app-secondary-100 text-app-secondary-500',
-  COMPLETED: 'bg-app-green/10 text-app-green',
-  CANCELLED: 'bg-app-primary-50 text-app-angry-500',
-  placed: 'bg-primary text-white',
-  in_transit: 'bg-app-secondary-100 text-app-secondary-500',
-  delivered: 'bg-app-green/10 text-app-green',
-};
+/** Where the card's Report goes (the app's: its report button opens Customer Support). */
+const SUPPORT_PATH = '/client/support';
+// The card's menu is drawn outside the page, so it carries the app font and colours itself.
+const MENU_CONTENT = 'min-w-40 border-[#e8ddd0] bg-[#F8F3DF] p-2 font-app';
+const MENU_ITEM = 'gap-2 text-[15px] font-semibold text-[#611508] focus:bg-[#efe4d2] focus:text-[#611508]';
 
 /** The app's My Payments: every payment (consultations, remedies, gifts, live calls), searchable and filterable. */
 export function MyPayments({ initialType = 'all' }: { initialType?: TransactionFilter }) {
@@ -148,27 +144,16 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
       </div>
 
       {list.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : list.isError ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load your payments.</p>
-          <button
-            type="button"
-            onClick={() => list.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void list.refetch()} />
       ) : cards.length === 0 ? (
         // The app's wording (TransactionHistoryList) when nothing is filtered.
         <EmptyState
           title={search || filtered ? 'No payments match your search.' : 'No Transactions Yet'}
           description={
             search || filtered
-              ? undefined
+              ? 'Try a different search or filter.'
               : 'Your consultations, remedy orders, and gifts will appear here.'
           }
         />
@@ -200,75 +185,99 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
 }
 
 /**
- * `id` is the payment's own id: the same "Transaction ID" the astrologer sees on the earning, and what support looks
- * up. The app's card doesn't show it (web only, asked by Rabin 2026-12-13).
+ * The design's order card (Figma "Transaction History", boss 2026-12-21) for every kind of payment: the id and the
+ * time on top, what was paid for with its price, then the total and the status. Our own content stays in it: the
+ * kind and the payment method beside the status, and the id can be copied.
+ * `id` is the payment's own id: the same "Transaction ID" the astrologer sees on the earning, and what support
+ * looks up. A remedy order shows its tracking number on top instead, and keeps the payment id in the menu.
  */
 function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
+  const shownId = view.orderId ?? id;
+  const idLabel = view.orderId ? 'Order ID' : 'Transaction ID';
+  const [date, time] = transactionTime(view.at).split(' · ');
   return (
-    <article className="flex h-full flex-col gap-3 rounded-2xl bg-app-secondary p-4 font-app">
-      <div className="flex items-center gap-2">
-        <span
-          className={clsx(
-            'rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
-            KIND_STYLE[view.kind],
-          )}
-        >
-          {view.kindLabel}
-        </span>
-        <span className="flex items-center gap-1 rounded-full border border-app-primary-400 px-2.5 py-0.5 text-[12px] font-semibold text-app-dark">
-          {view.method === 'esewa' ? (
-            // eslint-disable-next-line @next/next/no-img-element -- static logo
-            <img src="/images/payments/esewa.webp" alt="" width={14} height={14} />
-          ) : view.method === 'hbl' ? (
-            <CreditCard className="h-3.5 w-3.5" aria-hidden />
-          ) : null}
-          {view.method === 'fonepay' ? (
-            <span>
-              <span className="text-app-neutral-800">fone</span>
-              <span className="text-app-angry-500">pay</span>
-            </span>
-          ) : (
-            view.methodLabel
-          )}
-        </span>
-      </div>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="line-clamp-2 text-[17px] font-semibold text-primary">{view.title}</p>
-          {view.subtitle ? (
-            <p className="text-[14px] text-app-neutral-600">{view.subtitle}</p>
-          ) : null}
-        </div>
-        <p className="shrink-0 text-[17px] font-bold text-primary">{view.amount}</p>
-      </div>
-      <div className="mt-auto flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[12px] leading-[18px] text-app-neutral-500">Transaction ID</p>
-          <p className="truncate font-raleway text-[13px] font-semibold leading-[18px] text-app-dark">
-            {id}
+    <article className="flex h-full flex-col rounded-[12px] border border-[#BE7B71] bg-[#FFFAE6] p-3 font-app shadow-[2px_2px_8px_rgba(0,0,0,0.25)]">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className={LABEL}>{idLabel}</p>
+          <p className="flex items-center gap-1">
+            <span className={clsx(VALUE, 'min-w-0 truncate')}>{shownId}</span>
+            <CopyId value={shownId} label={idLabel} />
           </p>
         </div>
-        <CopyId value={id} />
-      </div>
-      <div className="flex items-center justify-between gap-2 border-t border-dashed border-app-primary-400 pt-3">
-        <span className="text-[13px] text-app-neutral-600">{transactionTime(view.at)}</span>
-        {view.status ? (
-          <span
-            className={clsx(
-              'rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
-              STATUS_STYLE[view.status.key] ?? 'bg-app-neutral-200 text-app-neutral-700',
-            )}
+        <div className="shrink-0">
+          <p className={LABEL}>Date &amp; Time</p>
+          {/* Narrow phones: the time goes under the date, so the id keeps some room. */}
+          <p className={clsx(VALUE, 'flex flex-col min-[380px]:flex-row min-[380px]:gap-1')}>
+            <span>{date}</span>
+            {time ? <span className="max-[379px]:hidden">|</span> : null}
+            {time ? <span>{time}</span> : null}
+          </p>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="More"
+            className="-mr-1 -mt-0.5 flex h-7 w-6 shrink-0 items-center justify-center rounded-md text-app-primary-800 outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            {view.status.label}
-          </span>
-        ) : null}
+            <EllipsisVertical className="h-5 w-5" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className={MENU_CONTENT}>
+            {view.orderId ? (
+              <DropdownMenuItem
+                className={MENU_ITEM}
+                onSelect={() => void navigator.clipboard?.writeText(id).catch(() => {})}
+              >
+                <Copy className="h-4 w-4" aria-hidden />
+                Copy transaction ID
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem asChild className={MENU_ITEM}>
+              <Link href={SUPPORT_PATH}>
+                <Flag className="h-4 w-4" aria-hidden />
+                Report
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <ul className="my-3 flex flex-col gap-2.5 border-y border-[#BE7B71]/50 py-3">
+        {view.lines.map((line, i) => (
+          <li key={i} className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="line-clamp-2 text-[15px] font-medium leading-5 text-app-primary-800">{line.name}</p>
+              {line.note ? <p className="text-[13px] leading-[18px] text-app-neutral-600">{line.note}</p> : null}
+            </div>
+            <p className="shrink-0 text-[15px] font-medium leading-5 text-app-primary-800">{line.price}</p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-auto flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className={LABEL}>Total</p>
+          <p className="text-[18px] font-bold leading-6 text-app-primary-800">{view.amount}</p>
+        </div>
+        <div className="flex min-w-0 flex-col items-end gap-1.5">
+          <p className="truncate text-[12px] leading-4 text-app-neutral-600">
+            {view.kindLabel} · {view.methodLabel}
+          </p>
+          {view.status ? (
+            <span className="inline-flex h-[22px] items-center rounded-[4px] border border-app-primary-800 bg-[#F8F3DF] px-2.5 font-raleway text-[12px] font-medium leading-[14px] text-app-primary-800">
+              {view.status.label}
+            </span>
+          ) : null}
+        </div>
       </div>
     </article>
   );
 }
 
-/** Copies the transaction id (to send to support). Says "Copied" for two seconds. */
-function CopyId({ value }: { value: string }) {
+const LABEL = 'text-[11px] leading-4 text-app-neutral-500';
+const VALUE = 'font-raleway text-[12px] font-semibold leading-[18px] text-app-primary-800';
+
+/** Copies an id (to send to support). Shows a tick for two seconds. */
+function CopyId({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -284,15 +293,10 @@ function CopyId({ value }: { value: string }) {
           .then(() => setCopied(true))
           .catch(() => {});
       }}
-      aria-label={copied ? 'Transaction ID copied' : 'Copy transaction ID'}
-      className="flex shrink-0 items-center gap-1 rounded-full border border-app-primary-400 px-2.5 py-1 text-[12px] font-semibold text-primary"
+      aria-label={copied ? `${label} copied` : `Copy ${label}`}
+      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-app-primary-800"
     >
-      {copied ? (
-        <Check className="h-3.5 w-3.5" aria-hidden />
-      ) : (
-        <Copy className="h-3.5 w-3.5" aria-hidden />
-      )}
-      {copied ? 'Copied' : 'Copy'}
+      {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
     </button>
   );
 }

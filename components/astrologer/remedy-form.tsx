@@ -57,6 +57,7 @@ import {
 } from './manage-remedies';
 import { RichTextEditor } from './rich-text-editor';
 import { prepareChatImage, preparedImageName } from '@/lib/chat/image';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 // The Remedies design's form (boss's Figma "Remedy Form" and its "Error State", 2026-12-18).
 const fieldClass =
@@ -88,16 +89,7 @@ export function RemedyEditor({ remedyId }: { remedyId?: string }) {
   if (!management.enabled) return <RemediesNotEnabled />;
   if (remedyId && mine.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-        <p>We could not load this remedy.</p>
-        <button
-          type="button"
-          onClick={() => mine.refetch()}
-          className="mt-2 text-primary underline"
-        >
-          Try again
-        </button>
-      </div>
+      <DesignError onRetry={() => void mine.refetch()} />
     );
   }
   const saved = remedyId ? (mine.data?.remedies ?? []).find(r => r.id === remedyId) : null;
@@ -118,9 +110,7 @@ export function RemedyEditor({ remedyId }: { remedyId?: string }) {
 
 function Spinner() {
   return (
-    <div className="flex justify-center py-20" role="status" aria-label="Loading">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-    </div>
+    <DesignLoading />
   );
 }
 

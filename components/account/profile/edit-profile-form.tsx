@@ -27,6 +27,7 @@ import { BackendError } from '@/lib/backend/client';
 import { cn } from '@/lib/utils';
 import { DialCodeSelect } from '@/components/ui/dial-code-select';
 import { OptionSelect } from '@/components/shared/option-select';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 type NewImage = { id: string; file: File; preview: string };
 
@@ -52,19 +53,12 @@ export function EditProfileForm() {
 
   if (me.isPending || genders.isPending) {
     return (
-      <div className="flex justify-center py-20" role="status" aria-label="Loading">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <DesignLoading />
     );
   }
   if (me.isError) {
     return (
-      <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
-        <p>We could not load your profile.</p>
-        <button type="button" onClick={() => me.refetch()} className="mt-3 text-primary underline">
-          Try again
-        </button>
-      </div>
+      <DesignError onRetry={() => void me.refetch()} />
     );
   }
   return <ProfileEditor me={me.data} genders={Array.isArray(genders.data) ? genders.data : []} />;

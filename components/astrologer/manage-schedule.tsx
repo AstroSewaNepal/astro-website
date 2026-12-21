@@ -32,6 +32,7 @@ import {
   type WeekHours,
   type WorkingHoursResponse,
 } from '@/lib/astrologer/schedule';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 type Notice = { tone: 'ok' | 'error'; text: string };
 
@@ -174,20 +175,9 @@ export function ManageSchedule() {
       ) : null}
 
       {!userId || saved.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : saved.isError || !week ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load your working hours.</p>
-          <button
-            type="button"
-            onClick={() => saved.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void saved.refetch()} />
       ) : (
         <>
           <div className="flex items-center gap-4">

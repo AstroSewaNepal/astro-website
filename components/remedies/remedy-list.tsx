@@ -19,12 +19,13 @@ import {
 import { categoryArtKey, categoryHeaderPhoto, categoryTitle } from '@/lib/remedies/design';
 
 import { RemedyCard, RemedyCardSkeleton } from './remedy-card';
-import { GoToCartBar } from './remedy-bits';
+import { GoToCartBar, GoToCartButton } from './remedy-bits';
 import { CategoryHero, DesignSearchBox } from './remedy-design-header';
 import { useRemedyPaths } from './remedy-paths';
 import { ChipRow } from '@/components/shared/chip-row';
 import { EmptyState } from '@/components/shared/empty-state';
 import { PaperLayer } from '@/components/account/paper';
+import { DesignError } from '@/components/remedies/remedy-states';
 
 type Tag = { _id?: string; name?: string };
 
@@ -194,6 +195,7 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
             className="lg:max-w-[520px]"
           />
           {sortSheet}
+          <GoToCartButton />
         </div>
         {chipRow('mx-1 mt-4 lg:mx-0', active =>
           clsx(
@@ -206,16 +208,7 @@ export function RemedyList({ categoryId }: { categoryId: string }) {
       </div>
 
       {list.isError && !all.length ? (
-        <div className="py-16 text-center text-[17px] text-app-primary-900">
-          <p>We could not load the remedies.</p>
-          <button
-            type="button"
-            onClick={() => list.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void list.refetch()} />
       ) : !loadingFirstPage && remedies.length === 0 ? (
         <EmptyState
           title="No Remedies Found"

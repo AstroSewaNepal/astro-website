@@ -27,6 +27,7 @@ import {
   notificationTime,
   type UserNotification,
 } from '@/lib/notifications/list';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 type ListPage = { items: UserNotification[]; page: number; next: number | undefined };
 type ListData = InfiniteData<ListPage, number>;
@@ -165,20 +166,9 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
       </div>
 
       {list.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : list.isError && items.length === 0 ? (
-        <div className="py-16 text-center font-app text-[17px] text-[#4a1a1a]">
-          <p>We could not load your notifications.</p>
-          <button
-            type="button"
-            onClick={() => list.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void list.refetch()} />
       ) : query && items.length && !matching.length ? (
         <div className="py-16 text-center">
           <p className="font-app text-[17px] text-[#4a1a1a]">No notifications match your search</p>

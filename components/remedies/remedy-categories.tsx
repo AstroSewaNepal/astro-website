@@ -3,7 +3,7 @@
 import { useDeferredValue, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { CircleChevronRight, Gem, Loader2 } from 'lucide-react';
+import { CircleChevronRight, Gem } from 'lucide-react';
 
 import { PinnedTop } from '@/components/account/paper';
 
@@ -20,6 +20,7 @@ import {
 import { RemediesHeader } from './remedy-bits';
 import { useRemedyPaths } from './remedy-paths';
 import { SearchBox } from './search-box';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 /**
  * The app's Remedies tab (ap src/screens/Remedies/index.tsx): the categories, searchable, each opening its
@@ -54,20 +55,9 @@ export function RemedyCategories({ action }: { action?: React.ReactNode } = {}) 
       </PinnedTop>
 
       {categories.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : categories.isError ? (
-        <div className="py-16 text-center text-[17px] text-[#4a1a1a]">
-          <p>We could not load the remedies.</p>
-          <button
-            type="button"
-            onClick={() => categories.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void categories.refetch()} />
       ) : list.length === 0 ? (
         // Phones: the app's plain grey line.
         <div className="flex flex-col items-center gap-3 py-16 text-center">

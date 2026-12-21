@@ -34,6 +34,7 @@ import {
   SOURCE_LABEL,
 } from '@/lib/astrologer/earnings';
 import { useHeaderSearch } from '@/lib/header-search';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -155,29 +156,20 @@ export function AstrologerEarnings() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : list.isError ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load your earnings.</p>
-          <button
-            type="button"
-            onClick={() => {
-              void list.refetch();
-              void summary.refetch();
-            }}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError
+          onRetry={() => {
+            void list.refetch();
+            void summary.refetch();
+          }}
+        />
       ) : earnings.length === 0 ? (
         <EmptyState
           title={search || filtered ? 'No transactions found.' : 'No Transactions Yet'}
           description={
             search || filtered
-              ? undefined
+              ? 'Try a different search or filter.'
               : 'Your consultation, remedy, and gift earnings will appear here.'
           }
         />

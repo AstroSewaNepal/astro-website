@@ -15,6 +15,7 @@ import { nextPage, PAGE_LIMIT, profilePath } from '@/lib/astrologers/list';
 import { packagesPath } from '@/lib/booking/packages';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useHeaderSearch } from '@/lib/header-search';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 /** GET /follow/following items. */
 type Followed = {
@@ -77,20 +78,9 @@ export function FollowingList() {
       </h1>
 
       {list.isPending ? (
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       ) : list.isError ? (
-        <div className="py-16 text-center font-app text-[17px] text-app-primary-900">
-          <p>We could not load the astrologers you follow.</p>
-          <button
-            type="button"
-            onClick={() => list.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void list.refetch()} />
       ) : !all.length ? (
         // The app's wording (FollowedAstrologersScreen).
         <EmptyState

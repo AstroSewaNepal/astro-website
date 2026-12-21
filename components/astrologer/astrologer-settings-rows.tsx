@@ -25,7 +25,7 @@ type Note = { tone: 'ok' | 'error' | 'info'; title: string; text: string };
 
 /**
  * The astrologer's own Settings rows, as the app's AstrologerSettings: Manage Your Packages, Manage schedule, Manage
- * Remedies (only when an admin turned it on), the Free chat switch and Security. Rendered inside the shared Settings
+ * Remedies (only when an admin turned it on), Security and the Free chat switch (this order: boss, 2026-12-21). Rendered inside the shared Settings
  * list (settings-menu.tsx), above Notifications / Add to Home Screen / Sign out.
  */
 export function AstrologerSettingsRows({ rowClass }: { rowClass: string }) {
@@ -63,11 +63,6 @@ export function AstrologerSettingsRows({ rowClass }: { rowClass: string }) {
           </Link>
         </li>
       ) : null}
-      <FreeChatRow
-        rowClass={rowClass}
-        note={note?.row === 'free-chat' ? note.note : null}
-        onNote={next => setNote(next ? { row: 'free-chat', note: next } : null)}
-      />
       <li>
         <Link href={settingsPaths('astrologer').security} className={rowClass}>
           <SecurityIcon className="h-6 w-6 shrink-0" />
@@ -75,6 +70,11 @@ export function AstrologerSettingsRows({ rowClass }: { rowClass: string }) {
           <ChevronRight className="h-5 w-5" aria-hidden />
         </Link>
       </li>
+      <FreeChatRow
+        rowClass={rowClass}
+        note={note?.row === 'free-chat' ? note.note : null}
+        onNote={next => setNote(next ? { row: 'free-chat', note: next } : null)}
+      />
     </>
   );
 }

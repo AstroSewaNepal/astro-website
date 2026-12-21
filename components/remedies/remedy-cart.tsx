@@ -60,6 +60,7 @@ import { AttributionPicker } from './attribution-picker';
 import { DesignBack } from './remedy-design-header';
 import { EmptyState } from '@/components/shared/empty-state';
 import { DialCodeSelect } from '@/components/ui/dial-code-select';
+import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
 // The Remedies design's cart (boss's Figma "Cart1" and "Cart (Form Error)", 2026-12-18).
 const section =
@@ -229,25 +230,14 @@ export function RemedyCart() {
   if (cart.isPending) {
     return (
       <CartFrame>
-        <div className="flex justify-center py-20" role="status" aria-label="Loading">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <DesignLoading />
       </CartFrame>
     );
   }
   if (cart.isError) {
     return (
       <CartFrame>
-        <div className="py-16 text-center text-[17px] text-app-primary-900">
-          <p>We could not load your cart.</p>
-          <button
-            type="button"
-            onClick={() => cart.refetch()}
-            className="mt-2 text-primary underline"
-          >
-            Try again
-          </button>
-        </div>
+        <DesignError onRetry={() => void cart.refetch()} />
       </CartFrame>
     );
   }

@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2 } from 'lucide-react';
 
 import { KundaliForm } from '@/components/kundali-app/kundali-form';
 import { KundaliResult } from '@/components/kundali-app/kundali-result';
@@ -22,6 +21,7 @@ import {
   type SavedKundali,
   type SavedMatch,
 } from '@/lib/astro-reports/reports';
+import { DesignLoading } from '@/components/remedies/remedy-states';
 
 /** One saved report (GET bundle/:id, the full result), drawn by the same result page or form as the public tools. */
 export function SavedReport({
@@ -62,9 +62,7 @@ export function SavedReport({
 
   if (report.isPending) {
     return (
-      <div className="flex justify-center py-24" role="status" aria-label="Loading report">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <DesignLoading />
     );
   }
 
