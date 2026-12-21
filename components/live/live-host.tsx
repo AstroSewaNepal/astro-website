@@ -236,8 +236,8 @@ export function LiveHost({ me }: { me: Me }) {
               {/* The app's rail sits 6px from the screen edge (this block pads 12). */}
               <div className="pointer-events-auto -mr-1.5">{actions}</div>
             </div>
-            {/* The app's bottom row: the message bar, then the heart count and share. */}
-            <div className="pointer-events-auto flex items-center gap-2">
+            {/* The app's bottom row: the message bar, then the heart count and share (hidden while typing, so the bar is full width). */}
+            <div className="pointer-events-auto flex items-center gap-2 [&:has(input:focus)>:not(form)]:hidden">
               <LiveComposer onSend={text => session?.sendChat(text) ?? false} className="min-w-0 flex-1" />
               {session ? <HostQuickActions session={session} state={state} me={me} /> : null}
             </div>

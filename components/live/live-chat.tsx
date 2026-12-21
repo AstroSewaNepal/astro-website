@@ -275,9 +275,13 @@ export function LiveComposer({
         type="submit"
         disabled={disabled || !text.trim()}
         aria-label="Send"
+        // Keeps the text box focused on tap, so the keyboard and the full-width bar stay put while sending.
+        onMouseDown={e => e.preventDefault()}
         className={clsx(
-          'flex shrink-0 items-center justify-center rounded-full disabled:opacity-40',
-          dark ? 'h-8 w-8 text-white/75' : 'h-9 w-9 text-primary',
+          // Grey while the box is empty, highlighted once there is something to send.
+          'flex shrink-0 items-center justify-center rounded-full transition-colors duration-150',
+          // The liked heart's bright red on the dark pill: the maroon primary disappears on it.
+          dark ? 'h-8 w-8 text-white/35 enabled:text-[#FF3B30]' : 'h-9 w-9 text-[#8a7a6a]/60 enabled:text-primary',
         )}
       >
         {dark ? (

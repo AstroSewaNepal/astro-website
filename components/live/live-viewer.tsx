@@ -449,8 +449,8 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
               </div>
             </div>
             {state && !ended ? <QueueLine state={state} reason={disabledReason} awaiting={!!standby} onOpen={openCall} /> : null}
-            {/* The app's bottom row: the message bar, then the heart count and share. */}
-            <div className="pointer-events-auto flex items-center gap-2">
+            {/* The app's bottom row: the message bar, then the heart count and share (hidden while typing, so the bar is full width). */}
+            <div className="pointer-events-auto flex items-center gap-2 [&:has(input:focus)>:not(form)]:hidden">
               <LiveComposer onSend={text => session?.sendChat(text) ?? false} disabled={!state || ended} className="min-w-0 flex-1" />
               {session && state && !ended ? <QuickActions session={session} state={state} room={current} /> : null}
             </div>
