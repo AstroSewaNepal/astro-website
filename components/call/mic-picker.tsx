@@ -16,7 +16,7 @@ import type { MicControl } from '@/lib/call/mic-devices';
 /**
  * The small arrow on a call's mic button (boss, 2026-12-21): opens the list of this device's microphones, a tick on
  * the one in use. The mic button itself stays mute / unmute. Shows nothing when there is no choice to make (one
- * microphone, as on most phones). Put it in a `relative` wrapper around the mic button; `className` places it.
+ * microphone) and on phones, which get the Speaker button instead (isPhone in mic-devices.ts). Put it in a `relative` wrapper around the mic button; `className` places it.
  */
 export function MicPicker({
   control,

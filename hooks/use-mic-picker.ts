@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { micsFrom, saveMic, savedMic, type Mic, type MicControl } from '@/lib/call/mic-devices';
+import { isPhone, micsFrom, saveMic, savedMic, type Mic, type MicControl } from '@/lib/call/mic-devices';
 
 /**
  * The microphones of this device, the one in use, and a way to change it. `ready` = the call has its microphone
  * (the browser names the devices only then). At the call's first look, a microphone picked on an earlier call is
  * put back if it is there. The list follows plugging and unplugging, the call does not: it changes microphone
- * only when the person picks one.
+ * only when the person picks one. Phones have no picker (isPhone): nothing is listed or put back there.
  */
 export function useMicPicker(control: MicControl | null, ready: boolean) {
   const [mics, setMics] = useState<Mic[]>([]);
@@ -16,7 +16,7 @@ export function useMicPicker(control: MicControl | null, ready: boolean) {
   const restored = useRef(false);
 
   useEffect(() => {
-    if (!control || !ready) return;
+    if (!control || !ready || isPhone()) return;
     const devices = navigator.mediaDevices;
     if (!devices?.enumerateDevices) return;
     let gone = false;

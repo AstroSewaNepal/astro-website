@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useSession } from 'next-auth/react';
-import { Maximize2, Minimize2, Smartphone, UserRound, Volume2, WifiOff, X } from 'lucide-react';
+import { Maximize2, Minimize2, Smartphone, UserRound, Volume1, Volume2, WifiOff, X } from 'lucide-react';
 
 import {
   CameraOffIcon,
@@ -470,6 +470,15 @@ function Controls({
       <MicPicker control={session} ready={state.micOn} className="absolute right-0 top-0" />
     </span>
   );
+  // Android phones only (session.ts startOnLoudspeaker): loudspeaker or earpiece, like the app's Speaker button.
+  const speaker = state.speaker ? (
+    <Control
+      label="Speaker"
+      pressed={state.speaker === 'loud'}
+      onClick={() => void session.toggleSpeaker()}
+      icon={state.speaker === 'loud' ? SpeakerOnIcon : SpeakerOffIcon}
+    />
+  ) : null;
   const end = <Control label="End" danger onClick={() => void session.end()} icon={EndCallIcon} />;
 
   if (!videoLayout && !docked) {
@@ -477,6 +486,7 @@ function Controls({
     return (
       <div className="relative z-20 flex flex-col items-center gap-10 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
         <div className="flex w-full max-w-xs justify-around">
+          {speaker}
           {mic}
           {camera}
         </div>
@@ -501,6 +511,14 @@ function Controls({
       {end}
     </div>
   );
+}
+
+function SpeakerOnIcon({ className }: { className?: string }) {
+  return <Volume2 className={className} aria-hidden />;
+}
+
+function SpeakerOffIcon({ className }: { className?: string }) {
+  return <Volume1 className={clsx(className, 'opacity-60')} aria-hidden />;
 }
 
 function Control({

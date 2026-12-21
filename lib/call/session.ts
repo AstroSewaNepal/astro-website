@@ -15,8 +15,12 @@ import {
   MIC_MOVED_TEXT,
   MIC_REFUSED_TEXT,
   MIC_SILENT_TEXT,
+  isPhone,
+  routeSound,
+  speakerRoutesFrom,
   watchMicLoss,
-  type MicTrackEvents,
+  type MicTrack,
+  type SpeakerRoutes,
 } from '@/lib/call/mic-devices';
 
 export type CallType = 'audio' | 'video';
@@ -55,6 +59,8 @@ export type CallState = {
   cameraProblem: string | null;
   /** The microphone in use was disconnected mid-call: what happened to the sound (shown until the mic is used again). */
   micNotice: string | null;
+  /** Android phones: the call's sound is on the loudspeaker or the earpiece (the Speaker button). Null = no choice. */
+  speaker: 'loud' | 'quiet' | null;
   other: { present: boolean; micOn: boolean; cameraOn: boolean };
   /** The other person turned their camera on during a voice call (offer to turn ours on, like the app). */
   otherStartedVideo: boolean;
@@ -201,6 +207,7 @@ export class CallSession {
       facing: 'user',
       cameraProblem: null,
       micNotice: null,
+      speaker: null,
       other: { present: false, micOn: false, cameraOn: false },
       otherStartedVideo: false,
       audioBlocked: false,
@@ -289,15 +296,52 @@ export class CallSession {
 
   /** The microphone in use went away mid-call: say so (it moved to the default one, or went silent). */
   private watchMic(publication: unknown): void {
-    const track = (publication as { track?: MicTrackEvents } | undefined)?.track;
+    const track = (publication as { track?: MicTrack } | undefined)?.track;
     if (!track || track === this.watchedMic) return;
     this.watchedMic = track;
+    void this.startOnLoudspeaker(track);
     watchMicLoss(track, outcome => {
       if (this.ending || this.watchedMic !== track) return;
       this.set(outcome === 'silent' ? { micOn: false, micNotice: MIC_SILENT_TEXT } : { micNotice: MIC_MOVED_TEXT });
     });
   }
-  private watchedMic: MicTrackEvents | null = null;
+  private watchedMic: MicTrack | null = null;
+  private speakerRoutes: SpeakerRoutes | null = null;
+
+  /** Android phones: a call starts on the loudspeaker, like a web call always did, and offers the Speaker button. */
+  private async startOnLoudspeaker(track: MicTrack): Promise<void> {
+    if (!isPhone() || !track.restartTrack) return;
+    const devices = await globalThis.navigator?.mediaDevices?.enumerateDevices?.().catch(() => []);
+    const routes = speakerRoutesFrom(devices ?? []);
+    if (!routes || this.ending || this.watchedMic !== track) return;
+    this.speakerRoutes = routes;
+    await this.routeTo('loud');
+  }
+
+  /** The Speaker button: loudspeaker <-> earpiece. Works while muted too. */
+  async toggleSpeaker(): Promise<void> {
+    if (!this.state.speaker || !this.live()) return;
+    await this.routeTo(this.state.speaker === 'loud' ? 'quiet' : 'loud');
+  }
+
+  private routing = false;
+  private async routeTo(want: 'loud' | 'quiet'): Promise<void> {
+    const track = this.watchedMic;
+    const routes = this.speakerRoutes;
+    if (!track || !routes || this.routing) return;
+    this.routing = true;
+    try {
+      const outcome = await routeSound(track, routes[want]);
+      if (this.ending) return;
+      if (outcome === 'done') this.set({ speaker: want });
+      else if (outcome === 'silent') {
+        await this.room?.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+        this.set({ micOn: false, micNotice: MIC_SILENT_TEXT });
+      }
+    } finally {
+      this.routing = false;
+    }
+  }
 
   /** Moves the call to another microphone (the picker on the mic button) without restarting it. */
   async switchMic(deviceId: string): Promise<boolean> {

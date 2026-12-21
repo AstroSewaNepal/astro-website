@@ -53,6 +53,59 @@ export function watchMicLoss(track: MicTrackEvents | null | undefined, tell: (ou
   };
 }
 
+/** The part of a LiveKit local audio track the Speaker button uses: reopens the microphone, also while muted. */
+export type MicTrack = MicTrackEvents & {
+  restartTrack?(options?: { deviceId: { exact: string } }): Promise<unknown>;
+};
+
+/**
+ * A phone or tablet. There the mic picker is not offered and a remembered pick is not put back: Chrome on Android
+ * lists the phone's own sound routes as "microphones" (Default, Speakerphone, Headset earpiece), and picking one
+ * also moves the call's sound between the loudspeaker and the earpiece. Phones get the Speaker button instead.
+ */
+export function isPhone(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> | undefined = globalThis.navigator): boolean {
+  if (!nav) return false;
+  const ua = nav.userAgent ?? '';
+  // An iPad says it is a Mac; only it has a touch screen.
+  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints ?? 0) > 1);
+}
+
+/** The two sound routes of an Android phone in Chrome, by the microphone that selects each. */
+export type SpeakerRoutes = { loud: string; quiet: string };
+
+/**
+ * Chrome on Android names its routes in English whatever the phone's language ("Speakerphone", "Headset
+ * earpiece"). Null when either is missing: an iPhone (Safari gives no choice and plays calls on the loudspeaker),
+ * a tablet without an earpiece, a computer.
+ */
+export function speakerRoutesFrom(devices: Device[]): SpeakerRoutes | null {
+  const inputs = devices.filter(d => d.kind === 'audioinput' && d.deviceId);
+  const loud = inputs.find(d => /speakerphone/i.test(d.label));
+  const quiet = inputs.find(d => /earpiece/i.test(d.label));
+  return loud && quiet ? { loud: loud.deviceId, quiet: quiet.deviceId } : null;
+}
+
+/**
+ * Moves an Android call's sound to the loudspeaker or the earpiece by reopening the microphone on that route. On
+ * failure the microphone it had is reopened. 'silent' = no microphone could be reopened (the caller mutes and
+ * says so).
+ */
+export async function routeSound(track: MicTrack, deviceId: string): Promise<'done' | 'kept' | 'silent'> {
+  if (!track.restartTrack) return 'kept';
+  try {
+    await track.restartTrack({ deviceId: { exact: deviceId } });
+    return 'done';
+  } catch {
+    // LiveKit stops the old microphone before it opens the new one, so reopen what it had.
+    try {
+      await track.restartTrack();
+      return 'kept';
+    } catch {
+      return 'silent';
+    }
+  }
+}
+
 export const MIC_PICK_KEY = 'astrosewa.mic';
 
 type Device = Pick<MediaDeviceInfo, 'kind' | 'deviceId' | 'label'>;
