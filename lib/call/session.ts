@@ -165,6 +165,8 @@ export type CallSessionOptions = {
 
 /** setTimeout's ceiling (about 24.8 days). */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+/** The longest the other person's sound waits for our microphone's route (see soundHeld). */
+const SOUND_HOLD_MS = 3000;
 
 const MIC_PROBLEM =
   'The microphone could not be started. Allow microphone access for this site and try again.';
@@ -233,7 +235,7 @@ export class CallSession {
     const previous = this.elements;
     this.elements = { ...previous, ...elements };
     this.moveTrack(this.remoteVideoTrack, previous.remoteVideo, this.elements.remoteVideo);
-    this.moveTrack(this.remoteAudioTrack, previous.remoteAudio, this.elements.remoteAudio);
+    if (!this.soundHeld) this.moveTrack(this.remoteAudioTrack, previous.remoteAudio, this.elements.remoteAudio);
     this.moveTrack(this.localVideoTrack, previous.localVideo, this.elements.localVideo);
   }
 
@@ -261,6 +263,7 @@ export class CallSession {
       return;
     }
 
+    this.soundHeld = choices.mic !== false && isPhone();
     try {
       const room = await this.opts.createRoom();
       if (this.ending) return;
@@ -297,15 +300,37 @@ export class CallSession {
   /** The microphone in use went away mid-call: say so (it moved to the default one, or went silent). */
   private watchMic(publication: unknown): void {
     const track = (publication as { track?: MicTrack } | undefined)?.track;
-    if (!track || track === this.watchedMic) return;
+    if (!track) return this.releaseSound();
+    if (track === this.watchedMic) return;
     this.watchedMic = track;
-    void this.startOnLoudspeaker(track);
+    const fallback = setTimeout(() => this.releaseSound(), SOUND_HOLD_MS);
+    void this.startOnLoudspeaker(track)
+      .catch(() => undefined)
+      .finally(() => {
+        clearTimeout(fallback);
+        this.releaseSound();
+      });
     watchMicLoss(track, outcome => {
       if (this.ending || this.watchedMic !== track) return;
       this.set(outcome === 'silent' ? { micOn: false, micNotice: MIC_SILENT_TEXT } : { micNotice: MIC_MOVED_TEXT });
     });
   }
   private watchedMic: MicTrack | null = null;
+
+  /**
+   * Phones: the other person's sound waits until our microphone is open and on its route. Chrome on Android gives
+   * each sound the volume in force when it STARTS playing (call volume once a microphone is open, media volume
+   * before) and never moves it afterwards, while the volume buttons follow the microphone: sound that started
+   * first stayed on the media volume, out of reach of the buttons.
+   */
+  private soundHeld = false;
+  private releaseSound(): void {
+    if (!this.soundHeld) return;
+    this.soundHeld = false;
+    const element = this.elements.remoteAudio;
+    if (this.remoteAudioTrack && element && !this.ending) this.remoteAudioTrack.attach(element);
+  }
+
   private speakerRoutes: SpeakerRoutes | null = null;
 
   /** Android phones: a call starts on the loudspeaker, like a web call always did, and offers the Speaker button. */
@@ -575,7 +600,7 @@ export class CallSession {
     const current = kind === 'video' ? this.remoteVideoTrack : this.remoteAudioTrack;
     if (current === track) return;
     if (current && element) current.detach(element);
-    if (track && element) track.attach(element);
+    if (track && element && !(kind === 'audio' && this.soundHeld)) track.attach(element);
     if (kind === 'video') this.remoteVideoTrack = track;
     else this.remoteAudioTrack = track;
   }

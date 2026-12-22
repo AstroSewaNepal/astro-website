@@ -456,3 +456,32 @@ describe('CallSession', () => {
     expect(seen).not.toHaveBeenCalled();
   });
 });
+
+describe('CallSession on a phone', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("holds the other person's sound until our microphone is open", async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-G996B) Mobile', maxTouchPoints: 5 });
+    const { session, room } = setup({ callType: 'audio' });
+    const remoteAudio = element('remote-audio') as unknown as HTMLAudioElement;
+    session.setMediaElements({ remoteAudio });
+    const theirAudio = new FakeTrack('audio');
+    room.localParticipant.setMicrophoneEnabled.mockImplementationOnce(async () => {
+      room.fire(ROOM_EVENTS.TrackSubscribed, theirAudio);
+      expect(theirAudio.attachedTo).toEqual([]);
+    });
+    await session.start();
+    expect(theirAudio.attachedTo).toEqual([remoteAudio]);
+  });
+
+  it('plays it at once when joining with the mic off', async () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-G996B) Mobile', maxTouchPoints: 5 });
+    const { session, room } = setup({ callType: 'audio' });
+    const remoteAudio = element('remote-audio') as unknown as HTMLAudioElement;
+    session.setMediaElements({ remoteAudio });
+    await session.start({ mic: false });
+    const theirAudio = new FakeTrack('audio');
+    room.fire(ROOM_EVENTS.TrackSubscribed, theirAudio);
+    expect(theirAudio.attachedTo).toEqual([remoteAudio]);
+  });
+});
