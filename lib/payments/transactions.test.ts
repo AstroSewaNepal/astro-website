@@ -10,11 +10,11 @@ import {
 describe('transactionsPath', () => {
   it('sends only the filters in use', () => {
     expect(transactionsPath({ page: 1, type: 'all', search: '', from: '', to: '' })).toBe(
-      '/transactions?page=1&limit=15',
+      '/transactions?page=1&limit=15&withSubscriptions=true',
     );
     expect(
       transactionsPath({ page: 2, type: 'gift', search: 'rose', from: '2026-11-01', to: '2026-11-08' }),
-    ).toBe('/transactions?page=2&limit=15&type=gift&search=rose&startDate=2026-11-01&endDate=2026-11-08');
+    ).toBe('/transactions?page=2&limit=15&withSubscriptions=true&type=gift&search=rose&startDate=2026-11-01&endDate=2026-11-08');
   });
 
   it('pages until the total is reached', () => {
@@ -53,6 +53,33 @@ describe('transactionView', () => {
       orderId: null,
       lines: [{ name: 'Rowisee', note: 'Basic · 15 min', price: 'NPR 549' }],
     });
+  });
+
+  it('shows a subscription plan purchase', () => {
+    const plan = (status: string): Transaction => ({
+      id: '9',
+      type: 'subscription',
+      paymentMethod: 'fonepay',
+      createdAt: at,
+      subscription: {
+        astrologerName: 'Rowisee',
+        durationMonths: 3,
+        totalConsultations: 12,
+        status,
+        amount: 10200,
+        currency: 'NPR',
+      },
+    });
+    expect(transactionView(plan('ACTIVE'))).toMatchObject({
+      kindLabel: 'Subscription',
+      methodLabel: 'Fonepay',
+      title: 'Rowisee',
+      subtitle: '3 Months plan · 12 consultations',
+      amount: 'NPR 10200',
+      at,
+      status: { key: 'ACTIVE', label: 'Active' },
+    });
+    expect(transactionView(plan('COMPLETED'))?.status?.label).toBe('Fully used');
   });
 
   it('adds up a remedy order with its delivery charge', () => {

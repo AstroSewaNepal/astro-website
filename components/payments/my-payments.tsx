@@ -34,9 +34,10 @@ const SEARCH_DELAY_MS = 400;
 const SUPPORT_PATH = '/client/support';
 // The card's menu is drawn outside the page, so it carries the app font and colours itself.
 const MENU_CONTENT = 'min-w-40 border-[#e8ddd0] bg-[#F8F3DF] p-2 font-app';
-const MENU_ITEM = 'gap-2 text-[15px] font-semibold text-[#611508] focus:bg-[#efe4d2] focus:text-[#611508]';
+const MENU_ITEM =
+  'gap-2 text-[15px] font-semibold text-[#611508] focus:bg-[#efe4d2] focus:text-[#611508]';
 
-/** The app's My Payments: every payment (consultations, remedies, gifts, live calls), searchable and filterable. */
+/** The app's My Payments: every payment (consultations, plans, remedies, gifts, live calls), searchable and filterable. */
 export function MyPayments({ initialType = 'all' }: { initialType?: TransactionFilter }) {
   const backend = useBackendClient();
   const [searchText, setSearchText] = useState('');
@@ -154,7 +155,7 @@ export function MyPayments({ initialType = 'all' }: { initialType?: TransactionF
           description={
             search || filtered
               ? 'Try a different search or filter.'
-              : 'Your consultations, remedy orders, and gifts will appear here.'
+              : 'Your consultations, subscriptions, remedy orders, and gifts will appear here.'
           }
         />
       ) : (
@@ -245,10 +246,16 @@ function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
         {view.lines.map((line, i) => (
           <li key={i} className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="line-clamp-2 text-[15px] font-medium leading-5 text-app-primary-800">{line.name}</p>
-              {line.note ? <p className="text-[13px] leading-[18px] text-app-neutral-600">{line.note}</p> : null}
+              <p className="line-clamp-2 text-[15px] font-medium leading-5 text-app-primary-800">
+                {line.name}
+              </p>
+              {line.note ? (
+                <p className="text-[13px] leading-[18px] text-app-neutral-600">{line.note}</p>
+              ) : null}
             </div>
-            <p className="shrink-0 text-[15px] font-medium leading-5 text-app-primary-800">{line.price}</p>
+            <p className="shrink-0 text-[15px] font-medium leading-5 text-app-primary-800">
+              {line.price}
+            </p>
           </li>
         ))}
       </ul>
@@ -256,7 +263,9 @@ function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
       <div className="mt-auto flex items-end justify-between gap-3">
         <div className="shrink-0">
           <p className={LABEL}>Total</p>
-          <p className="whitespace-nowrap text-[18px] font-bold leading-6 text-app-primary-800">{view.amount}</p>
+          <p className="whitespace-nowrap text-[18px] font-bold leading-6 text-app-primary-800">
+            {view.amount}
+          </p>
         </div>
         {/* How it was paid, in words (no gateway logos: boss, 2026-12-22), then what it was and where it stands. */}
         <div className="flex min-w-0 flex-col items-end gap-1.5">
@@ -267,18 +276,30 @@ function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
                 view.methodLabel
               ) : (
                 <>
-                  Paid via <span className="font-semibold text-app-primary-800">{view.methodLabel}</span>
+                  Paid via{' '}
+                  <span className="font-semibold text-app-primary-800">{view.methodLabel}</span>
                 </>
               )}
             </span>
           </p>
           {/* The two chips go one under the other where they don't fit beside the total (320 px phones). */}
           <div className="flex flex-wrap items-center justify-end gap-1.5">
-            <span className={clsx(CHIP, 'border-app-primary-200 text-app-primary-700')}>{view.kindLabel}</span>
+            <span className={clsx(CHIP, 'border-app-primary-200 text-app-primary-700')}>
+              {view.kindLabel}
+            </span>
             {view.status ? (
-              <span className={clsx(CHIP, 'gap-1.5', (STATUS_TONE[view.status.key] ?? STATUS_TONE.placed).chip)}>
+              <span
+                className={clsx(
+                  CHIP,
+                  'gap-1.5',
+                  (STATUS_TONE[view.status.key] ?? STATUS_TONE.placed).chip,
+                )}
+              >
                 <span
-                  className={clsx('h-1.5 w-1.5 rounded-full', (STATUS_TONE[view.status.key] ?? STATUS_TONE.placed).dot)}
+                  className={clsx(
+                    'h-1.5 w-1.5 rounded-full',
+                    (STATUS_TONE[view.status.key] ?? STATUS_TONE.placed).dot,
+                  )}
                   aria-hidden
                 />
                 {view.status.label}
@@ -301,13 +322,43 @@ const PLAIN_METHODS = new Set(['free', 'test']);
  * cancelled = red. The words stay dark so they read on the cream card; the dot and the tint carry the colour.
  */
 const STATUS_TONE: Record<string, { chip: string; dot: string }> = {
-  PENDING: { chip: 'border-app-accent-500 bg-app-accent-100 text-app-primary-800', dot: 'bg-app-accent-500' },
-  placed: { chip: 'border-app-accent-500 bg-app-accent-100 text-app-primary-800', dot: 'bg-app-accent-500' },
-  CONFIRMED: { chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500', dot: 'bg-app-secondary-400' },
-  in_transit: { chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500', dot: 'bg-app-secondary-400' },
-  COMPLETED: { chip: 'border-app-green/60 bg-app-green/10 text-app-neutral-700', dot: 'bg-app-green' },
-  delivered: { chip: 'border-app-green/60 bg-app-green/10 text-app-neutral-700', dot: 'bg-app-green' },
-  CANCELLED: { chip: 'border-app-angry-500/50 bg-app-angry-100 text-app-angry-500', dot: 'bg-app-angry-500' },
+  PENDING: {
+    chip: 'border-app-accent-500 bg-app-accent-100 text-app-primary-800',
+    dot: 'bg-app-accent-500',
+  },
+  placed: {
+    chip: 'border-app-accent-500 bg-app-accent-100 text-app-primary-800',
+    dot: 'bg-app-accent-500',
+  },
+  CONFIRMED: {
+    chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500',
+    dot: 'bg-app-secondary-400',
+  },
+  in_transit: {
+    chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500',
+    dot: 'bg-app-secondary-400',
+  },
+  // Subscription plans.
+  ACTIVE: {
+    chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500',
+    dot: 'bg-app-secondary-400',
+  },
+  EXPIRED: {
+    chip: 'border-app-neutral-400 bg-app-neutral-200 text-app-neutral-700',
+    dot: 'bg-app-neutral-500',
+  },
+  COMPLETED: {
+    chip: 'border-app-green/60 bg-app-green/10 text-app-neutral-700',
+    dot: 'bg-app-green',
+  },
+  delivered: {
+    chip: 'border-app-green/60 bg-app-green/10 text-app-neutral-700',
+    dot: 'bg-app-green',
+  },
+  CANCELLED: {
+    chip: 'border-app-angry-500/50 bg-app-angry-100 text-app-angry-500',
+    dot: 'bg-app-angry-500',
+  },
 };
 const VALUE = 'font-raleway text-[12px] font-semibold leading-[18px] text-app-primary-800';
 
@@ -331,7 +382,11 @@ function CopyId({ value, label }: { value: string; label: string }) {
       aria-label={copied ? `${label} copied` : `Copy ${label}`}
       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] text-app-primary-800"
     >
-      {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+      {copied ? (
+        <Check className="h-3.5 w-3.5" aria-hidden />
+      ) : (
+        <Copy className="h-3.5 w-3.5" aria-hidden />
+      )}
     </button>
   );
 }
