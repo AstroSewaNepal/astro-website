@@ -51,6 +51,12 @@ export function ChipRow({
 
   const slide = (direction: 1 | -1) =>
     row.current?.scrollBy({ left: direction * row.current.clientWidth * 0.7, behavior: 'smooth' });
+  // A row can sit inside a card that is one big link (the astrologer card): an arrow only slides the row.
+  const press = (event: React.MouseEvent, direction: 1 | -1) => {
+    event.preventDefault();
+    event.stopPropagation();
+    slide(direction);
+  };
   const arrow = clsx(
     'absolute top-1/2 z-10 hidden -translate-y-1/2 items-center justify-center rounded-full border border-app-primary-100 bg-app-secondary text-primary shadow-[0_6px_14px_-8px_rgba(92,56,23,0.6)] transition-colors hover:bg-white lg:flex',
     small ? 'h-5 w-5' : contained ? 'h-6 w-6' : 'h-9 w-9',
@@ -96,7 +102,7 @@ export function ChipRow({
         <button
           type="button"
           aria-label="Scroll left"
-          onClick={() => slide(-1)}
+          onClick={event => press(event, -1)}
           className={clsx(arrow, contained ? 'left-0' : '-left-4')}
         >
           <ChevronLeft className={arrowIcon} />
@@ -106,7 +112,7 @@ export function ChipRow({
         <button
           type="button"
           aria-label="Scroll right"
-          onClick={() => slide(1)}
+          onClick={event => press(event, 1)}
           className={clsx(arrow, contained ? 'right-0' : '-right-4')}
         >
           <ChevronRight className={arrowIcon} />

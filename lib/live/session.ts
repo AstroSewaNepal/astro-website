@@ -28,16 +28,7 @@ import {
   type LiveDataMessage,
   type LiveGift,
 } from '@/lib/live/messages';
-import {
-  MIC_MOVED_TEXT,
-  MIC_REFUSED_TEXT,
-  MIC_SILENT_TEXT,
-  isPhone,
-  routeSound,
-  speakerRoutesFrom,
-  watchMicLoss,
-  type MicTrack,
-} from '@/lib/call/mic-devices';
+import { MIC_MOVED_TEXT, MIC_REFUSED_TEXT, MIC_SILENT_TEXT, watchMicLoss } from '@/lib/call/mic-devices';
 import { liveMediaProblemText } from '@/lib/call/media-check';
 import { findOwnGift, type OwnGiftExpected } from '@/lib/live/gifts';
 import { classifyLiveError, liveRequestRefused, type LiveApi, type LiveQueueStatus } from '@/lib/live/api';
@@ -812,23 +803,6 @@ export class LiveSession {
       notice: this.notice(JOINED_NOTICE),
     });
     this.applyPolicy();
-    void this.moveSoundToCallVolume(audio);
-  }
-
-  /**
-   * Android phones: the host was already playing when our microphone opened, so Chrome left that sound on the media
-   * volume while the volume buttons moved to the call volume. Reopening the microphone on the loudspeaker route
-   * makes Chrome start its sound again, on the call volume (seen on voice calls' Speaker button, S21+, 2026-12-22).
-   */
-  private async moveSoundToCallVolume(track: LiveLocalTrack): Promise<void> {
-    if (!isPhone()) return;
-    const devices = await globalThis.navigator?.mediaDevices?.enumerateDevices?.().catch(() => []);
-    const routes = speakerRoutesFrom(devices ?? []);
-    if (!routes || this.myAudio !== track || !this.mine()) return;
-    const outcome = await routeSound(track as unknown as MicTrack, routes.loud);
-    if (outcome === 'silent' && this.myAudio === track) {
-      this.set({ micOn: false, notice: this.notice(MIC_SILENT_TEXT) });
-    }
   }
 
   private waitForPublishPermission(): Promise<boolean> {

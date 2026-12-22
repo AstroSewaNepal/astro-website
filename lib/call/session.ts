@@ -165,8 +165,8 @@ export type CallSessionOptions = {
 
 /** setTimeout's ceiling (about 24.8 days). */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
-/** The longest the other person's sound waits for our microphone's route (see soundHeld). */
-const SOUND_HOLD_MS = 3000;
+/** How long the other person's sound gets to start playing before soundToCallVolume moves it. */
+const CALL_VOLUME_WAIT_MS = 800;
 
 const MIC_PROBLEM =
   'The microphone could not be started. Allow microphone access for this site and try again.';
@@ -235,7 +235,7 @@ export class CallSession {
     const previous = this.elements;
     this.elements = { ...previous, ...elements };
     this.moveTrack(this.remoteVideoTrack, previous.remoteVideo, this.elements.remoteVideo);
-    if (!this.soundHeld) this.moveTrack(this.remoteAudioTrack, previous.remoteAudio, this.elements.remoteAudio);
+    this.moveTrack(this.remoteAudioTrack, previous.remoteAudio, this.elements.remoteAudio);
     this.moveTrack(this.localVideoTrack, previous.localVideo, this.elements.localVideo);
   }
 
@@ -263,7 +263,6 @@ export class CallSession {
       return;
     }
 
-    this.soundHeld = choices.mic !== false && isPhone();
     try {
       const room = await this.opts.createRoom();
       if (this.ending) return;
@@ -300,37 +299,15 @@ export class CallSession {
   /** The microphone in use went away mid-call: say so (it moved to the default one, or went silent). */
   private watchMic(publication: unknown): void {
     const track = (publication as { track?: MicTrack } | undefined)?.track;
-    if (!track) return this.releaseSound();
-    if (track === this.watchedMic) return;
+    if (!track || track === this.watchedMic) return;
     this.watchedMic = track;
-    const fallback = setTimeout(() => this.releaseSound(), SOUND_HOLD_MS);
-    void this.startOnLoudspeaker(track)
-      .catch(() => undefined)
-      .finally(() => {
-        clearTimeout(fallback);
-        this.releaseSound();
-      });
+    void this.startOnLoudspeaker(track);
     watchMicLoss(track, outcome => {
       if (this.ending || this.watchedMic !== track) return;
       this.set(outcome === 'silent' ? { micOn: false, micNotice: MIC_SILENT_TEXT } : { micNotice: MIC_MOVED_TEXT });
     });
   }
   private watchedMic: MicTrack | null = null;
-
-  /**
-   * Phones: the other person's sound waits until our microphone is open and on its route. Chrome on Android gives
-   * each sound the volume in force when it STARTS playing (call volume once a microphone is open, media volume
-   * before) and never moves it afterwards, while the volume buttons follow the microphone: sound that started
-   * first stayed on the media volume, out of reach of the buttons.
-   */
-  private soundHeld = false;
-  private releaseSound(): void {
-    if (!this.soundHeld) return;
-    this.soundHeld = false;
-    const element = this.elements.remoteAudio;
-    if (this.remoteAudioTrack && element && !this.ending) this.remoteAudioTrack.attach(element);
-  }
-
   private speakerRoutes: SpeakerRoutes | null = null;
 
   /** Android phones: a call starts on the loudspeaker, like a web call always did, and offers the Speaker button. */
@@ -341,7 +318,28 @@ export class CallSession {
     if (!routes || this.ending || this.watchedMic !== track) return;
     this.speakerRoutes = routes;
     await this.routeTo('loud');
+    this.soundToCallVolume();
   }
+
+  /**
+   * Chrome on Android plays the other person's sound on the MEDIA volume, out of reach of the volume buttons (which
+   * control the call volume while a microphone is open), until the call's route really changes while that sound is
+   * playing: only then does it start the sound again on the call volume (read with `adb shell dumpsys audio` on an
+   * S21+, Chrome 159, 2026-12-22). Reopening the microphone on the route it already has does not count. So once the
+   * other person's sound is playing, go to the other route and straight back.
+   */
+  private soundToCallVolume(): void {
+    if (this.callVolumeTimer || !this.state.speaker || !this.remoteAudioTrack) return;
+    this.callVolumeTimer = setTimeout(async () => {
+      const now = this.state.speaker;
+      if (now && this.remoteAudioTrack && !this.ending) {
+        await this.routeTo(now === 'loud' ? 'quiet' : 'loud', true);
+        await this.routeTo(now, true);
+      }
+      this.callVolumeTimer = null;
+    }, CALL_VOLUME_WAIT_MS);
+  }
+  private callVolumeTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** The Speaker button: loudspeaker <-> earpiece. Works while muted too. */
   async toggleSpeaker(): Promise<void> {
@@ -350,7 +348,7 @@ export class CallSession {
   }
 
   private routing = false;
-  private async routeTo(want: 'loud' | 'quiet'): Promise<void> {
+  private async routeTo(want: 'loud' | 'quiet', passing = false): Promise<void> {
     const track = this.watchedMic;
     const routes = this.speakerRoutes;
     if (!track || !routes || this.routing) return;
@@ -358,7 +356,8 @@ export class CallSession {
     try {
       const outcome = await routeSound(track, routes[want]);
       if (this.ending) return;
-      if (outcome === 'done') this.set({ speaker: want });
+      // `passing`: the Speaker button keeps showing where the sound ends up, not the route passed through.
+      if (outcome === 'done' && !passing) this.set({ speaker: want });
       else if (outcome === 'silent') {
         await this.room?.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
         this.set({ micOn: false, micNotice: MIC_SILENT_TEXT });
@@ -600,9 +599,12 @@ export class CallSession {
     const current = kind === 'video' ? this.remoteVideoTrack : this.remoteAudioTrack;
     if (current === track) return;
     if (current && element) current.detach(element);
-    if (track && element && !(kind === 'audio' && this.soundHeld)) track.attach(element);
+    if (track && element) track.attach(element);
     if (kind === 'video') this.remoteVideoTrack = track;
-    else this.remoteAudioTrack = track;
+    else {
+      this.remoteAudioTrack = track;
+      if (track) this.soundToCallVolume();
+    }
   }
 
   private setLocalVideo(track: CallTrack | null): void {
@@ -627,6 +629,7 @@ export class CallSession {
     if (this.ending) return;
     this.ending = true;
     if (this.endTimer) clearTimeout(this.endTimer);
+    if (this.callVolumeTimer) clearTimeout(this.callVolumeTimer);
     this.endTimer = null;
 
     this.setRemoteTrack('video', null);

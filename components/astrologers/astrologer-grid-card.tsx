@@ -136,7 +136,10 @@ export function AstrologerGridCard({
           {skills.length ? (
             <span className="mt-1 flex min-w-0 items-center gap-1 text-[13px] text-app-primary-600">
               <Award className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-              <span className="truncate">{skills.join(', ')}</span>
+              {/* Slides sideways like the app's line, with a small arrow for the mouse (boss, 2026-12-22). */}
+              <ChipRow contained small className="flex-1" rowClassName="whitespace-nowrap">
+                {skills.join(', ')}
+              </ChipRow>
             </span>
           ) : null}
         </span>
