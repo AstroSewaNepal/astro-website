@@ -1,11 +1,13 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
 
 import { IncomingCallRinger } from '@/components/call/incoming-call';
 import TransparentBellIcon from '@/components/icons/bell';
+import { NotificationPopup } from '@/components/notifications/notification-popup';
 import { NotificationToasts } from '@/components/notifications/notification-toasts';
 import { usePushSync } from '@/hooks/use-push';
 import { useUnreadNotifications } from '@/hooks/use-unread-notifications';
@@ -13,8 +15,9 @@ import type { PrivateKind } from '@/lib/account/nav';
 import { notificationsPagePath, unreadBadge } from '@/lib/notifications/list';
 
 /**
- * Header bell (Figma: maroon circle right of Profile) with the unread count; opens the notifications page. New
- * notifications also pop up as toasts. Mounted on every page while a client/astrologer is logged in, so it also keeps
+ * Header bell (Figma: maroon circle right of Profile) with the unread count. On desktop it opens a pop-up list under
+ * itself (NotificationPopup; boss, 2026-12-22); on phones and tablets, and on the notifications page itself, it
+ * opens the notifications page. New notifications also pop up as toasts. Mounted on every page while a client/astrologer is logged in, so it also keeps
  * this browser's web push registered (usePushSync).
  */
 export function NotificationBell({
@@ -60,7 +63,30 @@ function BellLink({
 }) {
   const badge = unreadBadge(count);
   const href = notificationsPagePath(kind);
-  const here = usePathname() === href;
+  const path = usePathname();
+  const here = path === href;
+
+  // Desktop pop-up. Closed by the bell again, a click anywhere else, Escape, and going to another page.
+  // Kept as the page it was opened on, so it is closed on every other page without an effect.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
+  const setOpen = (next: boolean) => setOpenOn(next ? path : null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpenOn(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenOn(null);
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
 
   if (variant === 'app') {
     return (
@@ -93,11 +119,20 @@ function BellLink({
   }
 
   return (
-    <>
+    <div ref={box} className="relative shrink-0">
       <Link
         href={href}
         aria-current={here ? 'page' : undefined}
         aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}
+        aria-expanded={open}
+        onClick={event => {
+          // A plain click on a desktop-wide screen opens the pop-up. Ctrl/middle click still opens the page in a
+          // new tab, and narrower screens (and the notifications page itself) keep the link.
+          if (here || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (!window.matchMedia(DESKTOP).matches) return;
+          event.preventDefault();
+          setOpen(!open);
+        }}
         className={clsx(
           'relative flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-primary text-white lg:h-[44px] lg:w-[44px]',
           'outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
@@ -113,6 +148,10 @@ function BellLink({
           </span>
         ) : null}
       </Link>
-    </>
+      {open ? <NotificationPopup kind={kind} unread={count} onClose={() => setOpen(false)} /> : null}
+    </div>
   );
 }
+
+/** Tailwind's `lg`: where the desktop header and side menu start. */
+const DESKTOP = '(min-width: 1024px)';
