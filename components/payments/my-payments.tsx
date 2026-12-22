@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Check, Copy, EllipsisVertical, Flag, Loader2, Search, X } from 'lucide-react';
+import { Check, Copy, EllipsisVertical, Flag, Loader2, Search, Wallet, X } from 'lucide-react';
 import clsx from 'clsx';
 
 import { SortSheet, type SortFilter } from '@/components/booking/sort-sheet';
@@ -254,19 +254,37 @@ function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
       </ul>
 
       <div className="mt-auto flex items-end justify-between gap-3">
-        <div className="min-w-0">
+        <div className="shrink-0">
           <p className={LABEL}>Total</p>
-          <p className="text-[18px] font-bold leading-6 text-app-primary-800">{view.amount}</p>
+          <p className="whitespace-nowrap text-[18px] font-bold leading-6 text-app-primary-800">{view.amount}</p>
         </div>
+        {/* How it was paid, in words (no gateway logos: boss, 2026-12-22), then what it was and where it stands. */}
         <div className="flex min-w-0 flex-col items-end gap-1.5">
-          <p className="truncate text-[12px] leading-4 text-app-neutral-600">
-            {view.kindLabel} · {view.methodLabel}
-          </p>
-          {view.status ? (
-            <span className="inline-flex h-[22px] items-center rounded-[4px] border border-app-primary-800 bg-[#F8F3DF] px-2.5 font-raleway text-[12px] font-medium leading-[14px] text-app-primary-800">
-              {view.status.label}
+          <p className="flex max-w-full items-center gap-1 text-[12px] leading-4 text-app-neutral-600">
+            <Wallet className="h-3.5 w-3.5 shrink-0 text-app-primary-400" aria-hidden />
+            <span className="truncate">
+              {PLAIN_METHODS.has(view.method) ? (
+                view.methodLabel
+              ) : (
+                <>
+                  Paid via <span className="font-semibold text-app-primary-800">{view.methodLabel}</span>
+                </>
+              )}
             </span>
-          ) : null}
+          </p>
+          {/* The two chips go one under the other where they don't fit beside the total (320 px phones). */}
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <span className={clsx(CHIP, 'border-app-primary-200 text-app-primary-700')}>{view.kindLabel}</span>
+            {view.status ? (
+              <span className={clsx(CHIP, 'gap-1.5', (STATUS_TONE[view.status.key] ?? STATUS_TONE.placed).chip)}>
+                <span
+                  className={clsx('h-1.5 w-1.5 rounded-full', (STATUS_TONE[view.status.key] ?? STATUS_TONE.placed).dot)}
+                  aria-hidden
+                />
+                {view.status.label}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
     </article>
@@ -274,6 +292,23 @@ function PaymentCard({ id, view }: { id: string; view: TransactionView }) {
 }
 
 const LABEL = 'text-[11px] leading-4 text-app-neutral-500';
+const CHIP =
+  'inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-[4px] border px-2 font-raleway text-[12px] font-medium leading-[14px]';
+/** Shown as they are, without "Paid via". */
+const PLAIN_METHODS = new Set(['free', 'test']);
+/**
+ * Status colours from the app palette (boss, 2026-12-22): waiting = gold, under way = blue, done = green,
+ * cancelled = red. The words stay dark so they read on the cream card; the dot and the tint carry the colour.
+ */
+const STATUS_TONE: Record<string, { chip: string; dot: string }> = {
+  PENDING: { chip: 'border-app-accent-500 bg-app-accent-100 text-app-primary-800', dot: 'bg-app-accent-500' },
+  placed: { chip: 'border-app-accent-500 bg-app-accent-100 text-app-primary-800', dot: 'bg-app-accent-500' },
+  CONFIRMED: { chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500', dot: 'bg-app-secondary-400' },
+  in_transit: { chip: 'border-app-secondary-300 bg-app-secondary-100 text-app-secondary-500', dot: 'bg-app-secondary-400' },
+  COMPLETED: { chip: 'border-app-green/60 bg-app-green/10 text-app-neutral-700', dot: 'bg-app-green' },
+  delivered: { chip: 'border-app-green/60 bg-app-green/10 text-app-neutral-700', dot: 'bg-app-green' },
+  CANCELLED: { chip: 'border-app-angry-500/50 bg-app-angry-100 text-app-angry-500', dot: 'bg-app-angry-500' },
+};
 const VALUE = 'font-raleway text-[12px] font-semibold leading-[18px] text-app-primary-800';
 
 /** Copies an id (to send to support). Shows a tick for two seconds. */
