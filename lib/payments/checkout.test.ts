@@ -136,6 +136,31 @@ describe('startRequest', () => {
   });
 });
 
+describe('Test pay', () => {
+  it('uses its own routes with the card bodies', () => {
+    const purchases: Purchase[] = [
+      pkg,
+      { kind: 'plan', planId: 'pl1', astrologerId: 'a1' },
+      { kind: 'gift', giftId: 'g1', astrologerId: 'a1', live: { roomName: 'r', roomId: 'r1' } },
+      { kind: 'remedy', details: { deliveryType: 'physical' } as never },
+    ];
+    for (const purchase of purchases) {
+      const card = startRequest(purchase, 'card', 'NP');
+      expect(startRequest(purchase, 'test', 'NP')).toEqual({
+        path: card.path.replace('/hbl/', '/test-pay/'),
+        body: card.body,
+      });
+    }
+  });
+
+  it('comes back as a test payment', () => {
+    expect(returnedPayment(new URLSearchParams('type=test&pidx=TEST_ab-1'))).toEqual({
+      pidx: 'TEST_ab-1',
+      gateway: 'test',
+    });
+  });
+});
+
 describe('readStarted', () => {
   it('reads redirects, wrapped or not', () => {
     expect(readStarted('esewa', { pidx: 'u1', paymentUrl: 'https://api/pay/u1' })).toEqual({
@@ -156,7 +181,32 @@ describe('readStarted', () => {
     ).toEqual({ pidx: 'prn1', qrMessage: 'QR', websocketUrl: 'wss://ws.fonepay/1' });
   });
 
+  it('reads a finished Test pay purchase, and a live call seat', () => {
+    const done = { status: 'done', resultId: 'b1', reference: null, message: null };
+    expect(
+      readStarted('test', {
+        pidx: 'TEST_1',
+        status: 'Completed',
+        purpose: 'package',
+        fulfilment: done,
+      }),
+    ).toEqual({
+      pidx: 'TEST_1',
+      paid: { status: 'Completed', purpose: 'package', fulfilment: done, failureReason: null },
+    });
+    expect(
+      readStarted('test', {
+        success: true,
+        data: { pidx: 'TEST_2', position: 3, queueId: 'q1' },
+      }),
+    ).toMatchObject({
+      pidx: 'TEST_2',
+      paid: { purpose: 'live-call', fulfilment: { status: 'done', resultId: 'q1', reference: '3' } },
+    });
+  });
+
   it('refuses an answer it cannot use', () => {
+    expect(() => readStarted('test', {})).toThrow();
     expect(() => readStarted('card', { pidx: 'x' })).toThrow();
     expect(() => readStarted('card', { pidx: 'x', paymentUrl: 'javascript:alert(1)' })).toThrow();
     expect(() => readStarted('fonepay', { prn: 'p' })).toThrow();
@@ -168,6 +218,7 @@ describe('status', () => {
     expect(statusPath('card', 'o 1')).toBe('/subscription/payments/hbl/status/o%201');
     expect(statusPath('esewa', 'u1')).toBe('/subscription/payments/esewa/purchase/u1');
     expect(statusPath('fonepay', 'p1')).toBe('/subscription/payments/fonepay/purchase/p1');
+    expect(statusPath('test', 'TEST_1')).toBe('/subscription/payments/test-pay/purchase/TEST_1');
   });
 
   it('turns the verdict into what to show', () => {

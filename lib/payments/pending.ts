@@ -32,7 +32,10 @@ function valid(v: unknown): v is PendingPayment {
   const p = v as Record<string, unknown>;
   return (
     typeof p.pidx === 'string' &&
-    (p.gateway === 'esewa' || p.gateway === 'fonepay' || p.gateway === 'card') &&
+    (p.gateway === 'esewa' ||
+      p.gateway === 'fonepay' ||
+      p.gateway === 'card' ||
+      p.gateway === 'test') &&
     (p.kind === 'package' ||
       p.kind === 'plan' ||
       p.kind === 'gift' ||

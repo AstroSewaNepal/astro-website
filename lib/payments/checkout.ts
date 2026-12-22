@@ -5,7 +5,8 @@
 import type { LiveCallType } from '@/lib/live/messages';
 import type { RemedyCheckout } from '@/lib/remedies/cart';
 
-export type Gateway = 'esewa' | 'fonepay' | 'card';
+/** 'test' is Test pay: the test server's stand-in payment (no gateway, no money), offered only where it is on. */
+export type Gateway = 'esewa' | 'fonepay' | 'card' | 'test';
 
 /** What is being bought. Times are local `YYYY-MM-DDTHH:mm:00` in `timezone`, as for POST /connection-schedule. */
 export type Purchase =
@@ -60,20 +61,21 @@ export function startRequest(
 ): StartRequest {
   // The backend prices it for the same country the buyer was shown.
   const country = countryCode ? { countryCode } : {};
+  // Cards and Test pay share one set of routes and bodies.
+  const direct = gateway === 'card' ? 'hbl' : gateway === 'test' ? 'test-pay' : null;
   switch (purchase.kind) {
     case 'package': {
       const { packageId, astrologerId, scheduledStartAt, scheduledEndAt, timezone } = purchase;
       const slot = { packageId, astrologerId, scheduledStartAt, scheduledEndAt, timezone };
-      const route =
-        gateway === 'card'
-          ? '/subscription/payments/hbl/packages/initiate'
-          : `/subscription/payments/${gateway}/packages/initiate`;
-      return { path: route, body: { ...slot, ...country } };
+      return {
+        path: `/subscription/payments/${direct ?? gateway}/packages/initiate`,
+        body: { ...slot, ...country },
+      };
     }
     case 'plan':
-      if (gateway === 'card') {
+      if (direct) {
         return {
-          path: '/subscription/payments/hbl/plans/initiate',
+          path: `/subscription/payments/${direct}/plans/initiate`,
           body: { subscriptionPlanId: purchase.planId, ...country },
         };
       }
@@ -94,22 +96,22 @@ export function startRequest(
         ...country,
         ...liveGiftFields(purchase.live),
       };
-      if (gateway === 'card')
-        return { path: '/subscription/payments/hbl/gifts/initiate', body: gift };
+      if (direct)
+        return { path: `/subscription/payments/${direct}/gifts/initiate`, body: gift };
       return {
         path: `/gifts/payments/${gateway}/initiate`,
         body: { ...gift, serverDelivery: true },
       };
     }
     case 'live-call': {
-      // One body for all three gateways (InitiateLiveCallSlotPaymentDto). The server seats the buyer in the queue
+      // One body for every gateway (InitiateLiveCallSlotPaymentDto). The server seats the buyer in the queue
       // once paid (serverDelivery), and the gateway comes back to this stream's viewer (returnContext).
       const { roomName, callType, astrologerId, amount } = purchase;
       return {
         path:
           gateway === 'card'
             ? '/subscription/payments/hbl/live-calls/initiate'
-            : `/live/payments/${gateway}/initiate`,
+            : `/live/payments/${direct ?? gateway}/initiate`,
         body: {
           roomName,
           callType,
@@ -124,9 +126,9 @@ export function startRequest(
     case 'remedy':
       // Priced from the server's cart (when each item was added), so no country here. eSewa refuses an order id
       // it has seen, and Fonepay hands back the old QR (and old amount) for one: a fresh id per attempt.
-      if (gateway === 'card') {
+      if (direct) {
         return {
-          path: '/subscription/payments/hbl/remedies/initiate',
+          path: `/subscription/payments/${direct}/remedies/initiate`,
           body: { ...purchase.details },
         };
       }
@@ -159,10 +161,11 @@ export function purchaseRoomId(purchase: Purchase): string | undefined {
   return undefined;
 }
 
-/** Where to send the browser (eSewa, card), or the QR to show (Fonepay). */
+/** Where to send the browser (eSewa, card), the QR to show (Fonepay), or the finished purchase (Test pay). */
 export type Started =
   | { pidx: string; redirect: string }
-  | { pidx: string; qrMessage: string; websocketUrl: string | null };
+  | { pidx: string; qrMessage: string; websocketUrl: string | null }
+  | { pidx: string; paid: PurchaseStatus };
 
 type Raw = Record<string, unknown>;
 
@@ -178,6 +181,27 @@ const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
 
 export function readStarted(gateway: Gateway, body: unknown): Started {
   const raw = unwrap(body);
+  if (gateway === 'test') {
+    const pidx = text(raw.pidx);
+    if (!pidx) throw new Error('Test pay did not go through. Please try again.');
+    // A live call answers with the buyer's place in the queue, everything else with its purchase status.
+    const queueId = text(raw.queueId);
+    if (!queueId) return { pidx, paid: readStatus(body) };
+    return {
+      pidx,
+      paid: {
+        status: 'Completed',
+        purpose: 'live-call',
+        fulfilment: {
+          status: 'done',
+          resultId: queueId,
+          reference: String(raw.position),
+          message: null,
+        },
+        failureReason: null,
+      },
+    };
+  }
   if (gateway === 'fonepay') {
     const pidx = text(raw.prn);
     const qrMessage = text(raw.qrMessage);
@@ -198,7 +222,7 @@ export function statusPath(gateway: Gateway, pidx: string): string {
   const id = encodeURIComponent(pidx);
   return gateway === 'card'
     ? `/subscription/payments/hbl/status/${id}`
-    : `/subscription/payments/${gateway}/purchase/${id}`;
+    : `/subscription/payments/${gateway === 'test' ? 'test-pay' : gateway}/purchase/${id}`;
 }
 
 export type PaymentState =
@@ -304,7 +328,8 @@ export function localGatewaysTake(currency: string | null | undefined): boolean 
 
 /**
  * The payment a gateway sent the browser back with. eSewa names it `transaction_uuid` (bookings, plans) or
- * `pidx` (gifts); cards say `type=hbl`. Fonepay never redirects, our own QR screen links here with `type=fonepay`.
+ * `pidx` (gifts); cards say `type=hbl`. Fonepay and Test pay never redirect, our own sheet links here with
+ * `type=fonepay` / `type=test`.
  * Everything in the URL is only a hint: the page asks the server what really happened.
  */
 export function returnedPayment(
@@ -313,7 +338,8 @@ export function returnedPayment(
   const pidx = params.get('pidx') || params.get('transaction_uuid');
   if (!pidx || !/^[A-Za-z0-9_-]{4,100}$/.test(pidx)) return null;
   const type = params.get('type');
-  const gateway: Gateway = type === 'hbl' ? 'card' : type === 'fonepay' ? 'fonepay' : 'esewa';
+  const gateway: Gateway =
+    type === 'hbl' ? 'card' : type === 'fonepay' || type === 'test' ? type : 'esewa';
   return { pidx, gateway };
 }
 

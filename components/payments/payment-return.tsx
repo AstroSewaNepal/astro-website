@@ -36,7 +36,12 @@ const POLL_MS = 3000;
 /** How long the page keeps asking before it says "not confirmed yet" (the server's sweepers carry on). */
 const GIVE_UP_MS = 2 * 60 * 1000;
 
-const GATEWAY_LABEL: Record<Gateway, string> = { esewa: 'eSewa', fonepay: 'Fonepay', card: 'card' };
+const GATEWAY_LABEL: Record<Gateway, string> = {
+  esewa: 'eSewa',
+  fonepay: 'Fonepay',
+  card: 'card',
+  test: 'test',
+};
 
 const noSubscribe = () => () => {};
 
