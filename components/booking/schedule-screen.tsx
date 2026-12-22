@@ -623,9 +623,10 @@ export function ScheduleScreen({
 
       {/* Phones: the button floats above the tab bar with nothing behind it, and the slots scroll under it (sticky
           can't work: body has overflow-x hidden). Only the button and a problem take taps; the spacer keeps the
-          last slots clear of it. Desktop: under the slots. */}
+          last slots clear of it. Desktop: it stays at the bottom edge of the window while the slots scroll (boss,
+          2026-12-22: no scrolling down to reach it) and comes to rest under the last slots. */}
       <div aria-hidden className="h-2 lg:hidden" />
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 px-4 pb-2 lg:pointer-events-auto lg:static lg:mt-6 lg:p-0">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 px-4 pb-2 lg:sticky lg:inset-x-auto lg:bottom-5 lg:mt-6 lg:p-0">
         {problem ? (
           <div
             role="alert"
@@ -644,7 +645,7 @@ export function ScheduleScreen({
           type="button"
           disabled={!chosen || !bookable || working || (!!chosen && isBookedSlot(chosen))}
           onClick={submit}
-          className="pointer-events-auto flex h-[52px] w-full items-center justify-center gap-2 rounded-[32px] bg-primary font-app text-[17px] text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] disabled:bg-app-primary-400 lg:mx-auto lg:max-w-[420px] lg:shadow-none"
+          className="pointer-events-auto flex h-[52px] w-full items-center justify-center gap-2 rounded-[32px] bg-primary font-app text-[17px] text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] disabled:bg-app-primary-400 lg:mx-auto lg:max-w-[420px]"
         >
           {working ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
           {offer.kind === 'reschedule'
@@ -653,8 +654,8 @@ export function ScheduleScreen({
               ? 'Book Free Chat'
               : 'Confirm Appointment'}
         </button>
-        {hasNotes ? <div className="hidden flex-col gap-2 lg:flex">{notes}</div> : null}
       </div>
+      {hasNotes ? <div className="mt-3 hidden flex-col gap-2 lg:flex">{notes}</div> : null}
 
       {offer.kind === 'package' && pkg && price ? (
         <CheckoutSheet
