@@ -11,6 +11,7 @@ import {
   physicalBlocked,
   physicalZone,
   removedBySeller,
+  stockProblem,
   type CartItem,
   type CheckoutForm,
 } from './cart';
@@ -41,6 +42,18 @@ const form: CheckoutForm = {
   countryCode: '+977',
   phone: '9800000000',
 };
+
+describe('stockProblem', () => {
+  it('allows up to what is left, and anything without a limit', () => {
+    expect(stockProblem([item({ quantity: 3, stock: 3 })])).toBeNull();
+    expect(stockProblem([item({ quantity: 50, stock: null }), item({ quantity: 50 })])).toBeNull();
+  });
+
+  it('names the product that has too few or none left', () => {
+    expect(stockProblem([item({ quantity: 5, stock: 3 })])).toMatch(/Only 3 left of Mala/);
+    expect(stockProblem([item({ quantity: 1, stock: 0 })])).toMatch(/Mala is out of stock/);
+  });
+});
 
 describe('cart totals', () => {
   it("adds every physical line's delivery charge, as the server charges", () => {

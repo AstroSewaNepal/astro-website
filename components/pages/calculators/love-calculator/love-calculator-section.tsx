@@ -155,21 +155,18 @@ export default function LoveCalculatorSection() {
           source: string;
         }>('love-match', params);
 
-        const score =
-          api.score ??
-          Math.min(
-            100,
-            Math.max(40, Math.round(((yourName.length + partnerName.length) * 7) % 55) + 45),
-          );
+        if (api.score === null || api.score === undefined) {
+          setError("We couldn't calculate this right now. Please try again in a little while.");
+          return;
+        }
 
         sessionStorage.setItem(
           'loveCalculatorResult',
           JSON.stringify({
             yourName,
             partnerName,
-            score,
+            score: api.score,
             source: api.source,
-            fromVedastro: api.score !== null,
           }),
         );
 

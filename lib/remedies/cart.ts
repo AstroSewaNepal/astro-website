@@ -34,6 +34,8 @@ export type CartItem = {
   displayCurrency?: string | null;
   /** null = a platform-owned remedy (the buyer may say which astrologer recommended it). */
   astrologerId?: string | null;
+  /** Units left; null = no limit. */
+  stock?: number | null;
 };
 
 export type Cart = { id: string; userId: string; items: CartItem[] };
@@ -47,6 +49,17 @@ export function cartItems(cart: Cart | null | undefined): CartItem[] {
 /** The badge number: units, as the app's useCart (Σ quantity). */
 export function cartCount(cart: Cart | null | undefined): number {
   return cartItems(cart).reduce((sum, item) => sum + (item.quantity || 0), 0);
+}
+
+/** Why the cart can't be paid for as it is: a line has more than what's left. */
+export function stockProblem(items: CartItem[]): string | null {
+  for (const { name, quantity, stock } of items) {
+    if (stock === null || stock === undefined || quantity <= stock) continue;
+    return stock > 0
+      ? `Only ${stock} left of ${name}. Please lower the quantity in your cart.`
+      : `${name} is out of stock. Please remove it from your cart.`;
+  }
+  return null;
 }
 
 export function unitPrice(item: CartItem): number {

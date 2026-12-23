@@ -33,7 +33,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Mar 21 - Apr 19',
     image: EnglishAriesColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Bold, direct, and driven by instinct. Aries leads from the front and thrives when pursuing something new.',
   },
   {
     vedicName: 'Vrishabha',
@@ -42,7 +42,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Apr 20 - May 20',
     image: EnglishTaurusColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Patient, grounded, and deeply loyal. Taurus builds slowly but creates things that last.',
   },
   {
     vedicName: 'Mithuna',
@@ -51,7 +51,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'May 21 - Jun 20',
     image: EnglishGeminiColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Curious, quick, and endlessly adaptable. Gemini thrives on ideas, conversation, and connection.',
   },
   {
     vedicName: 'Karka',
@@ -60,7 +60,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Jun 21 - Jul 22',
     image: EnglishCancerColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Intuitive, protective, and emotionally deep. Cancer feels everything intensely and cares fiercely for those close.',
   },
   {
     vedicName: 'Simha',
@@ -69,7 +69,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Jul 23 - Aug 22',
     image: EnglishLeoColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Generous, expressive, and naturally magnetic. Leo brings warmth into every room and shines brightest when lifting others.',
   },
   {
     vedicName: 'Kanya',
@@ -78,7 +78,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Aug 23 - Sep 22',
     image: EnglishVirgoColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Precise, thoughtful, and quietly powerful. Virgo finds meaning in the details others overlook.',
   },
   {
     vedicName: 'Tula',
@@ -87,7 +87,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Sep 23 - Oct 22',
     image: EnglishLibraColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Balanced, diplomatic, and drawn to beauty. Libra seeks harmony and weighs every side before committing.',
   },
   {
     vedicName: 'Vrishchika',
@@ -96,7 +96,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Oct 23 - Nov 21',
     image: EnglishScorpioColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Intense, perceptive, and deeply loyal. Scorpio sees beneath the surface and is not afraid of difficult truths.',
   },
   {
     vedicName: 'Dhanu',
@@ -105,7 +105,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Nov 22 - Dec 21',
     image: EnglishSagittariusColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Adventurous, honest, and always looking forward. Sagittarius lives for growth, freedom, and the next horizon.',
   },
   {
     vedicName: 'Makara',
@@ -114,7 +114,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Dec 22 - Jan 19',
     image: EnglishCapricornColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Disciplined, ambitious, and built for the long run. Capricorn earns everything through sustained, deliberate effort.',
   },
   {
     vedicName: 'Kumbha',
@@ -123,7 +123,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Jan 20 - Feb 18',
     image: EnglishAquariusColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Independent, original, and driven by ideas. Aquarius thinks about the collective even when standing alone.',
   },
   {
     vedicName: 'Meena',
@@ -132,7 +132,7 @@ export const RASHI_METADATA: RashiMeta[] = [
     dateRange: 'Feb 19 - Mar 20',
     image: EnglishPiscesColor,
     description:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+      'Sensitive, imaginative, and spiritually attuned. Pisces navigates the world through emotion and deep intuition.',
   },
 ];
 

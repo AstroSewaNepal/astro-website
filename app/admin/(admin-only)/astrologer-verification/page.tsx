@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { AdminSearch } from '@/components/admin/admin-search';
 import { usePendingOnboardingAstrologers } from '@/hooks/use-astrologer-verification';
 import AstrologerVerificationTable from '@/components/admin/astrologer-verification/astrologer-verification-table';
 
@@ -16,7 +15,6 @@ export default function AstrologerVerificationPage() {
   const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
   const limit = Math.max(1, Number(searchParams.get('limit') ?? String(DEFAULT_LIMIT)));
   const search = searchParams.get('search') ?? '';
-  const [searchInput, setSearchInput] = useState(search);
 
   const { data, isLoading, isFetching, isError } = usePendingOnboardingAstrologers(
     page,
@@ -36,11 +34,10 @@ export default function AstrologerVerificationPage() {
     router.push(`?${params.toString()}`);
   }
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSearch(value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (searchInput) {
-      params.set('search', searchInput);
+    if (value) {
+      params.set('search', value);
     } else {
       params.delete('search');
     }
@@ -64,14 +61,7 @@ export default function AstrologerVerificationPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-        <Input
-          value={searchInput}
-          onChange={e => setSearchInput(e.target.value)}
-          placeholder="Search by name or email"
-          className="h-8 max-w-xs font-mukta text-sm"
-        />
-      </form>
+      <AdminSearch initial={search} onSearch={handleSearch} />
 
       <Card className="rounded-2xl border-neutral-100 shadow-sm">
         <CardContent className="p-0">

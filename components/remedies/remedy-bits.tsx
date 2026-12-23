@@ -134,10 +134,11 @@ export function CartControls({
   remedy,
   variant,
 }: {
-  remedy: Pick<Remedy, 'id' | 'deliveryType'>;
+  remedy: Pick<Remedy, 'id' | 'deliveryType' | 'stock'>;
   variant: 'card' | 'footer';
 }) {
-  const { canBuy, line, busy, error, addToCart, increase, decrease } = useRemedyCartLine(remedy);
+  const { canBuy, line, inStock, atLimit, busy, error, addToCart, increase, decrease } =
+    useRemedyCartLine(remedy);
   if (!canBuy) return null;
   const footer = variant === 'footer';
   // Inside a card that is itself a link: keep the click on the button.
@@ -199,7 +200,7 @@ export function CartControls({
           <button
             type="button"
             onClick={stop(increase)}
-            disabled={busy}
+            disabled={busy || atLimit}
             aria-label="Add one more"
             className={clsx(
               'flex items-center justify-center text-app-primary-800 disabled:opacity-50',
@@ -219,7 +220,7 @@ export function CartControls({
         <button
           type="button"
           onClick={stop(addToCart)}
-          disabled={busy}
+          disabled={busy || !inStock}
           className={clsx(
             'flex w-full items-center justify-center gap-2 bg-app-primary-800 text-white disabled:opacity-60',
             footer
@@ -230,12 +231,12 @@ export function CartControls({
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          ) : footer ? (
+          ) : !inStock ? null : footer ? (
             <CartIcon className="h-5 w-5" />
           ) : (
             <ShoppingCart className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
           )}
-          Add to Cart
+          {inStock ? 'Add to Cart' : 'Out of stock'}
         </button>
       )}
       {error ? (

@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { AdminSearch } from '@/components/admin/admin-search';
 import { Switch } from '@/components/ui/switch';
 import { useAdminAstrologers } from '@/hooks/use-astrologers';
 import AstrologersTable from '@/components/admin/astrologers/astrologers-table';
@@ -18,7 +17,6 @@ export default function AstrologersPage() {
   const limit = Math.max(1, Number(searchParams.get('limit') ?? String(DEFAULT_LIMIT)));
   const search = searchParams.get('search') ?? '';
   const freeOnly = searchParams.get('free') === '1';
-  const [searchInput, setSearchInput] = useState(search);
 
   const { data, isLoading, isFetching, isError } = useAdminAstrologers(
     page,
@@ -48,11 +46,10 @@ export default function AstrologersPage() {
     router.push(`?${params.toString()}`);
   }
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSearch(value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (searchInput) {
-      params.set('search', searchInput);
+    if (value) {
+      params.set('search', value);
     } else {
       params.delete('search');
     }
@@ -75,14 +72,7 @@ export default function AstrologersPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-          <Input
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder="Search by name or email"
-            className="h-8 w-72 max-w-full font-mukta text-sm"
-          />
-        </form>
+        <AdminSearch initial={search} onSearch={handleSearch} />
         <label className="flex cursor-pointer items-center gap-2 font-mukta text-sm text-neutral-600">
           <Switch checked={freeOnly} onCheckedChange={handleFreeOnlyChange} />
           Free chat astrologers only
