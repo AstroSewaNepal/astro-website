@@ -60,16 +60,15 @@ export function CheckoutSheet({
    */
   summary?: { label: string; value: string }[];
   /**
-   * The Fonepay QR settled: the caller shows the verdict itself and the buyer stays on this page (a live stream
-   * keeps playing). Without it the buyer goes to the return page.
+   * The payment settled in this sheet (Fonepay's QR, Test pay): the caller shows the verdict itself and the buyer
+   * stays on this page (a live stream keeps playing). Without it the buyer goes to the return page.
    */
   onFonepaySettled?: (pidx: string, status: PurchaseStatus) => void;
 }) {
   const backend = useBackendClient();
   const router = useRouter();
   const { countryCode } = useBuyerCountry();
-  // 'test': the test server's stand-in payment (no gateway, no money), offered only where the server has it on.
-  const [choice, setChoice] = useState<Gateway | 'test' | null>(null);
+  const [choice, setChoice] = useState<Gateway | null>(null);
   const [qr, setQr] = useState<{
     pidx: string;
     qrMessage: string;
@@ -85,17 +84,16 @@ export function CheckoutSheet({
     enabled: purchase !== null,
   });
   const cardOn = cards.data?.enabled === true;
-  // Test pay exists for live calls only, and only on a server that has it switched on (never production).
-  const testPayFor = purchase?.kind === 'live-call' ? purchase : null;
+  // Test pay: only on a server that has it switched on (never production).
   const testPayOffer = useQuery({
     queryKey: ['payments', 'test-pay-availability'],
-    // Not `bare`: unlike the card route, the test-pay routes answer in the usual { data } envelope.
+    // Not `bare`: unlike the card route, this one answers in the usual { data } envelope.
     queryFn: () => backend.get<{ enabled?: boolean }>('/live/payments/test-pay/availability'),
     staleTime: 5 * 60 * 1000,
     retry: false,
-    enabled: testPayFor !== null,
+    enabled: purchase !== null,
   });
-  const testPayOn = testPayFor !== null && testPayOffer.data?.enabled === true;
+  const testPayOn = testPayOffer.data?.enabled === true;
   const localOk = localGatewaysTake(currency);
 
   const start = useMutation({
@@ -119,6 +117,16 @@ export function CheckoutSheet({
         setLeaving(true);
         noteOutsideTrip('payment');
         window.location.assign(started.redirect);
+      } else if ('paid' in started) {
+        // Test pay: paid and delivered in one step.
+        if (onFonepaySettled) {
+          setChoice(null);
+          onFonepaySettled(started.pidx, started.paid);
+          return;
+        }
+        // Stays busy until the return page is up, so a second press can't pay twice.
+        setLeaving(true);
+        router.push(`/payment/return?type=test&pidx=${encodeURIComponent(started.pidx)}`);
       } else {
         setQr(started);
       }
@@ -134,38 +142,13 @@ export function CheckoutSheet({
     return () => window.removeEventListener('pageshow', onShow);
   }, []);
 
-  // Test pay: the server records the slot as paid and seats the caller in one step, so it ends like a settled
-  // Fonepay payment (the stream keeps playing).
-  const testPay = useMutation({
-    mutationFn: () =>
-      // The same body as the gateways' (the room, call type and the price shown).
-      backend.post<{ pidx: string; position: number; queueId: string }>(
-        '/live/payments/test-pay/initiate',
-        startRequest(purchase!, 'esewa', countryCode).body,
-      ),
-    onSuccess: seat => {
-      onFonepaySettled?.(seat.pidx, {
-        status: 'Completed',
-        purpose: 'live-call',
-        fulfilment: {
-          status: 'done',
-          resultId: seat.queueId,
-          reference: String(seat.position),
-          message: null,
-        },
-        failureReason: null,
-      });
-    },
-  });
-
-  const busy = start.isPending || leaving || testPay.isPending;
+  const busy = start.isPending || leaving;
   const close = () => {
     if (busy) return;
     // A fresh sheet next time it opens.
     setChoice(null);
     setQr(null);
     start.reset();
-    testPay.reset();
     onClose();
   };
 
@@ -363,13 +346,12 @@ export function CheckoutSheet({
                 </section>
               ) : null}
 
-              {start.isError || testPay.isError ? (
+              {start.isError ? (
                 <p
                   role="alert"
                   className="rounded-xl bg-[#fdecea] px-3 py-2 text-[14px] text-[#4a1a1a]"
                 >
-                  {(start.error ?? testPay.error)?.message ||
-                    'Could not start the payment. Please try again.'}
+                  {start.error.message || 'Could not start the payment. Please try again.'}
                 </p>
               ) : null}
 
@@ -377,8 +359,7 @@ export function CheckoutSheet({
                 type="button"
                 disabled={!choice || busy || (choice !== 'card' && choice !== 'test' && !localOk)}
                 onClick={() => {
-                  if (choice === 'test') testPay.mutate();
-                  else if (choice) start.mutate(choice);
+                  if (choice) start.mutate(choice);
                 }}
                 // The app's large button: 58px, Raleway 20/26, light maroon while it can't be pressed.
                 className="flex h-[58px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-raleway text-[20px] font-medium leading-[26px] text-app-secondary disabled:bg-app-primary-400"

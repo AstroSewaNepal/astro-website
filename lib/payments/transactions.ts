@@ -1,13 +1,14 @@
 // My Payments (doc 06): GET /transactions, the app's MyPayments screen (ap src/screens/MyPayments).
-// Subscription plan purchases aren't in this history (the backend lists consultations, remedies, gifts and live
-// calls only), the same as the app.
 
-export type TransactionKind = 'consultation' | 'remedy' | 'gift' | 'live';
+import { planLabel } from '@/lib/booking/packages';
+
+export type TransactionKind = 'consultation' | 'subscription' | 'remedy' | 'gift' | 'live';
 export type TransactionFilter = 'all' | TransactionKind;
 
 export const TRANSACTION_FILTERS: { id: TransactionFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'consultation', label: 'Consultations' },
+  { id: 'subscription', label: 'Subscriptions' },
   { id: 'remedy', label: 'Remedies' },
   { id: 'gift', label: 'Gifts' },
   { id: 'live', label: 'Live Calls' },
@@ -24,6 +25,17 @@ export type Transaction = {
     packageType?: string | null;
     consultationMinutes?: number | null;
     scheduledStartAt?: string | null;
+    status?: string;
+    amount: number;
+    currency: string;
+  };
+  subscription?: {
+    astrologerId?: string;
+    astrologerName?: string;
+    durationMonths: number;
+    totalConsultations: number;
+    consultationMinutes?: number;
+    /** ACTIVE, EXPIRED, COMPLETED (all used), or PENDING: paid but not activated. */
     status?: string;
     amount: number;
     currency: string;
@@ -71,6 +83,8 @@ export function transactionsPath(q: {
   const params = new URLSearchParams({
     page: String(q.page),
     limit: String(TRANSACTIONS_PAGE_LIMIT),
+    // The backend lists plans only when asked: older app builds don't know them.
+    withSubscriptions: 'true',
   });
   if (q.type !== 'all') params.set('type', q.type);
   if (q.search) params.set('search', q.search);
@@ -97,6 +111,7 @@ const METHOD_LABEL: Record<string, string> = {
 
 const KIND_LABEL: Record<TransactionKind, string> = {
   consultation: 'Consultation',
+  subscription: 'Subscription',
   remedy: 'Remedy',
   gift: 'Gift',
   live: 'Live Call',
@@ -113,6 +128,8 @@ const STATUS_LABEL: Record<string, string> = {
   CONFIRMED: 'Confirmed',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
+  ACTIVE: 'Active',
+  EXPIRED: 'Expired',
   placed: 'Placed',
   in_transit: 'In Transit',
   delivered: 'Delivered',
@@ -160,6 +177,19 @@ export function transactionView(t: Transaction): TransactionView | null {
       amount: `${c.currency} ${Math.round(c.amount)}`,
       at: c.scheduledStartAt ?? t.createdAt,
       status: status(c.status),
+    });
+  }
+  if (t.type === 'subscription' && t.subscription) {
+    const s = t.subscription;
+    return oneLine({
+      ...base,
+      title: s.astrologerName || 'Astrologer',
+      subtitle: `${planLabel(s.durationMonths)} plan · ${s.totalConsultations} consultations`,
+      amount: `${s.currency} ${Math.round(s.amount)}`,
+      at: t.createdAt,
+      // A plan is "completed" once its consultations are used: the words of My Consultations.
+      status:
+        s.status === 'COMPLETED' ? { key: 'COMPLETED', label: 'Fully used' } : status(s.status),
     });
   }
   if (t.type === 'gift' && t.gift) {
