@@ -37,6 +37,7 @@ import type { Purchase } from '@/lib/payments/checkout';
 import {
   CART_QUERY_KEY,
   ZONE_OPTIONS,
+  cartItems,
   cartTotals,
   checkoutDetails,
   checkoutErrors,
@@ -46,6 +47,7 @@ import {
   physicalBlocked,
   physicalZone,
   removedBySeller,
+  stockProblem,
   unitPrice,
   type AttributionOption,
   type Cart,
@@ -137,8 +139,16 @@ export function RemedyCart() {
     setChangingZone(true);
     setNotice(null);
     try {
+      // Re-adding a line that's over its stock would be refused, and the line lost: check the latest first.
+      const fresh = await backend.get<Cart>('/cart');
+      queryClient.setQueryData(CART_QUERY_KEY, fresh);
+      const problem = stockProblem(cartItems(fresh));
+      if (problem) {
+        setNotice(problem);
+        return;
+      }
       let latest: Cart | null = null;
-      for (const item of groups.physical) {
+      for (const item of groupByDelivery(cartItems(fresh)).physical) {
         await backend.delete<Cart>(`/cart/items/${encodeURIComponent(item.id)}`);
         latest = await backend.post<Cart>('/cart/items', {
           remedyId: item.remedyId,
@@ -214,6 +224,11 @@ export function RemedyCart() {
         setNotice(
           'The seller has just removed a product from your cart. Please review your cart before paying.',
         );
+        return;
+      }
+      const problem = stockProblem(now);
+      if (problem) {
+        setNotice(problem);
         return;
       }
       setPurchase({
@@ -712,6 +727,7 @@ function CartRow({
   onRemove: () => void;
 }) {
   const delivery = deliveryChip(item.deliveryType);
+  const left = item.stock ?? Infinity;
   const disc =
     'flex h-[23px] w-6 items-center justify-center disabled:opacity-50 [&>span]:flex [&>span]:h-4 [&>span]:w-4 [&>span]:items-center [&>span]:justify-center [&>span]:rounded-full [&>span]:bg-app-primary-800 [&>span]:text-[#FFFAE6]';
   return (
@@ -740,6 +756,11 @@ function CartRow({
         <span className="text-[16px] font-semibold leading-[22px] text-app-primary-800">
           {moneyLabel(itemCurrency(item), unitPrice(item))}
         </span>
+        {item.quantity >= left ? (
+          <span className="text-[12px] leading-4 text-[#b3261e]">
+            {left > 0 ? `Only ${left} left` : 'Out of stock'}
+          </span>
+        ) : null}
       </div>
       <div className="flex shrink-0 flex-col items-end justify-between">
         <div className="flex h-[23px] w-[75px] items-center justify-between rounded-[4px] border border-app-primary-800">
@@ -764,7 +785,7 @@ function CartRow({
           <button
             type="button"
             onClick={() => onQuantity(item.quantity + 1)}
-            disabled={busy}
+            disabled={busy || item.quantity >= left}
             aria-label={`One more ${item.name}`}
             className={disc}
           >

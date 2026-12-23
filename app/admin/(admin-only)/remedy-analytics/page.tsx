@@ -23,13 +23,16 @@ const RANGE_OPTIONS = [
 
 type RangeValue = (typeof RANGE_OPTIONS)[number]['value'];
 
+const DAY_MS = 86_400_000;
+const NEPAL_OFFSET_MS = (5 * 60 + 45) * 60_000;
+
 function rangeToFrom(range: RangeValue): string | undefined {
   if (range === 'all') return undefined;
   const now = new Date();
   if (range === 'today') {
-    return new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-    ).toISOString();
+    // Midnight in Nepal, wherever the admin is.
+    const nepalDay = Math.floor((now.getTime() + NEPAL_OFFSET_MS) / DAY_MS) * DAY_MS;
+    return new Date(nepalDay - NEPAL_OFFSET_MS).toISOString();
   }
   const days = range === '7d' ? 7 : 30;
   const from = new Date(now);

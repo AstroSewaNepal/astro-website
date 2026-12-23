@@ -43,11 +43,8 @@ export default function RemedyOrdersPage() {
   const statusMutation = useUpdateRemedyOrderStatus();
   const pendingId = statusMutation.isPending ? (statusMutation.variables?.id ?? null) : null;
 
-  const allOrders = data?.orders ?? [];
-  const filteredOrders = statusFilter
-    ? allOrders.filter(o => o.status === statusFilter)
-    : allOrders;
-  const filteredTotal = statusFilter ? filteredOrders.length : (data?.total ?? 0);
+  const orders = data?.orders ?? [];
+  const total = data?.total ?? 0;
 
   function handleStatusChange(id: string, status: string) {
     statusMutation.mutate({ id, status });
@@ -83,7 +80,7 @@ export default function RemedyOrdersPage() {
           All user remedy orders — sorted by date (oldest first)
           {data && !isLoading && (
             <span className="ml-2 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
-              {filteredTotal} total
+              {total} total
             </span>
           )}
         </p>
@@ -134,12 +131,12 @@ export default function RemedyOrdersPage() {
             </p>
           ) : (
             <RemedyOrdersTable
-              data={filteredOrders}
+              data={orders}
               isLoading={isLoading}
               isFetching={isFetching}
               page={page}
               limit={limit}
-              total={filteredTotal}
+              total={total}
               onPageChange={handlePageChange}
               onLimitChange={handleLimitChange}
               onStatusChange={handleStatusChange}

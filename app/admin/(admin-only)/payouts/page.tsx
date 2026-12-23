@@ -1,9 +1,8 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { AdminSearch } from '@/components/admin/admin-search';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUnpaidEarnings, useRecentPayouts } from '@/hooks/use-payouts';
 import PayoutsTable from '@/components/admin/payouts/payouts-table';
@@ -32,7 +31,6 @@ export default function PayoutsPage() {
   const page = Math.max(1, Number(searchParams.get('page') ?? '1'));
   const limit = Math.max(1, Number(searchParams.get('limit') ?? String(DEFAULT_LIMIT)));
   const search = searchParams.get('search') ?? '';
-  const [searchInput, setSearchInput] = useState(search);
 
   const { data, isLoading, isFetching, isError } = useUnpaidEarnings(
     page,
@@ -53,11 +51,10 @@ export default function PayoutsPage() {
     router.push(`?${params.toString()}`);
   }
 
-  function handleSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSearch(value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (searchInput) {
-      params.set('search', searchInput);
+    if (value) {
+      params.set('search', value);
     } else {
       params.delete('search');
     }
@@ -69,7 +66,6 @@ export default function PayoutsPage() {
   const paidPage = Math.max(1, Number(searchParams.get('paidPage') ?? '1'));
   const paidLimit = Math.max(1, Number(searchParams.get('paidLimit') ?? String(DEFAULT_LIMIT)));
   const paidSearch = searchParams.get('paidSearch') ?? '';
-  const [paidSearchInput, setPaidSearchInput] = useState(paidSearch);
 
   const {
     data: recentPayoutsData,
@@ -91,11 +87,10 @@ export default function PayoutsPage() {
     router.push(`?${params.toString()}`);
   }
 
-  function handlePaidSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handlePaidSearch(value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (paidSearchInput) {
-      params.set('paidSearch', paidSearchInput);
+    if (value) {
+      params.set('paidSearch', value);
     } else {
       params.delete('paidSearch');
     }
@@ -125,14 +120,7 @@ export default function PayoutsPage() {
 
         <TabsContent value="unpaid" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-              <Input
-                value={searchInput}
-                onChange={e => setSearchInput(e.target.value)}
-                placeholder="Search by name or email"
-                className="h-8 max-w-xs font-mukta text-sm"
-              />
-            </form>
+            <AdminSearch initial={search} onSearch={handleSearch} />
             {data && !isLoading && (
               <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-mukta text-xs font-medium text-neutral-600">
                 {data.total} astrologers awaiting payout
@@ -164,14 +152,7 @@ export default function PayoutsPage() {
 
         <TabsContent value="recent" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <form onSubmit={handlePaidSearchSubmit} className="flex items-center gap-2">
-              <Input
-                value={paidSearchInput}
-                onChange={e => setPaidSearchInput(e.target.value)}
-                placeholder="Search by name or email"
-                className="h-8 max-w-xs font-mukta text-sm"
-              />
-            </form>
+            <AdminSearch initial={paidSearch} onSearch={handlePaidSearch} />
             {recentPayoutsData && !isRecentPayoutsLoading && (
               <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-mukta text-xs font-medium text-neutral-600">
                 {recentPayoutsData.total} payouts made

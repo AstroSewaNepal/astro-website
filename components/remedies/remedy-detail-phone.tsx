@@ -372,7 +372,8 @@ function BuyBar({ remedy, inStock }: { remedy: Remedy; inStock: boolean }) {
 
 /** "Add to Cart", or − quantity + once it is in the cart: in the phone's bar and in the desktop column. */
 function BuyControls({ remedy, inStock }: { remedy: Remedy; inStock: boolean }) {
-  const { canBuy, line, busy, error, addToCart, increase, decrease } = useRemedyCartLine(remedy);
+  const { canBuy, line, atLimit, busy, error, addToCart, increase, decrease } =
+    useRemedyCartLine(remedy);
   if (!canBuy) return null;
   const disc =
     'flex h-11 w-11 items-center justify-center text-[#FFFAE6] disabled:opacity-50 [&>span]:flex [&>span]:h-6 [&>span]:w-6 [&>span]:items-center [&>span]:justify-center [&>span]:rounded-full [&>span]:bg-app-primary-800';
@@ -401,7 +402,7 @@ function BuyControls({ remedy, inStock }: { remedy: Remedy; inStock: boolean }) 
           <button
             type="button"
             onClick={increase}
-            disabled={busy}
+            disabled={busy || atLimit}
             aria-label="Add one more"
             className={disc}
           >

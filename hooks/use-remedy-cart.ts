@@ -71,7 +71,7 @@ export function useRemedyCart() {
 }
 
 /** Add / − qty + for one product (the app's useRemedyCart + RemedyCartControls). */
-export function useRemedyCartLine(remedy: Pick<Remedy, 'id' | 'deliveryType'>) {
+export function useRemedyCartLine(remedy: Pick<Remedy, 'id' | 'deliveryType' | 'stock'>) {
   const router = useRouter();
   const { countryCode } = useBuyerCountry();
   const { isClient, isGuest, items, add, setQuantity, remove } = useRemedyCart();
@@ -123,6 +123,9 @@ export function useRemedyCartLine(remedy: Pick<Remedy, 'id' | 'deliveryType'>) {
     /** Show the controls (clients, and guests who are asked to log in). */
     canBuy: isClient || isGuest,
     line,
+    inStock: remedy.stock > 0,
+    /** The cart already holds all that's left. */
+    atLimit: !!line && line.stock != null && line.quantity >= line.stock,
     busy,
     error,
     addToCart,
