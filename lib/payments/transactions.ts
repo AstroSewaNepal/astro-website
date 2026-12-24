@@ -62,6 +62,8 @@ export type Transaction = {
     items: { name: string; currency: string; discountedPrice: number; quantity: number }[];
     totalDeliveryCharge?: number;
   };
+  /** Only when a voucher was used. In rupees / dollars; the item's own amount is what was charged. */
+  voucher?: { code: string; originalAmount: number; discountAmount: number } | null;
 };
 
 export type TransactionsPage = {
@@ -107,6 +109,8 @@ const METHOD_LABEL: Record<string, string> = {
   hbl: 'Card',
   // The test server's stand-in payment: no money moved.
   test: 'Test payment',
+  // Nothing was charged: a voucher covered the whole price.
+  voucher: 'Free with voucher',
 };
 
 const KIND_LABEL: Record<TransactionKind, string> = {
@@ -166,7 +170,7 @@ export function transactionView(t: Transaction): TransactionView | null {
 
   if (t.type === 'consultation' && t.consultation) {
     const c = t.consultation;
-    return oneLine({
+    const view = oneLine({
       ...base,
       title: c.astrologerName || 'Astrologer',
       subtitle: c.packageType
@@ -178,10 +182,11 @@ export function transactionView(t: Transaction): TransactionView | null {
       at: c.scheduledStartAt ?? t.createdAt,
       status: status(c.status),
     });
+    return withVoucher(view, t.voucher, c);
   }
   if (t.type === 'subscription' && t.subscription) {
     const s = t.subscription;
-    return oneLine({
+    const view = oneLine({
       ...base,
       title: s.astrologerName || 'Astrologer',
       subtitle: `${planLabel(s.durationMonths)} plan · ${s.totalConsultations} consultations`,
@@ -191,6 +196,7 @@ export function transactionView(t: Transaction): TransactionView | null {
       status:
         s.status === 'COMPLETED' ? { key: 'COMPLETED', label: 'Fully used' } : status(s.status),
     });
+    return withVoucher(view, t.voucher, s);
   }
   if (t.type === 'gift' && t.gift) {
     const g = t.gift;
@@ -252,6 +258,32 @@ export function transactionView(t: Transaction): TransactionView | null {
 /** A payment for one thing (a consultation, a gift, a live call): its card has the one row. */
 function oneLine(view: Omit<TransactionView, 'lines' | 'orderId'>): TransactionView {
   return { ...view, lines: [{ name: view.title, note: view.subtitle, price: view.amount }], orderId: null };
+}
+
+/** The item at its full price, then the voucher, then what was charged. Not rounded, so the three add up. */
+function withVoucher(
+  view: TransactionView,
+  voucher: Transaction['voucher'],
+  charged: { amount: number; currency: string },
+): TransactionView {
+  if (!voucher) return view;
+  const { currency } = charged;
+  const money = (value: number) =>
+    `${currency} ${currency === 'NPR' && Number.isInteger(value) ? value : value.toFixed(2)}`;
+  const [item, ...rest] = view.lines;
+  return {
+    ...view,
+    amount: money(charged.amount),
+    lines: [
+      { ...item, price: money(voucher.originalAmount) },
+      ...rest,
+      {
+        name: `Voucher ${voucher.code}`,
+        note: null,
+        price: `- ${money(voucher.discountAmount)}`,
+      },
+    ],
+  };
 }
 
 /** "08 Nov 2026 · 10:15 AM", in the viewer's time zone. */

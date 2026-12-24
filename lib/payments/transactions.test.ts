@@ -55,6 +55,57 @@ describe('transactionView', () => {
     });
   });
 
+  it('shows the voucher between the full price and what was charged', () => {
+    const plan: Transaction = {
+      id: '8',
+      type: 'subscription',
+      paymentMethod: 'esewa',
+      createdAt: at,
+      subscription: {
+        astrologerName: 'Rowisee',
+        durationMonths: 3,
+        totalConsultations: 6,
+        amount: 449,
+        currency: 'NPR',
+      },
+      voucher: { code: 'PACKAGE10', originalAmount: 549, discountAmount: 100 },
+    };
+    expect(transactionView(plan)).toMatchObject({
+      amount: 'NPR 449',
+      lines: [
+        { name: 'Rowisee', price: 'NPR 549' },
+        { name: 'Voucher PACKAGE10', price: '- NPR 100' },
+      ],
+    });
+
+    const free: Transaction = {
+      id: '7',
+      type: 'consultation',
+      paymentMethod: 'voucher',
+      createdAt: at,
+      consultation: { astrologerName: 'Rowisee', amount: 0, currency: 'NPR' },
+      voucher: { code: 'FREE100', originalAmount: 549, discountAmount: 549 },
+    };
+    expect(transactionView(free)).toMatchObject({
+      methodLabel: 'Free with voucher',
+      amount: 'NPR 0',
+      lines: [{ price: 'NPR 549' }, { name: 'Voucher FREE100', price: '- NPR 549' }],
+    });
+
+    const card: Transaction = {
+      id: '6',
+      type: 'consultation',
+      paymentMethod: 'hbl',
+      createdAt: at,
+      consultation: { astrologerName: 'Rowisee', amount: 4.5, currency: 'USD' },
+      voucher: { code: 'PACKAGE10', originalAmount: 5, discountAmount: 0.5 },
+    };
+    expect(transactionView(card)).toMatchObject({
+      amount: 'USD 4.50',
+      lines: [{ price: 'USD 5.00' }, { price: '- USD 0.50' }],
+    });
+  });
+
   it('shows a subscription plan purchase', () => {
     const plan = (status: string): Transaction => ({
       id: '9',

@@ -41,6 +41,7 @@ const GATEWAY_LABEL: Record<Gateway, string> = {
   fonepay: 'Fonepay',
   card: 'card',
   test: 'test',
+  voucher: 'voucher',
 };
 
 const noSubscribe = () => () => {};
@@ -270,7 +271,15 @@ function Verdict({
       return <GoOn href="/client/payments" to="My Payments" />;
     }
     case 'deliveryFailed':
-      if (kind === 'package') return <PackageNotBooked pidx={pidx} via={via} reason={reason} />;
+      if (kind === 'package')
+        return (
+          <PackageNotBooked
+            pidx={pidx}
+            via={via}
+            reason={reason}
+            refundable={gateway !== 'voucher'}
+          />
+        );
       return (
         <Result
           icon="bad"
@@ -365,7 +374,18 @@ function BackToStream({
  * A paid package whose slot went while the buyer paid: the same payment books another time (backend
  * packages/waiting + rebook), so support only refunds when the buyer asks.
  */
-function PackageNotBooked({ pidx, via, reason }: { pidx: string; via: string; reason: string }) {
+function PackageNotBooked({
+  pidx,
+  via,
+  reason,
+  refundable,
+}: {
+  pidx: string;
+  via: string;
+  reason: string;
+  /** False when a voucher made it free: there is no money to give back. */
+  refundable: boolean;
+}) {
   const backend = useBackendClient();
   const waiting = useQuery({
     queryKey: ['payments', 'waiting-packages'],
@@ -381,7 +401,7 @@ function PackageNotBooked({ pidx, via, reason }: { pidx: string; via: string; re
       title="Payment received, booking not made"
       text={`Your ${via} payment went through, but the booking couldn't be made${reason ? `: ${reason}` : '.'} ${
         mine
-          ? `Your payment is safe: choose another time for this session (by ${rebookByLabel(mine)}), or contact support for a refund.`
+          ? `Your payment is safe: choose another time for this session (by ${rebookByLabel(mine)}), or contact support${refundable ? ' for a refund' : ''}.`
           : 'Please contact support; your payment is safe.'
       }`}
       actions={

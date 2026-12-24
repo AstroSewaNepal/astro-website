@@ -35,7 +35,8 @@ function valid(v: unknown): v is PendingPayment {
     (p.gateway === 'esewa' ||
       p.gateway === 'fonepay' ||
       p.gateway === 'card' ||
-      p.gateway === 'test') &&
+      p.gateway === 'test' ||
+      p.gateway === 'voucher') &&
     (p.kind === 'package' ||
       p.kind === 'plan' ||
       p.kind === 'gift' ||

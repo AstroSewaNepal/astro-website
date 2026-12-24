@@ -20,6 +20,7 @@ import {
   BarChart3,
   Flag,
   MessageCircle,
+  Ticket,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
@@ -31,6 +32,7 @@ const NAV_ITEMS = [
   { href: '/admin/remedy-products', icon: Package, label: 'Remedy Products' },
   { href: '/admin/remedy-orders', icon: ShoppingBag, label: 'Remedies Orders' },
   { href: '/admin/gifts', icon: Gift, label: 'Gifts' },
+  { href: '/admin/vouchers', icon: Ticket, label: 'Vouchers' },
   { href: '/admin/delivery-charges', icon: Truck, label: 'Delivery Charges' },
   { href: '/admin/commission', icon: Percent, label: 'Commission' },
   { href: '/admin/astrologer-verification', icon: BadgeCheck, label: 'Astrologer Verification' },

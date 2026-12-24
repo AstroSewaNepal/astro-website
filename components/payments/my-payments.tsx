@@ -316,7 +316,7 @@ const LABEL = 'text-[11px] leading-4 text-app-neutral-500';
 const CHIP =
   'inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-[4px] border px-2 font-raleway text-[12px] font-medium leading-[14px]';
 /** Shown as they are, without "Paid via". */
-const PLAIN_METHODS = new Set(['free', 'test']);
+const PLAIN_METHODS = new Set(['free', 'test', 'voucher']);
 /**
  * Status colours from the app palette (boss, 2026-12-22): waiting = gold, under way = blue, done = green,
  * cancelled = red. The words stay dark so they read on the cream card; the dot and the tint carry the colour.

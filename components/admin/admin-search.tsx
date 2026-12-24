@@ -6,9 +6,11 @@ import { Input } from '@/components/ui/input';
 
 export function AdminSearch({
   initial,
+  label = 'Search by name or email',
   onSearch,
 }: {
   initial: string;
+  label?: string;
   onSearch: (value: string) => void;
 }) {
   const [value, setValue] = useState(initial);
@@ -24,8 +26,8 @@ export function AdminSearch({
         type="search"
         value={value}
         onChange={e => setValue(e.target.value)}
-        placeholder="Search by name or email"
-        aria-label="Search by name or email"
+        placeholder={label}
+        aria-label={label}
         className="h-8 w-72 max-w-full font-mukta text-sm"
       />
       <Button type="submit" variant="outline" size="sm" className="h-8 font-mukta text-sm">

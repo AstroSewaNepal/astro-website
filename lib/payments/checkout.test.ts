@@ -161,6 +161,79 @@ describe('Test pay', () => {
   });
 });
 
+describe('vouchers', () => {
+  const plan: Purchase = { kind: 'plan', planId: 'pl1', astrologerId: 'a1' };
+
+  it('sends the code on every package and plan route', () => {
+    for (const gateway of ['esewa', 'fonepay', 'card', 'test'] as const) {
+      for (const purchase of [pkg, plan]) {
+        expect(startRequest(purchase, gateway, 'NP', 'PACKAGE10').body.voucherCode).toBe(
+          'PACKAGE10',
+        );
+        expect(startRequest(purchase, gateway, 'NP').body).not.toHaveProperty('voucherCode');
+        expect(startRequest(purchase, gateway, 'NP', 'PACKAGE10').path).toBe(
+          startRequest(purchase, gateway, 'NP').path,
+        );
+      }
+    }
+  });
+
+  it('never sends a code with any other purchase', () => {
+    const others: Purchase[] = [
+      { kind: 'gift', giftId: 'g1', astrologerId: 'a1' },
+      { kind: 'remedy', details: { deliveryType: 'physical' } as never },
+    ];
+    for (const purchase of others) {
+      expect(startRequest(purchase, 'card', 'NP', 'PACKAGE10').body).not.toHaveProperty(
+        'voucherCode',
+      );
+      expect(() => startRequest(purchase, 'voucher', 'NP', 'PACKAGE10')).toThrow();
+    }
+  });
+
+  it('takes a free purchase to its own routes with the card bodies, and only with a code', () => {
+    for (const purchase of [pkg, plan]) {
+      const card = startRequest(purchase, 'card', 'NP', 'FREE100');
+      expect(startRequest(purchase, 'voucher', 'NP', 'FREE100')).toEqual({
+        path: card.path.replace('/hbl/', '/voucher/'),
+        body: card.body,
+      });
+      expect(() => startRequest(purchase, 'voucher', 'NP')).toThrow();
+    }
+  });
+
+  it('reads the finished free purchase and finds it again', () => {
+    const fulfilment = { status: 'done', resultId: 's1', reference: null, message: null };
+    expect(
+      readStarted('voucher', {
+        success: true,
+        data: { pidx: 'VOUCHER_1', status: 'Completed', purpose: 'plan', fulfilment },
+      }),
+    ).toEqual({
+      pidx: 'VOUCHER_1',
+      paid: { status: 'Completed', purpose: 'plan', fulfilment, failureReason: null },
+    });
+    expect(() => readStarted('voucher', {})).toThrow();
+    expect(statusPath('voucher', 'VOUCHER_1')).toBe(
+      '/subscription/payments/voucher/purchase/VOUCHER_1',
+    );
+    expect(returnedPayment(new URLSearchParams('type=voucher&pidx=VOUCHER_1'))).toEqual({
+      pidx: 'VOUCHER_1',
+      gateway: 'voucher',
+    });
+    const note = {
+      pidx: 'VOUCHER_1',
+      gateway: 'voucher',
+      kind: 'plan',
+      astrologerId: 'a1',
+      title: '3 Months',
+      backHref: '/astrologer-profile/a1/packages',
+      startedAt: 1000,
+    };
+    expect(parsePending(JSON.stringify([note]), 2000)).toHaveLength(1);
+  });
+});
+
 describe('readStarted', () => {
   it('reads redirects, wrapped or not', () => {
     expect(readStarted('esewa', { pidx: 'u1', paymentUrl: 'https://api/pay/u1' })).toEqual({

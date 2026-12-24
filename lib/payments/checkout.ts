@@ -5,8 +5,11 @@
 import type { LiveCallType } from '@/lib/live/messages';
 import type { RemedyCheckout } from '@/lib/remedies/cart';
 
-/** 'test' is Test pay: the test server's stand-in payment (no gateway, no money), offered only where it is on. */
-export type Gateway = 'esewa' | 'fonepay' | 'card' | 'test';
+/**
+ * 'test' is Test pay: the test server's stand-in payment (no gateway, no money), offered only where it is on.
+ * 'voucher' is a purchase a voucher makes free: no gateway, delivered in one step.
+ */
+export type Gateway = 'esewa' | 'fonepay' | 'card' | 'test' | 'voucher';
 
 /** What is being bought. Times are local `YYYY-MM-DDTHH:mm:00` in `timezone`, as for POST /connection-schedule. */
 export type Purchase =
@@ -54,29 +57,44 @@ export function newOrderId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
 }
 
+/** The gateways with one shared set of routes and bodies. */
+const DIRECT_ROUTES: Partial<Record<Gateway, string>> = {
+  card: 'hbl',
+  test: 'test-pay',
+  voucher: 'voucher',
+};
+
+/** `voucherCode` counts for packages and plans only; the server checks and prices it again. */
 export function startRequest(
   purchase: Purchase,
   gateway: Gateway,
   countryCode: string | null,
+  voucherCode: string | null = null,
 ): StartRequest {
+  if (
+    gateway === 'voucher' &&
+    (!voucherCode || (purchase.kind !== 'package' && purchase.kind !== 'plan'))
+  ) {
+    throw new Error('This purchase needs a payment.');
+  }
   // The backend prices it for the same country the buyer was shown.
   const country = countryCode ? { countryCode } : {};
-  // Cards and Test pay share one set of routes and bodies.
-  const direct = gateway === 'card' ? 'hbl' : gateway === 'test' ? 'test-pay' : null;
+  const voucher = voucherCode ? { voucherCode } : {};
+  const direct = DIRECT_ROUTES[gateway] ?? null;
   switch (purchase.kind) {
     case 'package': {
       const { packageId, astrologerId, scheduledStartAt, scheduledEndAt, timezone } = purchase;
       const slot = { packageId, astrologerId, scheduledStartAt, scheduledEndAt, timezone };
       return {
         path: `/subscription/payments/${direct ?? gateway}/packages/initiate`,
-        body: { ...slot, ...country },
+        body: { ...slot, ...country, ...voucher },
       };
     }
     case 'plan':
       if (direct) {
         return {
           path: `/subscription/payments/${direct}/plans/initiate`,
-          body: { subscriptionPlanId: purchase.planId, ...country },
+          body: { subscriptionPlanId: purchase.planId, ...country, ...voucher },
         };
       }
       return {
@@ -86,6 +104,7 @@ export function startRequest(
           purchaseOrderId: newOrderId('SUB'),
           purchaseOrderName: 'Subscription Plan',
           ...country,
+          ...voucher,
           serverDelivery: true,
         },
       };
@@ -96,8 +115,7 @@ export function startRequest(
         ...country,
         ...liveGiftFields(purchase.live),
       };
-      if (direct)
-        return { path: `/subscription/payments/${direct}/gifts/initiate`, body: gift };
+      if (direct) return { path: `/subscription/payments/${direct}/gifts/initiate`, body: gift };
       return {
         path: `/gifts/payments/${gateway}/initiate`,
         body: { ...gift, serverDelivery: true },
@@ -161,7 +179,7 @@ export function purchaseRoomId(purchase: Purchase): string | undefined {
   return undefined;
 }
 
-/** Where to send the browser (eSewa, card), the QR to show (Fonepay), or the finished purchase (Test pay). */
+/** Where to send the browser (eSewa, card), the QR to show (Fonepay), or the finished purchase (Test pay, a free one). */
 export type Started =
   | { pidx: string; redirect: string }
   | { pidx: string; qrMessage: string; websocketUrl: string | null }
@@ -181,6 +199,11 @@ const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
 
 export function readStarted(gateway: Gateway, body: unknown): Started {
   const raw = unwrap(body);
+  if (gateway === 'voucher') {
+    const pidx = text(raw.pidx);
+    if (!pidx) throw new Error('Unreadable answer for a free purchase');
+    return { pidx, paid: readStatus(body) };
+  }
   if (gateway === 'test') {
     const pidx = text(raw.pidx);
     if (!pidx) throw new Error('Test pay did not go through. Please try again.');
@@ -222,7 +245,7 @@ export function statusPath(gateway: Gateway, pidx: string): string {
   const id = encodeURIComponent(pidx);
   return gateway === 'card'
     ? `/subscription/payments/hbl/status/${id}`
-    : `/subscription/payments/${gateway === 'test' ? 'test-pay' : gateway}/purchase/${id}`;
+    : `/subscription/payments/${DIRECT_ROUTES[gateway] ?? gateway}/purchase/${id}`;
 }
 
 export type PaymentState =
@@ -328,8 +351,8 @@ export function localGatewaysTake(currency: string | null | undefined): boolean 
 
 /**
  * The payment a gateway sent the browser back with. eSewa names it `transaction_uuid` (bookings, plans) or
- * `pidx` (gifts); cards say `type=hbl`. Fonepay and Test pay never redirect, our own sheet links here with
- * `type=fonepay` / `type=test`.
+ * `pidx` (gifts); cards say `type=hbl`. The others never redirect: our own sheet links here with
+ * `type=fonepay` / `type=test` / `type=voucher`.
  * Everything in the URL is only a hint: the page asks the server what really happened.
  */
 export function returnedPayment(
@@ -339,7 +362,11 @@ export function returnedPayment(
   if (!pidx || !/^[A-Za-z0-9_-]{4,100}$/.test(pidx)) return null;
   const type = params.get('type');
   const gateway: Gateway =
-    type === 'hbl' ? 'card' : type === 'fonepay' || type === 'test' ? type : 'esewa';
+    type === 'hbl'
+      ? 'card'
+      : type === 'fonepay' || type === 'test' || type === 'voucher'
+        ? type
+        : 'esewa';
   return { pidx, gateway };
 }
 

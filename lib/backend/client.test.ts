@@ -38,6 +38,7 @@ describe('createBackendClient', () => {
     expect(authOf(0)).toMatchObject({
       Authorization: 'Bearer old',
       'x-timezone': 'Asia/Kathmandu',
+      'accept-language': 'en',
     });
   });
 

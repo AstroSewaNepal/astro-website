@@ -75,7 +75,12 @@ export function createBackendClient({
     body?: unknown,
     options?: RequestOptions,
   ) => {
-    const headers: Record<string, string> = { accept: 'application/json', 'x-timezone': timeZone };
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      // The backend translates its answers for a Nepali browser, status words like "Completed" included.
+      'accept-language': 'en',
+      'x-timezone': timeZone,
+    };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (body !== undefined && !(body instanceof FormData))
       headers['Content-Type'] = 'application/json';

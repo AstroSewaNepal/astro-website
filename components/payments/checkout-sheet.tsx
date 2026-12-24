@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -9,6 +9,8 @@ import clsx from 'clsx';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useBuyerCountry } from '@/hooks/use-buyer-country';
+import { useVoucher } from '@/hooks/use-voucher';
+import { BackendError } from '@/lib/backend/client';
 import {
   type Gateway,
   type Purchase,
@@ -21,13 +23,17 @@ import {
 } from '@/lib/payments/checkout';
 import { noteOutsideTrip } from '@/lib/navigation/outside-trip';
 import { rememberPayment } from '@/lib/payments/pending';
+import { type VoucherQuote, isVoucherRefusal, quoteLabels } from '@/lib/payments/voucher';
 import { FonepayPanel } from './fonepay-panel';
+import { VoucherBox, VoucherBreakdown } from './voucher-box';
 
 /**
  * The app's PaymentOptionsModal: Local Payment (eSewa, Fonepay), Global Payment (card, when the server has cards
  * on), then "Proceed to pay". eSewa and cards leave for the gateway's page in this tab and come back to
  * /payment/return; Fonepay shows its QR here. Pop-ups and iframes are out: browsers block a tab opened after the
  * request, and gateways refuse to be framed.
+ * Packages and plans also take a voucher code; one that brings the price to 0 replaces the gateways with "Get it
+ * free".
  */
 export function CheckoutSheet({
   purchase,
@@ -96,10 +102,37 @@ export function CheckoutSheet({
   const testPayOn = testPayOffer.data?.enabled === true;
   const localOk = localGatewaysTake(currency);
 
+  const voucher = useVoucher(purchase, countryCode, priceLabel);
+  const { quote } = voucher;
+  const free = quote?.isFree === true;
+  const voucherInput = useRef<HTMLInputElement>(null);
+  const voucherRemove = useRef<HTMLButtonElement>(null);
+  // Applying takes the box away: keyboard and screen reader users go on from the voucher line.
+  useEffect(() => {
+    const at = document.activeElement;
+    if (quote && (!at || at === document.body || at.getAttribute('role') === 'dialog'))
+      voucherRemove.current?.focus();
+  }, [quote]);
+
+  // Set at the tap itself: a second tap can come before the button is drawn as busy.
+  const starting = useRef(false);
   const start = useMutation({
-    mutationFn: async (gateway: Gateway) => {
-      const { path, body } = startRequest(purchase!, gateway, countryCode);
+    mutationFn: async ({
+      gateway,
+      applied,
+    }: {
+      gateway: Gateway;
+      applied: VoucherQuote | null;
+    }) => {
+      const { path, body } = startRequest(purchase!, gateway, countryCode, applied?.code);
       return { gateway, started: readStarted(gateway, await backend.bare.post(path, body)) };
+    },
+    onError: (error, { applied }) => {
+      // Back to the full price, which waits for a new tap.
+      if (applied && isVoucherRefusal(error)) voucher.reset();
+    },
+    onSettled: () => {
+      starting.current = false;
     },
     onSuccess: ({ gateway, started }) => {
       rememberPayment({
@@ -118,7 +151,7 @@ export function CheckoutSheet({
         noteOutsideTrip('payment');
         window.location.assign(started.redirect);
       } else if ('paid' in started) {
-        // Test pay: paid and delivered in one step.
+        // Test pay, or free with a voucher: paid and delivered in one step.
         if (onFonepaySettled) {
           setChoice(null);
           onFonepaySettled(started.pidx, started.paid);
@@ -126,7 +159,7 @@ export function CheckoutSheet({
         }
         // Stays busy until the return page is up, so a second press can't pay twice.
         setLeaving(true);
-        router.push(`/payment/return?type=test&pidx=${encodeURIComponent(started.pidx)}`);
+        router.push(`/payment/return?type=${gateway}&pidx=${encodeURIComponent(started.pidx)}`);
       } else {
         setQr(started);
       }
@@ -149,8 +182,21 @@ export function CheckoutSheet({
     setChoice(null);
     setQr(null);
     start.reset();
+    voucher.reset();
     onClose();
   };
+  const pay = (gateway: Gateway) => {
+    if (busy || starting.current || voucher.checking) return;
+    if (voucher.unapplied) {
+      voucher.askToApply();
+      voucherInput.current?.focus();
+      return;
+    }
+    starting.current = true;
+    start.mutate({ gateway, applied: quote });
+  };
+  const voucherRefused =
+    start.isError && !!start.variables.applied && isVoucherRefusal(start.error);
 
   return (
     <DialogPrimitive.Root open={purchase !== null} onOpenChange={open => !open && close()}>
@@ -201,11 +247,35 @@ export function CheckoutSheet({
                 </div>
               ))}
             </dl>
+          ) : quote && !qr ? (
+            <VoucherBreakdown
+              id="checkout-price"
+              title={title}
+              quote={quote}
+              disabled={busy}
+              removeRef={voucherRemove}
+              onRemove={byKeyboard => {
+                voucher.reset();
+                start.reset();
+                // Not for taps: it would open the phone's keyboard.
+                if (byKeyboard) requestAnimationFrame(() => voucherInput.current?.focus());
+              }}
+            />
           ) : (
             <p id="checkout-price" className="mt-1 text-center text-[15px] text-[#4a4a4a]">
-              {title} · <b className="text-primary">{priceLabel}</b>
+              {title} ·{' '}
+              <b className="text-primary">{quote ? quoteLabels(quote).total : priceLabel}</b>
             </p>
           )}
+          {voucher.available ? (
+            <p role="status" className="sr-only">
+              {quote
+                ? `Voucher ${quote.code} applied. New total ${quoteLabels(quote).total}.`
+                : voucher.checking
+                  ? 'Checking the voucher'
+                  : ''}
+            </p>
+          ) : null}
 
           {note && !qr ? (
             <p
@@ -234,42 +304,68 @@ export function CheckoutSheet({
             />
           ) : (
             <div className="mt-4 flex min-h-0 flex-col gap-4 overflow-y-auto">
+              {voucher.available && !quote ? (
+                <VoucherBox
+                  text={voucher.text}
+                  checking={voucher.checking}
+                  problem={voucher.problem}
+                  disabled={busy}
+                  inputRef={voucherInput}
+                  onType={next => {
+                    voucher.type(next);
+                    if (start.isError) start.reset();
+                  }}
+                  onApply={() => {
+                    if (start.isError) start.reset();
+                    void voucher.apply();
+                  }}
+                />
+              ) : null}
+
+              {free ? (
+                <p className="text-center text-[14px] leading-5 text-app-neutral-600">
+                  Your voucher covers the full price, so there is nothing to pay.
+                </p>
+              ) : null}
+
               {/* The app's method tiles: white, 8px corners, 132 x 80 with the logo over the name; section labels in
                   16px medium. */}
-              <section className="flex flex-col gap-2.5">
-                <h2 className={SECTION_LABEL}>Local Payment</h2>
-                {!localOk ? (
-                  <p className="text-[14px] text-[#6d6d6d]">
-                    {cardOn
-                      ? `eSewa and Fonepay only accept NPR. This price is in ${currency}, so please pay by card.`
-                      : `eSewa and Fonepay only accept NPR, and this price is in ${currency}. Payment in ${currency} isn't available yet.`}
-                  </p>
-                ) : null}
-                <div className="flex gap-2">
-                  <Tile
-                    selected={choice === 'esewa'}
-                    disabled={!localOk || busy}
-                    onClick={() => setChoice('esewa')}
-                    label="eSewa"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static logo */}
-                    <img src="/images/payments/esewa.webp" alt="" width={32} height={32} />
-                  </Tile>
-                  <Tile
-                    selected={choice === 'fonepay'}
-                    disabled={!localOk || busy}
-                    onClick={() => setChoice('fonepay')}
-                    label="Fonepay"
-                  >
-                    <span aria-hidden className="text-[16px] font-semibold leading-[22px]">
-                      <span className="text-[#0a0d12]">fone</span>
-                      <span className="text-[#ce2027]">pay</span>
-                    </span>
-                  </Tile>
-                </div>
-              </section>
+              {free ? null : (
+                <section className="flex flex-col gap-2.5">
+                  <h2 className={SECTION_LABEL}>Local Payment</h2>
+                  {!localOk ? (
+                    <p className="text-[14px] text-[#6d6d6d]">
+                      {cardOn
+                        ? `eSewa and Fonepay only accept NPR. This price is in ${currency}, so please pay by card.`
+                        : `eSewa and Fonepay only accept NPR, and this price is in ${currency}. Payment in ${currency} isn't available yet.`}
+                    </p>
+                  ) : null}
+                  <div className="flex gap-2">
+                    <Tile
+                      selected={choice === 'esewa'}
+                      disabled={!localOk || busy}
+                      onClick={() => setChoice('esewa')}
+                      label="eSewa"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- static logo */}
+                      <img src="/images/payments/esewa.webp" alt="" width={32} height={32} />
+                    </Tile>
+                    <Tile
+                      selected={choice === 'fonepay'}
+                      disabled={!localOk || busy}
+                      onClick={() => setChoice('fonepay')}
+                      label="Fonepay"
+                    >
+                      <span aria-hidden className="text-[16px] font-semibold leading-[22px]">
+                        <span className="text-[#0a0d12]">fone</span>
+                        <span className="text-[#ce2027]">pay</span>
+                      </span>
+                    </Tile>
+                  </div>
+                </section>
+              )}
 
-              {cardOn ? (
+              {cardOn && !free ? (
                 <section className="flex flex-col gap-2.5">
                   <h2 className={SECTION_LABEL}>Global Payment</h2>
                   <button
@@ -323,7 +419,7 @@ export function CheckoutSheet({
                 </section>
               ) : null}
 
-              {testPayOn ? (
+              {testPayOn && !free ? (
                 <section className="flex flex-col gap-2.5">
                   <h2 className={SECTION_LABEL}>Test Payment</h2>
                   <button
@@ -351,21 +447,42 @@ export function CheckoutSheet({
                   role="alert"
                   className="rounded-xl bg-[#fdecea] px-3 py-2 text-[14px] text-[#4a1a1a]"
                 >
-                  {start.error.message || 'Could not start the payment. Please try again.'}
+                  {start.variables.gateway === 'voucher' && !isRefused(start.error)
+                    ? "We couldn't confirm this. Please check My Consultations before you try again."
+                    : start.error.message || 'Could not start the payment. Please try again.'}
+                  {voucherRefused ? (
+                    <span className="mt-1 block">
+                      The voucher was removed and nothing was charged. The full price is{' '}
+                      <b>{priceLabel}</b>.
+                    </span>
+                  ) : null}
                 </p>
               ) : null}
 
               <button
                 type="button"
-                disabled={!choice || busy || (choice !== 'card' && choice !== 'test' && !localOk)}
+                disabled={
+                  busy ||
+                  (!free &&
+                    (!choice ||
+                      voucher.checking ||
+                      (choice !== 'card' && choice !== 'test' && !localOk)))
+                }
                 onClick={() => {
-                  if (choice) start.mutate(choice);
+                  if (free) pay('voucher');
+                  else if (choice) pay(choice);
                 }}
                 // The app's large button: 58px, Raleway 20/26, light maroon while it can't be pressed.
                 className="flex h-[58px] w-full shrink-0 items-center justify-center gap-2 rounded-full bg-app-primary-800 font-raleway text-[20px] font-medium leading-[26px] text-app-secondary disabled:bg-app-primary-400"
               >
                 {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-                {leaving ? 'Opening the payment page...' : 'Proceed to pay'}
+                {free
+                  ? busy
+                    ? 'One moment...'
+                    : 'Get it free'
+                  : leaving
+                    ? 'Opening the payment page...'
+                    : 'Proceed to pay'}
               </button>
             </div>
           )}
@@ -374,6 +491,9 @@ export function CheckoutSheet({
     </DialogPrimitive.Root>
   );
 }
+
+/** The server said no, so nothing was recorded; any other failure leaves that open. */
+const isRefused = (error: Error) => error instanceof BackendError && error.status < 500;
 
 const SECTION_LABEL = 'text-[16px] font-medium leading-5 text-app-primary-800';
 
