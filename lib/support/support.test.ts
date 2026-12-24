@@ -71,6 +71,8 @@ describe('emailUsBody', () => {
     expect(body.get('mobileNumber')).toBe('+977-9812345678');
     expect(body.get('subject')).toBe('Payment failed');
     expect(body.getAll('images')).toHaveLength(1);
+    expect(body.has('deviceInfo')).toBe(false);
+    expect(emailUsBody(good, [], 'Web app').get('deviceInfo')).toBe('Web app');
   });
 });
 

@@ -6,7 +6,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileText, ImagePlus, Loader2, Mail, Phone, X } from 'lucide-react';
+import {
+  Bug,
+  ChevronRight,
+  FileText,
+  Heart,
+  ImagePlus,
+  Loader2,
+  Mail,
+  Phone,
+  X,
+} from 'lucide-react';
 
 import { useBackendClient } from '@/hooks/use-backend-client';
 import type { PrivateKind } from '@/lib/account/nav';
@@ -29,6 +39,7 @@ import {
   SUPPORT_WHATSAPP_URL,
   supportImagesProblem,
   supportPath,
+  webDeviceInfo,
   type EmailUsErrors,
   type EmailUsForm,
 } from '@/lib/support/support';
@@ -54,6 +65,7 @@ export function SupportHome({ kind }: { kind: PrivateKind }) {
     external?: boolean;
   }[] = [
     { label: 'Email Us', href: supportPath(kind, 'email-us'), icon: Mail },
+    { label: 'Report a Bug', href: supportPath(kind, 'report-bug'), icon: Bug },
     { label: 'Contact Details', href: supportPath(kind, 'contact'), icon: Phone },
     { label: 'WhatsApp', href: SUPPORT_WHATSAPP_URL, icon: WhatsAppIcon, external: true },
     { label: 'Policies', href: supportPath(kind, 'policies'), icon: FileText },
@@ -154,8 +166,8 @@ const EMPTY: EmailUsForm = {
   description: '',
 };
 
-/** The app's EmailUsScreen (Figma Home/Email-us): prefilled from the profile, up to 5 photos. */
-export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
+/** The app's EmailUsScreen (Figma Home/Email-us): prefilled from the profile, up to 5 photos. `bug` = Report a Bug. */
+export function SupportEmailUs({ kind, bug = false }: { kind: PrivateKind; bug?: boolean }) {
   const backend = useBackendClient();
   const router = useRouter();
   const me = useQuery({
@@ -196,10 +208,11 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
   const send = useMutation({
     mutationFn: () =>
       backend.post<{ caseId?: string }>(
-        '/customer-support/email-us',
+        bug ? '/customer-support/bug-report' : '/customer-support/email-us',
         emailUsBody(
           form,
           images.map(i => i.file),
+          bug ? webDeviceInfo() : undefined,
         ),
       ),
     onSuccess: data => setSentCase(data?.caseId ?? ''),
@@ -238,10 +251,18 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
   if (sentCase !== null) {
     return (
       <div className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-3 py-12 text-center">
-        <Mail className="h-14 w-14 text-primary" strokeWidth={1.25} aria-hidden />
-        <h1 className="text-[26px] font-normal text-primary">Message sent</h1>
+        {bug ? (
+          <Bug className="h-14 w-14 text-primary" strokeWidth={1.25} aria-hidden />
+        ) : (
+          <Mail className="h-14 w-14 text-primary" strokeWidth={1.25} aria-hidden />
+        )}
+        <h1 className="text-[26px] font-normal text-primary">
+          {bug ? 'Bug report sent' : 'Message sent'}
+        </h1>
         <p className="font-app text-[16px] text-[#4a1a1a]">
-          Your message has been submitted successfully. Our team will reply by email.
+          {bug
+            ? 'Thank you for helping us improve! Our team will look into it and get back to you.'
+            : 'Your message has been submitted successfully. Our team will reply by email.'}
         </p>
         {sentCase ? (
           <p className="font-app text-[15px] text-[#6d6d6d]">
@@ -263,11 +284,18 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
     <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-[560px] flex-col gap-4">
       <h1 className={cn(titleClass, 'mb-0')}>
         <BackChevron className="mr-1 align-middle" />
-        Email Us
+        {bug ? 'Report a Bug' : 'Email Us'}
       </h1>
       <p className="font-app text-[19px] font-semibold text-primary">
-        Get in Touch with Astro Sewa
+        {bug ? 'Tell us what went wrong' : 'Get in Touch with Astro Sewa'}
       </p>
+      {/* Vouchers are for buyers, so astrologers don't see this. */}
+      {bug && kind === 'client' ? (
+        <p className="flex items-center gap-3 rounded-[20px] bg-primary/10 px-4 py-3 font-app text-[16px] leading-snug text-primary">
+          <Heart className="h-6 w-6 shrink-0 fill-current" aria-hidden />
+          Found a real bug? We&apos;ll send you a discount voucher, with love from Astro Sewa!
+        </p>
+      ) : null}
 
       <Field label="Name" error={errors.name} htmlFor="support-name">
         <input
@@ -317,7 +345,7 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
           id="support-subject"
           value={form.subject}
           onChange={e => set('subject')(e.target.value)}
-          placeholder="Write topic of your issue"
+          placeholder={bug ? 'Example: The call screen froze' : 'Write topic of your issue'}
           maxLength={100}
           className={cn(fieldClass, 'h-[52px]')}
         />
@@ -327,7 +355,9 @@ export function SupportEmailUs({ kind }: { kind: PrivateKind }) {
           id="support-description"
           value={form.description}
           onChange={e => set('description')(e.target.value)}
-          placeholder="Write remarks"
+          placeholder={
+            bug ? 'What happened, and what were you doing just before it?' : 'Write remarks'
+          }
           maxLength={1000}
           rows={6}
           className={cn(fieldClass, 'resize-none py-3')}

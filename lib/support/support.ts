@@ -28,8 +28,10 @@ export const POLICY_LINKS = [
   { label: 'Child Safety Standards', href: '/child-safety' },
 ];
 
-export const supportPath = (kind: PrivateKind, page?: 'email-us' | 'contact' | 'policies') =>
-  `/${kind}/support${page ? `/${page}` : ''}`;
+export const supportPath = (
+  kind: PrivateKind,
+  page?: 'email-us' | 'report-bug' | 'contact' | 'policies',
+) => `/${kind}/support${page ? `/${page}` : ''}`;
 
 /** The app picks up to 5; the backend takes 10 raster images of 5 MB each. */
 export const MAX_SUPPORT_IMAGES = 5;
@@ -92,14 +94,22 @@ export function supportImagesProblem(
   return null;
 }
 
-/** Multipart body for POST /customer-support/email-us (the app's field names). */
-export function emailUsBody(form: EmailUsForm, images: File[]): FormData {
+/** What a bug report says about the browser (the backend takes 400 characters). */
+export const webDeviceInfo = () =>
+  `Web app, screen ${window.screen.width}x${window.screen.height}, ${navigator.userAgent}`.slice(
+    0,
+    400,
+  );
+
+/** Multipart body for POST /customer-support/email-us and /bug-report (the app's field names). */
+export function emailUsBody(form: EmailUsForm, images: File[], deviceInfo?: string): FormData {
   const body = new FormData();
   body.append('name', form.name.trim());
   body.append('email', form.email.trim());
   body.append('mobileNumber', joinPhone(form.dialCode.trim(), form.phone.trim()));
   body.append('subject', form.subject.trim());
   body.append('description', form.description.trim());
+  if (deviceInfo) body.append('deviceInfo', deviceInfo);
   for (const image of images) body.append('images', image, image.name);
   return body;
 }
