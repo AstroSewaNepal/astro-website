@@ -48,6 +48,7 @@ export function LiveHostSetup({
   onContinue,
   onEndRunning,
   endingRunning,
+  endRunningProblem,
   onCancel,
 }: {
   session: HostSession;
@@ -60,6 +61,8 @@ export function LiveHostSetup({
   onContinue: () => void;
   onEndRunning: () => void;
   endingRunning: boolean;
+  /** Why End stream was refused (someone is still in the queue). */
+  endRunningProblem: string | null;
   /** Phones: the price window's Cancel button (leaves the preview). Desktop has the page around it instead. */
   onCancel?: () => void;
 }) {
@@ -102,6 +105,7 @@ export function LiveHostSetup({
           device.
         </p>
         {state.error && !state.alreadyLive ? <ErrorLine text={state.error} /> : null}
+        {endRunningProblem ? <ErrorLine text={endRunningProblem} /> : null}
         <button
           type="button"
           className={PRIMARY_BUTTON}

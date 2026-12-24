@@ -3,10 +3,10 @@
 import { useMemo, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import clsx from 'clsx';
-import { Loader2, Search, X } from 'lucide-react';
+import { Info, Loader2, Search, X } from 'lucide-react';
 
 import type { HostSession, HostState, HostViewer } from '@/lib/live/host-session';
-import { callTypeLabel, queueStatusLabel } from '@/lib/live/host-ui';
+import { callTypeLabel, type EndStreamBlock, QUEUE_END_NOTE, queueStatusLabel } from '@/lib/live/host-ui';
 
 // The host's panels (doc 18 step 4): the call queue, the viewer list with Remove, and the End stream question.
 // Bottom sheets on phones (like the app's), centred cards on desktop.
@@ -40,6 +40,20 @@ function Initial({ name }: { name: string }) {
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-primary-100 font-app text-[16px] font-semibold text-primary">
       {name.charAt(0).toUpperCase() || '?'}
     </span>
+  );
+}
+
+function InfoNote({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <p
+      className={clsx(
+        'flex shrink-0 items-start gap-2 rounded-xl bg-app-primary-100 px-3 py-2.5 text-left font-app text-[14px] leading-5 text-primary',
+        className,
+      )}
+    >
+      <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -101,6 +115,8 @@ export function HostQueueDialog({
               />
             </button>
           </div>
+
+          <InfoNote className="mt-3">{QUEUE_END_NOTE}</InfoNote>
 
           <div className="mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {!queue ? (
@@ -276,6 +292,7 @@ export function HostConfirmDialog({
   text,
   confirm,
   busy,
+  blocked = null,
   onConfirm,
 }: {
   open: boolean;
@@ -284,6 +301,8 @@ export function HostConfirmDialog({
   text: string;
   confirm: string;
   busy: boolean;
+  /** Not possible right now: the reason replaces the text and the button is off. */
+  blocked?: EndStreamBlock | null;
   onConfirm: () => void;
 }) {
   return (
@@ -292,13 +311,21 @@ export function HostConfirmDialog({
         <DialogPrimitive.Overlay className="fixed inset-0 z-[85] bg-black/50" />
         <DialogPrimitive.Content className={CARD}>
           <DialogPrimitive.Title className="font-app text-[20px] font-semibold text-app-primary-900">{title}</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="font-app text-[15px] leading-[22px] text-app-neutral-600">{text}</DialogPrimitive.Description>
-          <button type="button" className={clsx(PRIMARY_BUTTON, 'mt-2')} disabled={busy} onClick={onConfirm}>
+          <DialogPrimitive.Description className="font-app text-[15px] leading-[22px] text-app-neutral-600">
+            {blocked?.reason ?? text}
+          </DialogPrimitive.Description>
+          {blocked ? <InfoNote>{blocked.hint}</InfoNote> : null}
+          <button
+            type="button"
+            className={clsx(PRIMARY_BUTTON, 'mt-2 disabled:cursor-not-allowed')}
+            disabled={busy || !!blocked}
+            onClick={onConfirm}
+          >
             {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
             {confirm}
           </button>
           <DialogPrimitive.Close className="self-center py-1.5 font-app text-[15px] text-app-neutral-600" disabled={busy}>
-            Cancel
+            {blocked ? 'Close' : 'Cancel'}
           </DialogPrimitive.Close>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

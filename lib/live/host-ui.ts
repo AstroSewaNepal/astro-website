@@ -76,6 +76,34 @@ export function queueBadgeCount(entries: Pick<HostQueueEntry, 'status'>[] | unde
   return (entries ?? []).filter(e => e.status === 'waiting' || e.status === 'called').length;
 }
 
+export type EndStreamBlock = { reason: string; hint: string };
+
+/** Why the stream can't end yet, or null. The server has the same rule: everyone in the queue has paid. */
+export function endStreamBlock(
+  entries: Pick<HostQueueEntry, 'status' | 'userName'>[] | undefined,
+  isQueueOpen: boolean,
+): EndStreamBlock | null {
+  const active = entries?.find(e => e.status === 'active');
+  const waiting = queueBadgeCount(entries);
+  if (!active && waiting === 0) return null;
+  const reason = active
+    ? `You're in a call with ${active.userName}. End the call first.${
+        waiting ? ` ${waiting} more ${waiting === 1 ? 'person is' : 'people are'} waiting.` : ''
+      }`
+    : waiting === 1
+      ? '1 person has paid and is in your queue. Take their call first.'
+      : `${waiting} people have paid and are in your queue. Take their calls first.`;
+  return {
+    reason,
+    hint: isQueueOpen
+      ? 'Want to finish up? Open Call Queue and turn off "Accept new callers" so no one else can join.'
+      : 'Your queue is closed, so no one else can join.',
+  };
+}
+
+/** Always shown in the host's queue sheet. */
+export const QUEUE_END_NOTE = 'You can end the stream only when no one is in this queue.';
+
 /** The app's queue badge (HostQueueSheet). */
 export function queueStatusLabel(entry: Pick<HostQueueEntry, 'status' | 'position' | 'secondsRemaining'>): string {
   switch (entry.status) {

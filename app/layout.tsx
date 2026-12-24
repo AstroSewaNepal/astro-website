@@ -6,6 +6,7 @@ import { SessionProvider } from 'next-auth/react';
 import './globals.css';
 import clsx from 'clsx';
 
+import { WebSeen } from '@/components/account/web-seen';
 import { CallProvider } from '@/components/call/call-provider';
 import paper from '@/components/images/background.webp';
 import { SiteChrome } from '@/components/layout/site-chrome';
@@ -234,6 +235,7 @@ export default function RootLayout({
           }}
         />
         <SessionProvider>
+          <WebSeen />
           {/* Above every layout so a call survives moving to any page (call-provider.tsx). */}
           <CallProvider>
             {/* An astrologer's live stream survives page changes the same way (live-host-provider.tsx). */}

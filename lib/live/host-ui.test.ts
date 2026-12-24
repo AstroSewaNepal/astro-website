@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   customPrices,
   endedCopy,
+  endStreamBlock,
   formatPriceAmount,
   hostBannerText,
   hostFeedItems,
@@ -14,6 +15,31 @@ import {
 } from '@/lib/live/host-ui';
 
 const LIMITS = { npr: { min: 400, max: 10000 }, inr: { min: 375, max: 10000 }, usd: { min: 6, max: 150 } };
+
+describe('ending the stream', () => {
+  const p = (status: 'active' | 'called' | 'waiting' | 'completed', userName = 'Sita') => ({ status, userName });
+
+  it('is free with nobody in the queue, or before the queue is known', () => {
+    expect(endStreamBlock([], true)).toBeNull();
+    expect(endStreamBlock([p('completed')], true)).toBeNull();
+    expect(endStreamBlock(undefined, true)).toBeNull();
+  });
+
+  it('waits for the call, and says who else is there', () => {
+    expect(endStreamBlock([p('active')], true)?.reason).toBe("You're in a call with Sita. End the call first.");
+    expect(endStreamBlock([p('active'), p('waiting', 'Ram')], true)?.reason).toMatch(/1 more person is waiting\.$/);
+  });
+
+  it('waits for people called or waiting', () => {
+    expect(endStreamBlock([p('called')], true)?.reason).toMatch(/^1 person has paid/);
+    expect(endStreamBlock([p('called'), p('waiting')], true)?.reason).toMatch(/^2 people have paid/);
+  });
+
+  it('points to the queue switch only while the queue is open', () => {
+    expect(endStreamBlock([p('waiting')], true)?.hint).toContain('Accept new callers');
+    expect(endStreamBlock([p('waiting')], false)?.hint).toContain('Your queue is closed');
+  });
+});
 
 describe('live call prices', () => {
   it('shows amounts like the app', () => {

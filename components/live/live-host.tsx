@@ -19,11 +19,11 @@ import { useBackendClient } from '@/hooks/use-backend-client';
 import { useHostSession } from '@/hooks/use-host-session';
 import { usePhoneFullScreen } from '@/hooks/use-phone-full-screen';
 import { useVideoZoom, VIDEO_SELF_CLASS, VIDEO_ZOOM_CLASS } from '@/hooks/use-video-zoom';
-import type { LiveRoomSummary } from '@/lib/live/api';
+import { liveErrorText, type LiveRoomSummary } from '@/lib/live/api';
 import { compactCount, livePath } from '@/lib/live/feed';
 import { liveHostApi } from '@/lib/live/host-api';
 import type { HostRoomInfo, HostSession, HostState } from '@/lib/live/host-session';
-import { endedCopy, hostBannerText, hostFeedItems, queueBadgeCount } from '@/lib/live/host-ui';
+import { endedCopy, endStreamBlock, hostBannerText, hostFeedItems, queueBadgeCount } from '@/lib/live/host-ui';
 
 type Me = { id: string; name: string; photo?: string | null };
 
@@ -138,7 +138,11 @@ export function LiveHost({ me }: { me: Me }) {
     setEndLiveOpen(false);
   }
 
-  const close = () => (live ? setEndLiveOpen(true) : router.push(HOME));
+  const close = () => {
+    if (!live) return router.push(HOME);
+    void session?.refreshQueue();
+    setEndLiveOpen(true);
+  };
   // The stream stays on: the small window shows it on the page we go to.
   const minimise = () => router.push(HOME);
 
@@ -173,6 +177,7 @@ export function LiveHost({ me }: { me: Me }) {
         onContinue={() => (running ? void session.resume(toInfo(running)) : undefined)}
         onEndRunning={() => endRunning.mutate()}
         endingRunning={endRunning.isPending}
+        endRunningProblem={endRunning.error ? liveErrorText(endRunning.error, 'Could not end the stream. Please try again.') : null}
         onCancel={desktop ? undefined : close}
       />
     ) : null;
@@ -324,6 +329,7 @@ export function LiveHost({ me }: { me: Me }) {
             text="All viewers will be disconnected and the queue will be cleared."
             confirm="End stream"
             busy={phase === 'ending'}
+            blocked={endStreamBlock(state.queue?.entries, state.queue?.isQueueOpen ?? true)}
             onConfirm={() => {
               setEndLiveOpen(false);
               void session.endLive();
