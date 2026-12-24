@@ -116,9 +116,9 @@ export function GiftSendSheet({
                 type="button"
                 disabled={send.isPending}
                 onClick={() => {
-                  if (free) send.mutate(gift);
                   // Logged out: sign in, then back to this profile.
-                  else if (session === 'unauthenticated') router.push(signInAgainPath(profileHref));
+                  if (session === 'unauthenticated') router.push(signInAgainPath(profileHref));
+                  else if (free) send.mutate(gift);
                   else setPaying(true);
                 }}
                 className="mt-5 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-primary text-[17px] text-white disabled:opacity-60"

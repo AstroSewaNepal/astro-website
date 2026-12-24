@@ -133,6 +133,7 @@ const horoscope = {
         kundali: 'Kundali',
         compatibility: 'Compatibility',
         pujaBidhi: 'Puja Bidhi',
+        remedies: 'Remedies',
         calculator: 'Calculator',
         aboutUs: 'About Us',
         blog: 'Blog',

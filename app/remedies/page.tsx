@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 
 import { RemedyCategories } from '@/components/remedies/remedy-categories';
+import { ASTROLOGER_REMEDIES_PATH } from '@/lib/astrologer/remedies';
+import { sendAstrologerTo } from '@/lib/auth/require-client';
 
 export const metadata: Metadata = {
   title: 'Remedies',
@@ -9,6 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/remedies' },
 };
 
-export default function RemediesPage() {
+export default async function RemediesPage() {
+  await sendAstrologerTo(ASTROLOGER_REMEDIES_PATH);
   return <RemedyCategories />;
 }

@@ -7,6 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
 import { Loader2, PencilLine, UserRoundX } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -51,8 +52,10 @@ import {
   tierLabel,
   tierStyle,
 } from '@/lib/astrologers/profile';
+import { signInAgainPath } from '@/lib/auth/account';
 import { BackendError } from '@/lib/backend/client';
 import { packagesPath } from '@/lib/booking/packages';
+import { profilePath } from '@/lib/astrologers/list';
 import { isAstrologerOnline } from '@/lib/astrologers/status';
 import { ChipRow } from '@/components/shared/chip-row';
 import { TierIcon } from '@/components/astrologers/tier-icon';
@@ -69,7 +72,7 @@ const initials = (fullName: string) =>
     .slice(0, 2);
 
 /**
- * The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile), for logged-in clients.
+ * The app's AstrologerDetailScreen in the Figma layout (_loose/Astrologers-Profile), for clients and guests.
  * `own`: the astrologer's own profile (the app's Profile/Astrologer screen): Edit Profile + Share instead of
  * Follow / Report, the price without booking buttons, no gifts.
  */
@@ -115,14 +118,10 @@ export function AstrologerProfile({
     );
   }
   if (profile.isError) {
-    return (
-      <DesignError onRetry={() => void profile.refetch()} />
-    );
+    return <DesignError onRetry={() => void profile.refetch()} />;
   }
   if (!profile.data) {
-    return (
-      <DesignLoading />
-    );
+    return <DesignLoading />;
   }
 
   const astrologer = profile.data;
@@ -353,6 +352,9 @@ function HeaderCard({
 function FollowButton({ astrologerId }: { astrologerId: string }) {
   const backend = useBackendClient();
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const { status: session } = useSession();
+  const isGuest = session === 'unauthenticated';
   const statusKey = ['follow', 'status', astrologerId];
   const status = useQuery({
     queryKey: statusKey,
@@ -360,6 +362,7 @@ function FollowButton({ astrologerId }: { astrologerId: string }) {
       backend.get<{ isFollowing?: boolean }>(
         `/follow/status/${encodeURIComponent(astrologerId)}?followeeType=ASTROLOGER`,
       ),
+    enabled: session === 'authenticated',
   });
   const following = Boolean(status.data?.isFollowing);
   const body = { followeeId: astrologerId, followeeType: 'ASTROLOGER' };
@@ -374,8 +377,11 @@ function FollowButton({ astrologerId }: { astrologerId: string }) {
   return (
     <button
       type="button"
-      onClick={() => toggle.mutate()}
-      disabled={status.isPending || toggle.isPending}
+      onClick={() => {
+        if (isGuest) router.push(signInAgainPath(profilePath(astrologerId)));
+        else toggle.mutate();
+      }}
+      disabled={!isGuest && (status.isPending || toggle.isPending)}
       aria-pressed={following}
       className={clsx(
         pillButton,

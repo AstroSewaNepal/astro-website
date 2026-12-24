@@ -65,6 +65,7 @@ const QUICK_LINKS: FooterLink[] = [
   { href: '/horoscope', label: 'Horoscope' },
   // The astrologer list, not the landing page: logged-in users reach the landing only by the logo or 'Landing Page'.
   { href: '/astrologers', label: 'Talk to Astrologer' },
+  { href: '/remedies', label: 'Remedies' },
   { href: '/puja-bidhi', label: 'Puja Bidhi' },
   { href: '/blogs', label: 'Blog' },
 ];
@@ -152,15 +153,13 @@ const Footer: React.FC = () => {
 
             {/* Mobile Apps Section */}
             <div className="flex flex-col gap-3 lg:gap-6 w-full">
-              <h3 className="font-sahitya text-[17px] lg:text-[22px] font-normal">
+              {/* Desktop: centred over the badges, like the logo. */}
+              <h3 className="font-sahitya text-[17px] lg:w-[282px] lg:text-center lg:text-[22px] font-normal">
                 Astro Sewa Mobile Apps
               </h3>
 
               {/* Download Buttons: side by side on phones too */}
               <div className="flex flex-row items-center justify-center lg:justify-start gap-3 lg:gap-4">
-                <AppStoreGuideButton className="w-[133px] h-[44px] bg-black rounded-lg flex items-center justify-center cursor-pointer">
-                  <Image src={AppleDownloadImage} alt="Apple Download" width={133} height={44} />
-                </AppStoreGuideButton>
                 <a
                   href={PLAY_STORE_URL}
                   target="_blank"
@@ -170,6 +169,9 @@ const Footer: React.FC = () => {
                 >
                   <Image src={GoogleDownloadImage} alt="Google Download" width={133} height={44} />
                 </a>
+                <AppStoreGuideButton className="w-[133px] h-[44px] bg-black rounded-lg flex items-center justify-center cursor-pointer">
+                  <Image src={AppleDownloadImage} alt="Apple Download" width={133} height={44} />
+                </AppStoreGuideButton>
               </div>
             </div>
 

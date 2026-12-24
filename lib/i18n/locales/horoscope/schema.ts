@@ -70,6 +70,7 @@ export type HoroscopeMessages = {
       kundali: string;
       compatibility: string;
       pujaBidhi: string;
+      remedies: string;
       calculator: string;
       aboutUs: string;
       blog: string;

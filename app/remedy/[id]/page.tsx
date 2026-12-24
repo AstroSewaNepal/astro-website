@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 
 import { RemedyDetail } from '@/components/remedies/remedy-detail';
+import { astrologerRemedyPath } from '@/lib/astrologer/remedies';
+import { sendAstrologerTo } from '@/lib/auth/require-client';
 import { coverImage, type Remedy } from '@/lib/remedies/catalogue';
 import { descriptionText } from '@/lib/remedies/description';
 import { tryGetPublicBackendBaseUrl } from '@/lib/utils/url';
@@ -40,5 +42,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function RemedyPage({ params }: Props) {
   const { id } = await params;
+  await sendAstrologerTo(astrologerRemedyPath(id));
   return <RemedyDetail remedyId={id} />;
 }

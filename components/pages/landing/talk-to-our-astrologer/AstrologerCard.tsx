@@ -31,7 +31,7 @@ export type AstrologerCardProps = AstrologerCardActions & {
   priorityImage?: boolean;
   /**
    * The astrologer's profile. When set, the photo and name open it, and so do Schedule / Connect Now until booking
-   * exists on the web (doc 05). The profile page sends guests to log in first, as the app does.
+   * exists on the web (doc 05). Guests can open the profile too.
    */
   profileHref?: string;
   /** Schedule / Connect Now; defaults to the profile (the landing page). */

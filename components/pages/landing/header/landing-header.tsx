@@ -82,6 +82,7 @@ function buildLandingNav(uiLanguage: ELanguage, d: HoroscopeMessages): NavItem[]
     },
     { title: d.header.nav.compatibility, link: '/compatibility' },
     { title: d.header.nav.pujaBidhi, link: '/puja-bidhi', children: [] },
+    { title: d.header.nav.remedies, link: '/remedies' },
     {
       title: d.header.nav.calculator,
       link: '/calculators',
@@ -463,7 +464,11 @@ function LandingHeaderClient() {
             {/* Sign-in on phones: the logo centred in the bar, like the app's sign-in screen (boss, 2026-12-18). */}
             {/* Signed in, the logo goes to the web app's Home, not the landing page (boss, 2026-12-18). */}
             <Link
-              href={signedInKind === 'client' || signedInKind === 'astrologer' ? `/${signedInKind}` : '/'}
+              href={
+                signedInKind === 'client' || signedInKind === 'astrologer'
+                  ? `/${signedInKind}`
+                  : '/'
+              }
               className={clsx(
                 publicSignedIn && 'max-xl:mx-4 max-xl:flex max-xl:flex-1 max-xl:justify-center',
                 onLoginPage &&
@@ -583,7 +588,7 @@ function LandingHeaderClient() {
                 <Link href={value.link ?? '#'} className="block min-w-0">
                   <div
                     className={clsx(
-                      'text-white flex items-center justify-between gap-2 py-2 px-3 lg:py-[7px] lg:px-[14px] rounded-xl hover:bg-hoverColor active:bg-hoverColor',
+                      'text-white flex items-center justify-between gap-2 py-2 px-3 lg:py-[7px] xl:px-2 2xl:px-[14px] rounded-xl hover:bg-hoverColor active:bg-hoverColor',
                       navActive && 'bg-hoverColor',
                     )}
                   >

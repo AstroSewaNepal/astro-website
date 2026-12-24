@@ -116,6 +116,6 @@ export function nextPage(
     : undefined;
 }
 
-/** Where a card leads. The profile needs a login (the app guards it), so guests go through /login first. */
+/** Where a card leads. Guests can open the profile too. */
 export const profilePath = (astrologerUserId: string) =>
   `/astrologer-profile/${encodeURIComponent(astrologerUserId)}`;

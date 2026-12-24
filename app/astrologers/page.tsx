@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 
 import { AstroConnectList } from '@/components/astrologers/astro-connect-list';
+import { ACCOUNT_HOME } from '@/lib/auth/account';
+import { sendAstrologerTo } from '@/lib/auth/require-client';
 
 export const metadata: Metadata = {
   title: 'Talk to Astrologer',
@@ -10,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/astrologers' },
 };
 
-export default function AstrologersPage() {
+export default async function AstrologersPage() {
+  await sendAstrologerTo(ACCOUNT_HOME.astrologer);
   return (
     // useSearchParams (the filters) needs a Suspense boundary.
     <Suspense fallback={null}>
