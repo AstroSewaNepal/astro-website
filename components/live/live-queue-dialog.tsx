@@ -5,9 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Loader2, X } from 'lucide-react';
 
+import { QueueStatusBadge } from '@/components/live/queue-status-badge';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import type { HostQueueList } from '@/lib/live/host-api';
-import { callTypeLabel, queueStatusLabel } from '@/lib/live/host-ui';
+import { callTypeLabel } from '@/lib/live/host-ui';
 
 /**
  * The app's viewer Call Queue sheet (its HostQueueSheet in viewer mode, behind the rail's Queue button): who is
@@ -103,18 +104,7 @@ export function LiveQueueDialog({
                           {callTypeLabel(entry.callType)}
                         </p>
                       </div>
-                      <span
-                        className={clsx(
-                          'shrink-0 rounded-full px-2.5 py-1 font-app text-[12px] font-semibold',
-                          entry.status === 'active'
-                            ? 'bg-app-green text-white'
-                            : entry.status === 'called'
-                              ? 'bg-app-accent-400 text-app-dark'
-                              : 'bg-app-primary-100 text-app-primary-800',
-                        )}
-                      >
-                        {queueStatusLabel(entry)}
-                      </span>
+                      <QueueStatusBadge entry={entry} />
                     </li>
                   );
                 })}

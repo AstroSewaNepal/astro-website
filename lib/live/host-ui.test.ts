@@ -80,8 +80,8 @@ describe('host screen wording', () => {
 
   it('labels queue entries like the app', () => {
     expect(queueStatusLabel({ status: 'active', position: 1 })).toBe('On call');
-    expect(queueStatusLabel({ status: 'called', position: 1, secondsRemaining: 42 })).toBe('Called · 0:42 left');
-    expect(queueStatusLabel({ status: 'called', position: 1, secondsRemaining: 118 })).toBe('Called · 1:58 left');
+    expect(queueStatusLabel({ status: 'called', position: 1 }, 42)).toBe('Called · 0:42 left');
+    expect(queueStatusLabel({ status: 'called', position: 1, isJoining: true }, 118)).toBe('Joining · 1:58 left');
     expect(queueStatusLabel({ status: 'called', position: 1 })).toBe('Called');
     expect(queueStatusLabel({ status: 'waiting', position: 3 })).toBe('#3 waiting');
   });

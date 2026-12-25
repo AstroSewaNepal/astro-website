@@ -5,8 +5,9 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import clsx from 'clsx';
 import { Info, Loader2, Search, X } from 'lucide-react';
 
+import { QueueStatusBadge } from '@/components/live/queue-status-badge';
 import type { HostSession, HostState, HostViewer } from '@/lib/live/host-session';
-import { callTypeLabel, type EndStreamBlock, QUEUE_END_NOTE, queueStatusLabel } from '@/lib/live/host-ui';
+import { callTypeLabel, type EndStreamBlock, QUEUE_END_NOTE } from '@/lib/live/host-ui';
 
 // The host's panels (doc 18 step 4): the call queue, the viewer list with Remove, and the End stream question.
 // Bottom sheets on phones (like the app's), centred cards on desktop.
@@ -132,18 +133,7 @@ export function HostQueueDialog({
                       <p className="truncate font-app text-[15px] font-medium text-primary">{entry.userName}</p>
                       <p className="truncate font-app text-[13px] text-app-neutral-600">{callTypeLabel(entry.callType)}</p>
                     </div>
-                    <span
-                      className={clsx(
-                        'shrink-0 rounded-full px-2.5 py-1 font-app text-[12px] font-semibold',
-                        entry.status === 'active'
-                          ? 'bg-app-green text-white'
-                          : entry.status === 'called'
-                            ? 'bg-app-accent-400 text-app-dark'
-                            : 'bg-app-primary-100 text-primary',
-                      )}
-                    >
-                      {queueStatusLabel(entry)}
-                    </span>
+                    <QueueStatusBadge entry={entry} />
                   </li>
                 ))}
               </ul>

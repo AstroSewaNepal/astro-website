@@ -104,13 +104,17 @@ export function endStreamBlock(
 /** Always shown in the host's queue sheet. */
 export const QUEUE_END_NOTE = 'You can end the stream only when no one is in this queue.';
 
-/** The app's queue badge (HostQueueSheet). */
-export function queueStatusLabel(entry: Pick<HostQueueEntry, 'status' | 'position' | 'secondsRemaining'>): string {
+/** The app's queue badge (HostQueueSheet). `secondsLeft`: the called person's time to join. */
+export function queueStatusLabel(
+  entry: Pick<HostQueueEntry, 'status' | 'position' | 'isJoining'>,
+  secondsLeft: number | null = null,
+): string {
+  const called = entry.isJoining ? 'Joining' : 'Called';
   switch (entry.status) {
     case 'active':
       return 'On call';
     case 'called':
-      return entry.secondsRemaining != null ? `Called · ${formatCountdown(entry.secondsRemaining)} left` : 'Called';
+      return secondsLeft != null ? `${called} · ${formatCountdown(secondsLeft)} left` : called;
     case 'waiting':
       return `#${entry.position} waiting`;
     default:

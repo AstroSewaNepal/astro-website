@@ -34,6 +34,8 @@ export type HostQueueEntry = {
   callType: LiveCallType;
   turnExpiresAt?: string;
   secondsRemaining?: number;
+  /** Tapped Join and is allowing the camera and microphone. */
+  isJoining?: boolean;
   kickAt?: string;
 };
 

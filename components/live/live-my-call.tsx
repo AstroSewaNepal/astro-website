@@ -8,6 +8,7 @@ import { Loader2, Mic, MicOff, PhoneOff, SwitchCamera, Video, VideoOff } from 'l
 import { useCalls } from '@/components/call/call-provider';
 import type { LiveCallKind } from '@/lib/call/live-block';
 import { MicPicker } from '@/components/call/mic-picker';
+import { useSecondsLeft } from '@/components/live/use-seconds-left';
 import { keepScreenOn } from '@/lib/call/wake-lock';
 import { callTypeTitle, turnTimeText } from '@/lib/live/call-slot';
 import type { LiveSession, LiveState } from '@/lib/live/session';
@@ -15,19 +16,6 @@ import type { LiveSession, LiveState } from '@/lib/live/session';
 // My own paid call in a live stream (doc 10 step 5): the "It's your turn" window, the call's buttons, End Call, and
 // coming back to a call after a reload. Everything here only asks the session to do things; the order the host sees
 // (camera first, accept, publish on the same connection) lives in lib/live/session.ts.
-
-/** Seconds until `endsAt`, ticking. */
-function useSecondsLeft(endsAt: number | null): number {
-  const [left, setLeft] = useState(() => (endsAt ? Math.ceil((endsAt - Date.now()) / 1000) : 0));
-  useEffect(() => {
-    if (!endsAt) return;
-    const tick = () => setLeft(Math.ceil((endsAt - Date.now()) / 1000));
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [endsAt]);
-  return endsAt ? Math.max(0, left) : 0;
-}
 
 /**
  * While I am the caller (or joining), or the astrologer hosting a stream: the screen stays on, closing or reloading
