@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { BellOff, Check, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 
+import { NotificationTabs } from '@/components/notifications/notification-tabs';
 import { NotificationTypeIcon } from '@/components/notifications/notification-type-icon';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import type { PrivateKind } from '@/lib/account/nav';
@@ -102,14 +103,7 @@ export function NotificationPopup({
         </Link>
       </div>
       <div className="flex items-center justify-between gap-3 border-b border-app-primary-100 px-4 pb-3">
-        <div className="flex gap-1.5">
-          <Tab on={!onlyUnread} onClick={() => setOnlyUnread(false)}>
-            All
-          </Tab>
-          <Tab on={onlyUnread} onClick={() => setOnlyUnread(true)}>
-            Unread
-          </Tab>
-        </div>
+        <NotificationTabs onlyUnread={onlyUnread} onChange={setOnlyUnread} />
         {anyUnread ? (
           <button
             type="button"
@@ -195,21 +189,5 @@ export function NotificationPopup({
         )}
       </div>
     </div>
-  );
-}
-
-function Tab({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={clsx(
-        'rounded-full px-3 py-1 text-[14px] font-semibold',
-        on ? 'bg-app-primary-800 text-app-secondary' : 'text-app-primary-800 hover:bg-app-primary-800/[0.07]',
-      )}
-    >
-      {children}
-    </button>
   );
 }

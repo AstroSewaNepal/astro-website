@@ -6,7 +6,11 @@ import {
   notificationDayGroup,
   notificationHref,
   notificationIcon,
+  notificationPagesShifted,
+  notificationsPageData,
+  notificationsPath,
   notificationTime,
+  type UserNotification,
   unreadBadge,
 } from './list';
 
@@ -142,6 +146,39 @@ describe('paging + badge', () => {
     expect(unreadBadge(0)).toBeNull();
     expect(unreadBadge(3)).toBe('3');
     expect(unreadBadge(10)).toBe('9+');
+  });
+});
+
+describe('Unread tab', () => {
+  const row = (id: string, readAt: string | null = null): UserNotification => ({
+    _id: id,
+    type: 'x',
+    title: id,
+    body: '',
+    readAt,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  });
+  const rows = Array.from({ length: 20 }, (_, i) => row(`n${i}`, i % 2 ? '2026-01-02' : null));
+
+  it('asks the server for unread rows only on that tab', () => {
+    expect(notificationsPath(2)).toBe('/notifications?page=2&limit=20');
+    expect(notificationsPath(2, true)).toBe('/notifications?page=2&limit=20&unread=true');
+  });
+
+  it('drops read rows but keeps paging when the server ignores the filter', () => {
+    const page = notificationsPageData(rows, 1, 45, true);
+    expect(page.items).toHaveLength(10);
+    expect(page.next).toBe(2);
+    expect(notificationPagesShifted([page], true)).toBe(false);
+    expect(notificationsPageData(rows, 1, 45, false).items).toHaveLength(20);
+  });
+
+  it('sees rows that left the list, so the next page does not skip any', () => {
+    const page = notificationsPageData([row('a'), row('b')], 1, 45, true);
+    const read = { ...page, items: [row('a', '2026-01-02'), row('b')] };
+    expect(notificationPagesShifted([read], true)).toBe(true);
+    expect(notificationPagesShifted([read], false)).toBe(false);
+    expect(notificationPagesShifted([{ ...page, items: [row('a')] }], false)).toBe(true);
   });
 });
 

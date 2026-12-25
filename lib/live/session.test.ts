@@ -221,6 +221,7 @@ function setup(over: SetupOver = {}) {
       log.push('viewer token');
       return { token: 'viewer-tok', liveKitUrl: 'wss://lk', roomName: 'live-astro' };
     }),
+    joining: vi.fn(async () => ({ queueId: 'q1', turnExpiresAt: iso(Date.now() + 120 * SEC) })),
     acceptTurn: vi.fn(async () => {
       log.push('accept');
       return { token: 'caller-tok', liveKitUrl: 'wss://lk', callType: 'public_video' as const, kickAt: iso(NOW + 600 * SEC), queueId: 'q1' };
@@ -754,6 +755,161 @@ describe('Join Now (my call), the order the host sees', () => {
     await vi.advanceTimersByTimeAsync(15 * SEC);
     expect(session.getState().phase).toBe('in-call');
     expect(session.getState().me?.status).toBe('active');
+  });
+});
+
+describe('the time to allow camera and microphone after tapping Join Now', () => {
+  const calledEntry = (deadline: number, secondsRemaining?: number): Partial<LiveQueueStatus> => ({
+    userEntry: { queueId: 'q1', position: 1, status: 'called', callType: 'public_video', turnExpiresAt: iso(deadline), secondsRemaining },
+  });
+
+  /** Tapped, and the browser is still asking: answer() is the person's answer. */
+  async function asking(over?: SetupOver) {
+    const w = await called(over);
+    let answer: (allowed: boolean) => void = () => {};
+    w.createTracks.mockImplementationOnce(
+      () =>
+        new Promise<LiveLocalTrack[]>((resolve, reject) => {
+          answer = allowed => (allowed ? resolve([w.tracks.video, w.tracks.audio]) : reject(new Error('NotAllowedError')));
+        }),
+    );
+    const joining = w.session.acceptTurn();
+    await flush();
+    return { ...w, joining, answer: (allowed: boolean) => answer(allowed) };
+  }
+
+  it('the tap tells the server and opens the camera without waiting for its answer', async () => {
+    const { session, api, createTracks } = await called({ api: { joining: vi.fn(() => new Promise<never>(() => {})) } });
+    void session.acceptTurn();
+    await flush();
+    expect(api.joining).toHaveBeenCalledWith('room-1');
+    expect(createTracks).toHaveBeenCalledTimes(1);
+    expect(api.acceptTurn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a call open in another tab does not spend the extra time', async () => {
+    const { session, api } = await called({ lock: 'taken' });
+    await session.acceptTurn();
+    expect(api.joining).not.toHaveBeenCalled();
+  });
+
+  it('takes the new deadline; older answers and a repeated prompt cannot put the old one back', async () => {
+    const { session, room, setStatus } = await asking();
+    expect(session.getState().me?.turnExpiresAt).toBe(NOW + 120 * SEC);
+    setStatus(calledEntry(NOW + 60 * SEC, 50));
+    await session.refreshStatus();
+    room.message({ type: 'queue:your-turn-prompt', queueId: 'q1', callType: 'public_video', expiresAt: iso(NOW + 60 * SEC) });
+    expect(session.getState()).toMatchObject({ phase: 'joining-call', me: { status: 'called', turnExpiresAt: NOW + 120 * SEC } });
+  });
+
+  it('a lost answer: the new deadline comes with the next status', async () => {
+    const { session, setStatus } = await asking({ api: { joining: vi.fn(async () => Promise.reject(new Error('offline'))) } });
+    expect(session.getState().me?.turnExpiresAt).toBe(NOW + 60 * SEC);
+    setStatus(calledEntry(NOW + 120 * SEC, 120));
+    await session.refreshStatus();
+    expect(session.getState().me?.turnExpiresAt).toBe(NOW + 120 * SEC);
+  });
+
+  it('a server without the route changes nothing: the join goes on', async () => {
+    const { session, room } = await called({
+      api: { joining: vi.fn(async () => Promise.reject(new BackendError('Cannot POST /live/queue/joining', 404))) },
+    });
+    const joining = session.acceptTurn();
+    await flush();
+    expect(session.getState().error).toBeNull();
+    room.grantPublish();
+    await joining;
+    expect(session.getState().phase).toBe('in-call');
+  });
+
+  it('an answer about another turn is ignored', async () => {
+    const { session } = await asking({
+      api: { joining: vi.fn(async () => ({ queueId: 'q0', turnExpiresAt: iso(NOW + 120 * SEC) })) },
+    });
+    expect(session.getState().me).toMatchObject({ queueId: 'q1', turnExpiresAt: NOW + 60 * SEC });
+  });
+
+  it('an answer after the turn is gone does not bring it back', async () => {
+    let reply: (r: { queueId: string; turnExpiresAt: string }) => void = () => {};
+    const { session, room } = await asking({ api: { joining: vi.fn(() => new Promise<{ queueId: string; turnExpiresAt: string }>(resolve => (reply = resolve))) } });
+    room.message({ type: 'queue:no-show', userId: 'me' });
+    reply({ queueId: 'q1', turnExpiresAt: iso(NOW + 120 * SEC) });
+    await flush();
+    expect(session.getState().me).toBeNull();
+  });
+
+  it('permission granted after the first 60 s still joins', async () => {
+    const { session, room, api, setStatus, joining, answer } = await asking();
+    setStatus(calledEntry(NOW + 120 * SEC, 30));
+    await vi.advanceTimersByTimeAsync(90 * SEC);
+    expect(session.getState().phase).toBe('joining-call');
+    answer(true);
+    await flush();
+    room.grantPublish();
+    await joining;
+    expect(api.acceptTurn).toHaveBeenCalledTimes(1);
+    expect(session.getState().phase).toBe('in-call');
+  });
+
+  it('after a refused permission, tapping again joins within the same deadline', async () => {
+    const { session, room, setStatus, joining, answer } = await asking();
+    answer(false);
+    await joining;
+    expect(session.getState()).toMatchObject({ phase: 'watching', me: { status: 'called', turnExpiresAt: NOW + 120 * SEC } });
+    setStatus(calledEntry(NOW + 120 * SEC, 80));
+    const again = session.acceptTurn();
+    await flush();
+    room.grantPublish();
+    await again;
+    expect(session.getState().phase).toBe('in-call');
+  });
+
+  it('the time runs out while the browser still asks: watching again at once, whatever is answered later', async () => {
+    for (const allowed of [true, false]) {
+      const { session, room, api, tracks, log, joining, answer } = await asking({ lock: 'free' });
+      room.message({ type: 'queue:no-show', userId: 'me' });
+      expect(session.getState()).toMatchObject({ phase: 'watching', me: null, error: null });
+      expect(session.getState().notice?.text).toMatch(/turn expired/);
+      expect(log).toContain('unlock');
+      answer(allowed);
+      await joining;
+      expect(api.acceptTurn).not.toHaveBeenCalled();
+      if (allowed) expect(tracks.video.stopped && tracks.audio.stopped).toBe(true);
+      expect(session.getState().error).toBeNull();
+    }
+  });
+
+  it('the room message about it was missed: the status says so', async () => {
+    const { session, setStatus } = await asking();
+    setStatus({});
+    await session.refreshStatus();
+    expect(session.getState()).toMatchObject({ phase: 'watching', me: null });
+    expect(session.getState().notice?.text).toMatch(/turn expired/);
+  });
+
+  it('the server has not closed the expired turn yet: no longer joining', async () => {
+    const { session, setStatus } = await asking();
+    setStatus(calledEntry(NOW + 120 * SEC, 0));
+    await session.refreshStatus();
+    expect(session.getState()).toMatchObject({ phase: 'watching', me: { status: 'called' } });
+  });
+
+  it('a late camera answer from a lost turn does not disturb the next one', async () => {
+    const { session, room, tracks, createTracks, joining, answer } = await asking();
+    room.message({ type: 'queue:no-show', userId: 'me' });
+    await vi.advanceTimersByTimeAsync(1);
+    room.message({ type: 'queue:your-turn-prompt', queueId: 'q2', callType: 'public_video', expiresAt: iso(NOW + 60 * SEC) });
+    const next = { video: new FakeLocalTrack('video'), audio: new FakeLocalTrack('audio') };
+    createTracks.mockResolvedValueOnce([next.video, next.audio]);
+    const second = session.acceptTurn();
+    await flush();
+    answer(true);
+    await joining;
+    expect(tracks.video.stopped && tracks.audio.stopped).toBe(true);
+    room.grantPublish();
+    await second;
+    expect(room.published).toEqual([next.video, next.audio]);
+    expect(session.getState().phase).toBe('in-call');
   });
 });
 

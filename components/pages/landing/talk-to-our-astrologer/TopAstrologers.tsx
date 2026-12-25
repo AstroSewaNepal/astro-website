@@ -3,11 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperType } from 'swiper';
+import { useSession } from 'next-auth/react';
 
 import Pagination from '@/components/common/pagination';
 import { useFreeChatLink } from '@/hooks/use-free-chat';
 import { fetchTopAstrologers } from '@/lib/astrologer-api';
 import { profilePath } from '@/lib/astrologers/list';
+import { signInAgainPath } from '@/lib/auth/account';
+import { packagesPath } from '@/lib/booking/packages';
 
 import AstrologerCard from './AstrologerCard';
 import AstrologerCardSkeleton from './AstrologerCardSkeleton';
@@ -23,6 +26,7 @@ export type TopAstrologersProps = AstrologerCardActions;
 const TopAstrologers: React.FC<TopAstrologersProps> = ({ onChat, onCall, onSchedule }) => {
   const swiperRef = useRef<SwiperType | null>(null);
   const freeChatLink = useFreeChatLink();
+  const { status } = useSession();
   const [currentPage, setCurrentPage] = useState(1);
   const [astrologers, setAstrologers] = useState<Astrologer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -86,6 +90,14 @@ const TopAstrologers: React.FC<TopAstrologersProps> = ({ onChat, onCall, onSched
     }
     setCurrentPage(page);
   }, []);
+
+  /** Schedule / Connect Now: guests log in and come back to the packages; undefined keeps the card's profile link. */
+  const bookHref = (userId: string | undefined) => {
+    if (!userId || status === 'authenticated') return undefined;
+    const packages = packagesPath(userId);
+    // While the session loads: the packages page itself sends only guests to login.
+    return status === 'loading' ? packages : signInAgainPath(packages);
+  };
 
   if (!isLoading && !error && astrologers.length === 0) {
     return (
@@ -163,6 +175,7 @@ const TopAstrologers: React.FC<TopAstrologersProps> = ({ onChat, onCall, onSched
                     profileHref={
                       astrologer.user?._id ? profilePath(astrologer.user._id) : undefined
                     }
+                    bookHref={bookHref(astrologer.user?._id)}
                     freeChatHref={freeChatLink(astrologer)}
                     onChat={onChat}
                     onCall={onCall}

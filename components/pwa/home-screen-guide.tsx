@@ -20,145 +20,110 @@ const ViewMoreIcon = () => (
   <ChevronDown className={iconClass} strokeWidth={2.5} aria-label="View More" />
 );
 
+const step = (text: React.ReactNode): Step => ({ text });
+
+const shareStep = step(
+  <>
+    Tap <b>Share</b> <ShareIcon />.
+  </>,
+);
+const addStep = step(
+  <>
+    Tap <b>Add to Home Screen</b> <AddIcon />, then <b>Add</b>.
+  </>,
+);
+const openStep = step(
+  <>
+    Open <b>AstroSewa</b> from its new icon (sign in again if asked).
+  </>,
+);
+
+/** The reader's Safari version is unknown (a computer, or another browser): each step says when to skip it. */
+const anySafariSteps: Step[] = [
+  step(
+    <>
+      Tap <PageMenuIcon /> or <MoreIcon /> in the address bar. If you already see <ShareIcon />, go
+      to the next step.
+    </>,
+  ),
+  shareStep,
+  step(
+    <>
+      Tap <b>View More</b> <ViewMoreIcon /> if you see it (newer iPhones).
+    </>,
+  ),
+  addStep,
+  openStep,
+];
+
+/** After step 1 (safariStep): where Share is on this device, then the same steps for everyone. */
 function stepsFor(state: HomeScreenState): Step[] {
-  const openStep: Step = {
-    text: (
-      <>
-        Open <b>AstroSewa</b> from its new icon (sign in again if asked).
-      </>
-    ),
-  };
-  const addStep: Step = {
-    text: (
-      <>
-        Tap <b>Add to Home Screen</b> <AddIcon />, then <b>Add</b>.
-      </>
-    ),
-  };
-  // iPhone Safari 26+ (as tested on an iPhone 16 Pro Max, 2026-12-16): ≡ in the address bar -> Share -> View More.
-  if (state.browser === 'safari' && state.device === 'iphone' && state.pageMenu) {
+  if (state.browser !== 'safari') return anySafariSteps;
+  if (state.device === 'ipad') {
     return [
-      {
-        text: (
-          <>
-            Tap <PageMenuIcon /> in the address bar at the bottom.
-          </>
-        ),
-      },
-      {
-        text: (
-          <>
-            Tap <b>Share</b> <ShareIcon />.
-          </>
-        ),
-      },
-      {
-        text: (
-          <>
-            Tap <b>View More</b> <ViewMoreIcon />.
-          </>
-        ),
-      },
+      step(
+        <>
+          Look at the top right of Safari. If you can&apos;t see <ShareIcon />, tap <MoreIcon />{' '}
+          first.
+        </>,
+      ),
+      shareStep,
       addStep,
       openStep,
     ];
   }
-  if (state.browser === 'safari') {
-    const where = state.device === 'ipad' ? 'at the top right' : 'at the bottom of Safari';
+  // iPhone Safari 26+.
+  if (state.pageMenu) {
     return [
-      {
-        text: (
-          <>
-            Tap <b>Share</b> <ShareIcon /> {where} (behind <MoreIcon /> if you can&apos;t see it).
-          </>
-        ),
-      },
+      step(
+        <>
+          Tap <PageMenuIcon /> in the address bar at the bottom.
+        </>,
+      ),
+      shareStep,
+      step(
+        <>
+          Tap <b>View More</b> <ViewMoreIcon />.
+        </>,
+      ),
       addStep,
       openStep,
     ];
   }
-  // Another browser: the steps are for Safari (step 1 sends them there), whose version can't be read from here, so
-  // they cover both Safari layouts.
   return [
-    {
-      text: (
-        <>
-          In Safari, tap <b>Share</b> <ShareIcon /> (behind <PageMenuIcon /> or <MoreIcon /> if you
-          can&apos;t see it).
-        </>
-      ),
-    },
-    {
-      text: (
-        <>
-          Tap <b>Add to Home Screen</b> <AddIcon /> (under <b>View More</b> on newer iPhones), then{' '}
-          <b>Add</b>.
-        </>
-      ),
-    },
+    step(<>Find the bar at the bottom of Safari. Scroll up a little if it is hidden.</>),
+    step(
+      <>
+        Tap <b>Share</b> <ShareIcon /> in the middle of that bar.
+      </>,
+    ),
+    step(
+      <>
+        Scroll down the list and tap <b>Add to Home Screen</b> <AddIcon />, then <b>Add</b>.
+      </>,
+    ),
     openStep,
   ];
 }
 
-/**
- * Step 1 for every iPhone/iPad browser (CEO, 2026-12-20): the guide is for Safari, so it starts there, with the link
- * to copy for anyone in Chrome, an app's browser and so on.
- */
-function safariStep(state: HomeScreenState): Step {
-  return {
-    text: (
+/** Step 1 everywhere: the guide is for Safari, with the link to copy. `state` null = not on an iPhone/iPad. */
+function safariStep(state: HomeScreenState | null): Step {
+  let how: React.ReactNode = 'Copy the link below and paste it into Safari.';
+  if (!state) {
+    how = 'Copy the link below and send it to your iPhone or iPad.';
+  } else if (state.browser === 'in-app') {
+    how = (
       <>
-        Open this page in <b>Safari</b>.{' '}
-        {state.browser === 'in-app' ? (
-          <>
-            Tap <MoreIcon /> and choose <b>Open in Safari</b>, or copy the link below.
-          </>
-        ) : (
-          <>Copy the link below and paste it into Safari.</>
-        )}
-        <CopyLink className="mt-2" />
+        Tap <MoreIcon /> and choose <b>Open in Safari</b>, or copy the link below.
       </>
-    ),
-  };
-}
-
-/**
- * Not on an iPhone/iPad (the App Store badge on a computer or Android phone): steps to follow on the iPhone later.
- * The iOS version is unknown here, so the steps cover both Safari layouts.
- */
-function genericSteps(): Step[] {
-  return [
-    {
-      text: (
-        <>
-          Open <b>astrosewa.com</b> in <b>Safari</b>.
-        </>
-      ),
-    },
-    {
-      text: (
-        <>
-          Tap <b>Share</b> <ShareIcon /> (behind <PageMenuIcon /> or <MoreIcon /> if you can&apos;t
-          see it).
-        </>
-      ),
-    },
-    {
-      text: (
-        <>
-          Tap <b>Add to Home Screen</b> <AddIcon /> (under <b>View More</b> on newer iPhones), then{' '}
-          <b>Add</b>.
-        </>
-      ),
-    },
-    {
-      text: (
-        <>
-          Open <b>AstroSewa</b> from its new icon.
-        </>
-      ),
-    },
-  ];
+    );
+  }
+  return step(
+    <>
+      Open this page in <b>Safari</b>. {how}
+      <CopyLink className="mt-2" />
+    </>,
+  );
 }
 
 /** Why bother (CEO, 2026-12-16): the web app's pluses over the store app, kept very short. */
@@ -208,7 +173,7 @@ function CopyLink({ className }: { className?: string }) {
       fallback(url);
     }
   };
-  // A share field (Rabin, 2026-12-20): the link in a rounded box with COPY at its end.
+  // A share field: the link in a rounded box with COPY at its end.
   return (
     <div
       className={clsx(
@@ -278,7 +243,7 @@ export function HomeScreenGuide({
         <p className="-mb-1 text-left font-app text-[14px] font-semibold text-[#720A0B]">
           On your iPhone or iPad:
         </p>
-        {steps(genericSteps())}
+        {steps([safariStep(null), ...anySafariSteps])}
       </>
     );
   } else if (state.standalone) {

@@ -29,12 +29,9 @@ import {
 export type AstrologerCardProps = AstrologerCardActions & {
   astrologer: Astrologer;
   priorityImage?: boolean;
-  /**
-   * The astrologer's profile. When set, the photo and name open it, and so do Schedule / Connect Now until booking
-   * exists on the web (doc 05). Guests can open the profile too.
-   */
+  /** The astrologer's profile, opened by the photo and name. Guests can open it too. */
   profileHref?: string;
-  /** Schedule / Connect Now; defaults to the profile (the landing page). */
+  /** Schedule / Connect Now; defaults to the profile. */
   bookHref?: string;
   /** Set while the client's free chat is open with this astrologer: Connect Now becomes Free chat. */
   freeChatHref?: string;

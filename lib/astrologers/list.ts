@@ -85,6 +85,9 @@ export function activeFilterCount(filters: ListFilters): number {
   );
 }
 
+/** Anything set at all (search, category, Free chat or a sheet filter), so the full Reset has something to clear. */
+export const hasAnyFilter = (filters: ListFilters): boolean => searchFromFilters(filters) !== '';
+
 /** GET /astrologer-details query for one page, as the app's getAstrologersPaginated. */
 export function listQuery(filters: ListFilters, page: number, countryCode: string | null): string {
   const sort = SORT_OPTIONS.find(option => option.id === filters.sort) ?? SORT_OPTIONS[0];

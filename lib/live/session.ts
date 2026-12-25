@@ -70,7 +70,7 @@ export type LiveMyQueue = {
   position: number | null;
   callType: LiveCallType;
   queueId: string | null;
-  /** Called: when the 60 s window closes (ms). */
+  /** Called: when my time to join runs out (ms). Tapping Join moves it later, once. */
   turnExpiresAt: number | null;
 };
 
@@ -285,6 +285,8 @@ export class LiveSession {
   private myVideo: LiveLocalTrack | null = null;
   private myAudio: LiveLocalTrack | null = null;
   private callLock: LiveCallLock | null = null;
+  /** Counts joins, so a permission answered after its join was given up is not taken for a newer one. */
+  private joinAttempt = 0;
   private flipping = false;
   /** Set while I take my tracks down myself (End Call), so the server's follow-up isn't a second ending. */
   private endingCall = false;
@@ -480,24 +482,31 @@ export class LiveSession {
   /**
    * Join Now (my turn). Order matters for the host (see the file comment): the call lock, camera + mic, then accept,
    * then publish on this same connection. A blocked camera or a call open in another tab never takes the slot.
+   * The server hears of the tap while the browser asks for the camera: it gives more time for that.
    */
   async acceptTurn(): Promise<void> {
     // Only from plain watching: a second tap while the first is still joining does nothing.
     if (this.state.me?.status !== 'called' || this.state.phase !== 'watching' || !this.room) return;
+    const attempt = ++this.joinAttempt;
     this.set({ phase: 'joining-call', error: null });
-    if (!(await this.holdCallLock()) || !(await this.prepareTracks())) return;
-    // The turn ran out while the browser was asking for the camera: the room already said so.
-    if (this.state.me?.status !== 'called') return this.abortJoin(null);
+    if (!(await this.holdCallLock(attempt))) return;
+    this.tellJoining();
+    if (!(await this.prepareTracks(attempt))) return;
 
     let caller: { callType: LiveCallType; kickAt: string; queueId: string };
     try {
       caller = await this.opts.api.acceptTurn(this.opts.roomId);
     } catch (error) {
+      if (!this.joining(attempt)) return;
       this.abortJoin(this.describe(error, ACCEPT_PROBLEM));
+      void this.refreshStatus();
+      return;
+    }
+    if (!this.joining(attempt)) {
+      // Given up here but taken by the server: the status brings "Rejoin your call".
       if (!this.ending) void this.refreshStatus();
       return;
     }
-    if (this.ending) return this.abortJoin(null);
     this.callerToken = caller;
     this.meMessageAt = this.callMessageAt = this.now();
     this.set({
@@ -510,8 +519,9 @@ export class LiveSession {
   /** My slot is active but I'm not publishing (page reloaded, or publishing failed): try again from a tap. */
   async resumeCall(): Promise<void> {
     if (this.state.me?.status !== 'active' || this.state.phase !== 'watching' || !this.room) return;
+    const attempt = ++this.joinAttempt;
     this.set({ phase: 'joining-call', error: null, resumeNeeded: false });
-    if (!(await this.holdCallLock()) || !(await this.prepareTracks())) return;
+    if (!(await this.holdCallLock(attempt)) || !(await this.prepareTracks(attempt))) return;
     await this.publishMyTracks();
   }
 
@@ -688,12 +698,36 @@ export class LiveSession {
     return !this.ending && this.state.me?.status === 'active';
   }
 
+  /** This join is still the one going on (not given up, no newer one). */
+  private joining(attempt: number): boolean {
+    return !this.ending && this.state.phase === 'joining-call' && attempt === this.joinAttempt;
+  }
+
+  /** Not waited for, and a failure is ignored: joining goes on within the time I already have. */
+  private tellJoining(): void {
+    void this.opts.api
+      .joining(this.opts.roomId)
+      .then(({ queueId, turnExpiresAt }) => {
+        const me = this.state.me;
+        if (this.ending || me?.status !== 'called' || me.queueId !== queueId) return;
+        this.set({ me: this.keepLaterDeadline({ ...me, turnExpiresAt: ms(turnExpiresAt) }) });
+      })
+      .catch(() => undefined);
+  }
+
+  /** Within one turn the time to join only ever moves later: an older answer can't take time back. */
+  private keepLaterDeadline(next: LiveMyQueue): LiveMyQueue {
+    const me = this.state.me;
+    if (next.status !== 'called' || me?.status !== 'called' || me.queueId !== next.queueId) return next;
+    return { ...next, turnExpiresAt: Math.max(next.turnExpiresAt ?? 0, me.turnExpiresAt ?? 0) || null };
+  }
+
   /** One call per browser (shared with consultation calls): false when another tab or call holds it. */
-  private async holdCallLock(): Promise<boolean> {
+  private async holdCallLock(attempt: number): Promise<boolean> {
     if (this.callLock) return true;
     let lock: LiveCallLock | null = NO_CALL_LOCK;
     if (this.opts.takeCallLock) lock = await this.opts.takeCallLock().catch(() => NO_CALL_LOCK);
-    if (this.ending || this.state.phase !== 'joining-call') {
+    if (!this.joining(attempt)) {
       lock?.release();
       return false;
     }
@@ -710,18 +744,17 @@ export class LiveSession {
     this.callLock = null;
   }
 
-  /** Camera + mic, opened before anything is sent to the server. False (and back to watching) when it can't be had. */
-  private async prepareTracks(): Promise<boolean> {
+  /** Camera + mic, opened before the slot is taken. False (and back to watching) when it can't be had. */
+  private async prepareTracks(attempt: number): Promise<boolean> {
     let tracks: LiveLocalTrack[];
     try {
       tracks = await this.opts.createTracks({ facingMode: this.state.facing });
     } catch (error) {
-      this.abortJoin(liveMediaProblemText(error, MEDIA_PROBLEM, 'tap Join Now again'));
+      if (this.joining(attempt)) this.abortJoin(liveMediaProblemText(error, MEDIA_PROBLEM, 'tap Join Now again'));
       return false;
     }
-    if (this.ending || this.state.phase !== 'joining-call') {
+    if (!this.joining(attempt)) {
       for (const t of tracks) t.stop();
-      this.abortJoin(null);
       return false;
     }
     this.myVideo = tracks.find(t => t.kind === 'video') ?? null;
@@ -1028,13 +1061,13 @@ export class LiveSession {
       case 'queue:your-turn-prompt':
         this.meMessageAt = this.now();
         this.set({
-          me: {
+          me: this.keepLaterDeadline({
             status: 'called',
             position: 1,
             callType: message.callType,
             queueId: message.queueId,
             turnExpiresAt: ms(message.expiresAt),
-          },
+          }),
         });
         return;
       case 'queue:accepted':
@@ -1071,6 +1104,8 @@ export class LiveSession {
           this.meMessageAt = this.now();
           // A problem from a join attempt (camera blocked...) has nothing left to say once the turn is gone.
           this.set({ me: null, error: null, notice: this.notice(TURN_EXPIRED_NOTICE) });
+          // The browser may still be asking for the camera: don't wait for that answer.
+          if (this.state.phase === 'joining-call') this.abortJoin(null);
           void this.refreshStatus();
         }
         return;
@@ -1116,11 +1151,19 @@ export class LiveSession {
     }
     // While I'm publishing, my own slot is the truth until the room says it ended (a stale poll must not cut it).
     const inMyCall = this.state.phase === 'in-call' || this.state.phase === 'joining-call' || this.endingCall;
+    // Joining but not accepted yet: the turn can still run out, and the room's message about it can be missed.
+    const takingTurn =
+      this.state.phase === 'joining-call' && this.state.me?.status === 'called' && me?.status !== 'active';
+    const meIsNew = (!inMyCall || takingTurn) && askedAt >= this.meMessageAt;
     this.set({
       queue,
-      ...(inMyCall || askedAt < this.meMessageAt ? {} : { me }),
+      ...(meIsNew ? { me: me && this.keepLaterDeadline(me) } : {}),
       ...(inMyCall || askedAt < this.callMessageAt ? {} : { call }),
     });
+    if (takingTurn && meIsNew && (me?.status !== 'called' || entry?.secondsRemaining === 0)) {
+      if (!me) this.set({ notice: this.notice(TURN_EXPIRED_NOTICE) });
+      this.abortJoin(null);
+    }
     if (!inMyCall && this.state.phase === 'watching' && this.amCaller() && !this.myVideo)
       this.set({ resumeNeeded: true });
     this.applyPolicy();

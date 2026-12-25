@@ -206,8 +206,8 @@ export function LiveViewer({ astrologerId: initialId, me }: { astrologerId: stri
     setBare(false);
   }
   // My turn (step 5): the "It's your turn" window opens by itself once per turn; "Not now" closes it and the queue
-  // line opens it again while the 60 seconds run.
-  const turnKey = state?.me?.status === 'called' ? `${state.me.queueId}:${state.me.turnExpiresAt}` : null;
+  // line opens it again while the time to join runs. A later deadline is still the same turn.
+  const turnKey = state?.me?.status === 'called' ? `${state.me.queueId}` : null;
   const [turn, setTurn] = useState<{ key: string | null; open: boolean }>({ key: null, open: false });
   if (turnKey !== turn.key) {
     setTurn({ key: turnKey, open: turnKey !== null });

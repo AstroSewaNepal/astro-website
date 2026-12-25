@@ -4,6 +4,7 @@ import {
   activeFilterCount,
   DEFAULT_FILTERS,
   filtersFromSearch,
+  hasAnyFilter,
   listQuery,
   nextPage,
   searchFromFilters,
@@ -32,6 +33,13 @@ describe('list filters in the URL', () => {
   it('counts sheet filters only', () => {
     expect(activeFilterCount({ ...DEFAULT_FILTERS, tag: 'x', search: 'y' })).toBe(0);
     expect(activeFilterCount({ ...DEFAULT_FILTERS, languages: ['Hindi'], gender: 'MALE' })).toBe(2);
+  });
+  it('lets the full Reset clear a search, category or Free chat too', () => {
+    expect(hasAnyFilter(DEFAULT_FILTERS)).toBe(false);
+    expect(hasAnyFilter({ ...DEFAULT_FILTERS, search: 'ram' })).toBe(true);
+    expect(hasAnyFilter({ ...DEFAULT_FILTERS, tag: 'x' })).toBe(true);
+    expect(hasAnyFilter({ ...DEFAULT_FILTERS, freeChat: true })).toBe(true);
+    expect(hasAnyFilter({ ...DEFAULT_FILTERS, gender: 'MALE' })).toBe(true);
   });
 });
 

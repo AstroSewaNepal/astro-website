@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   type InfiniteData,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ import { BellOff, Check, Loader2, Trash2 } from 'lucide-react';
 import { useHeaderSearch } from '@/lib/header-search';
 import clsx from 'clsx';
 
+import { NotificationTabs } from '@/components/notifications/notification-tabs';
 import { NotificationTypeIcon } from '@/components/notifications/notification-type-icon';
 import { useBackendClient } from '@/hooks/use-backend-client';
 import { useUnreadNotifications } from '@/hooks/use-unread-notifications';
@@ -20,19 +22,23 @@ import type { PrivateKind } from '@/lib/account/nav';
 import {
   announceNotificationsChanged,
   groupNotificationsByDay,
-  nextNotificationsPage,
   notificationHref,
   notificationIcon,
+  notificationPagesShifted,
+  type NotificationsPageData,
+  notificationsPageData,
   notificationsPath,
   notificationTime,
   type UserNotification,
 } from '@/lib/notifications/list';
 import { DesignError, DesignLoading } from '@/components/remedies/remedy-states';
 
-type ListPage = { items: UserNotification[]; page: number; next: number | undefined };
-type ListData = InfiniteData<ListPage, number>;
+type ListData = InfiniteData<NotificationsPageData, number>;
+type RowEdit = (n: UserNotification) => UserNotification | null;
 
-const QUERY_KEY = ['notifications', 'list'] as const;
+/** Both tabs' lists sit under this key. */
+const LISTS_KEY = ['notifications', 'list'] as const;
+const CHANGE_KEY = ['notifications', 'change'] as const;
 
 /**
  * Notifications page for clients and astrologers: the pushes the app gets (bookings, reminders, calls, live queue,
@@ -43,16 +49,16 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
   const backend = useBackendClient();
   const queryClient = useQueryClient();
 
+  const [onlyUnread, setOnlyUnread] = useState(false);
+
   const list = useInfiniteQuery({
-    queryKey: QUERY_KEY,
-    queryFn: async ({ pageParam }): Promise<ListPage> => {
-      const result = await backend.request<UserNotification[]>('GET', notificationsPath(pageParam));
-      const items = Array.isArray(result.data) ? result.data : [];
-      return {
-        items,
-        page: pageParam,
-        next: nextNotificationsPage(pageParam, items.length, result.pagination?.total),
-      };
+    queryKey: [...LISTS_KEY, onlyUnread ? 'unread' : 'all'],
+    queryFn: async ({ pageParam }) => {
+      const result = await backend.request<UserNotification[]>(
+        'GET',
+        notificationsPath(pageParam, onlyUnread),
+      );
+      return notificationsPageData(result.data, pageParam, result.pagination?.total, onlyUnread);
     },
     initialPageParam: 1,
     getNextPageParam: last => last.next,
@@ -60,8 +66,12 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
     refetchOnWindowFocus: true,
   });
 
-  const items = useMemo(() => (list.data?.pages ?? []).flatMap(p => p.items), [list.data]);
-  // The header search narrows the loaded notifications by their words (boss, 2026-12-18).
+  const items = useMemo(
+    () =>
+      (list.data?.pages ?? []).flatMap(p => p.items).filter(n => !onlyUnread || !n.readAt),
+    [list.data, onlyUnread],
+  );
+  // The header search narrows the loaded notifications by their words.
   const [searchText, setSearchText] = useState('');
   useHeaderSearch(searchText, setSearchText, 'Search notifications');
   const query = searchText.trim().toLowerCase();
@@ -86,7 +96,7 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
     const rose = unread > lastUnread.current;
     lastUnread.current = unread;
     if (rose && !list.isPending && unread > unreadShown) {
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: LISTS_KEY });
     }
   }, [unread, unreadShown, list.isPending, queryClient]);
 
@@ -96,9 +106,9 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
     if (!list.isPending && unreadShown > unread) announceNotificationsChanged();
   }, [unread, unreadShown, list.isPending]);
 
-  /** Changes the cached rows in place, so the list doesn't jump while the server catches up. */
-  const editCache = (edit: (n: UserNotification) => UserNotification | null) =>
-    queryClient.setQueryData<ListData>(QUERY_KEY, data =>
+  /** Changes both tabs' cached rows in place, so the list doesn't jump while the server catches up. */
+  const editRows = (edit: RowEdit) =>
+    queryClient.setQueriesData<ListData>({ queryKey: LISTS_KEY }, data =>
       data
         ? {
             ...data,
@@ -109,55 +119,84 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
           }
         : data,
     );
+  const editCache = async (edit: RowEdit) => {
+    // A load already under way would put the old rows back.
+    await queryClient.cancelQueries({ queryKey: LISTS_KEY });
+    editRows(edit);
+  };
+  /** Saved: a list that loaded meanwhile can still have the old rows. */
+  const afterSave = async (edit: RowEdit) => {
+    editRows(edit);
+    if (!queryClient.isFetching({ queryKey: LISTS_KEY })) return;
+    // Cancelled first: invalidating alone does not restart a list's first load.
+    await queryClient.cancelQueries({ queryKey: LISTS_KEY });
+    void queryClient.invalidateQueries({ queryKey: LISTS_KEY });
+  };
   const now = () => new Date().toISOString();
+  const readOne =
+    (id: string): RowEdit =>
+    n =>
+      n._id === id && !n.readAt ? { ...n, readAt: now() } : n;
+  const readAll: RowEdit = n => (n.readAt ? n : { ...n, readAt: now() });
+  const drop =
+    (id: string): RowEdit =>
+    n =>
+      n._id === id ? null : n;
   const settle = {
+    mutationKey: CHANGE_KEY,
     // Server failed: reload the truth. Either way the bell recounts.
-    onError: () => void queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+    onError: () => void queryClient.invalidateQueries({ queryKey: LISTS_KEY }),
     onSettled: () => announceNotificationsChanged(),
   };
 
   const markRead = useMutation({
     mutationFn: (id: string) => backend.patch(`/notifications/${id}/read`),
-    onMutate: id => editCache(n => (n._id === id && !n.readAt ? { ...n, readAt: now() } : n)),
+    onMutate: id => editCache(readOne(id)),
+    onSuccess: (_, id) => afterSave(readOne(id)),
     ...settle,
   });
   const markAll = useMutation({
     mutationFn: () => backend.patch('/notifications/read-all'),
-    onMutate: () => editCache(n => (n.readAt ? n : { ...n, readAt: now() })),
+    onMutate: () => editCache(readAll),
+    onSuccess: () => afterSave(readAll),
     ...settle,
   });
   const remove = useMutation({
     mutationFn: (id: string) => backend.delete(`/notifications/${id}`),
-    onMutate: id => editCache(n => (n._id === id ? null : n)),
+    onMutate: id => editCache(drop(id)),
+    onSuccess: (_, id) => afterSave(drop(id)),
     ...settle,
   });
 
-  // Infinite scroll, as My Payments.
+  // Infinite scroll, as My Payments. It waits for changes still being saved: their rows would come back.
+  const saving = useIsMutating({ mutationKey: CHANGE_KEY }) > 0;
+  const shifted = notificationPagesShifted(list.data?.pages ?? [], onlyUnread);
   const end = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  const { hasNextPage, isFetching, isFetchingNextPage, fetchNextPage, refetch } = list;
   useEffect(() => {
     const node = end.current;
-    if (!node || !hasNextPage) return;
+    if (!node || !hasNextPage || saving || isFetching) return;
     const observer = new IntersectionObserver(
       entries => {
-        if (entries[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage();
+        if (entries[0]?.isIntersecting) void (shifted ? refetch() : fetchNextPage());
       },
       { rootMargin: '400px' },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [hasNextPage, saving, isFetching, shifted, refetch, fetchNextPage, onlyUnread]);
 
   return (
     <div className="flex w-full flex-col">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-[28px] font-normal text-primary lg:text-[34px]">Notifications</h1>
+      <h1 className="mb-3 text-[28px] font-normal text-primary lg:text-[34px]">Notifications</h1>
+      <div className="mb-4 flex min-h-[35px] items-center justify-between gap-2">
+        <NotificationTabs onlyUnread={onlyUnread} onChange={setOnlyUnread} />
         {anyUnread ? (
           <button
             type="button"
             onClick={() => markAll.mutate()}
             disabled={markAll.isPending}
-            className="flex shrink-0 items-center gap-1.5 rounded-full border border-primary px-3.5 py-1.5 font-app text-[14px] text-primary hover:bg-primary/[0.06] disabled:opacity-60"
+            className="flex shrink-0 items-center gap-1 rounded-full border border-primary px-2.5 py-1.5 font-app text-[13px] text-primary hover:bg-primary/[0.06] sm:gap-1.5 sm:px-3.5 sm:text-[14px] disabled:opacity-60"
           >
             <Check className="h-4 w-4" aria-hidden />
             Mark all as read
@@ -173,13 +212,17 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
         <div className="py-16 text-center">
           <p className="font-app text-[17px] text-[#4a1a1a]">No notifications match your search</p>
         </div>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !hasNextPage ? (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <BellOff className="h-14 w-14 text-primary/60" aria-hidden />
-          <p className="font-app text-[17px] text-[#4a1a1a]">No notifications yet</p>
-          <p className="max-w-sm font-app text-[14px] text-[#6d6d6d]">
-            Booking updates, reminders, calls and live alerts will show here.
+          <p className="font-app text-[17px] text-[#4a1a1a]">
+            {onlyUnread ? 'No unread notifications' : 'No notifications yet'}
           </p>
+          {onlyUnread ? null : (
+            <p className="max-w-sm font-app text-[14px] text-[#6d6d6d]">
+              Booking updates, reminders, calls and live alerts will show here.
+            </p>
+          )}
         </div>
       ) : (
         <>
@@ -205,7 +248,7 @@ export function NotificationsPage({ kind }: { kind: PrivateKind }) {
             </section>
           ))}
           <div ref={end} />
-          {isFetchingNextPage ? (
+          {isFetchingNextPage || items.length === 0 || (shifted && isFetching) ? (
             <Loader2
               className="mx-auto my-6 h-6 w-6 animate-spin text-primary"
               aria-label="Loading"
@@ -262,14 +305,15 @@ function NotificationRow({
           </span>
         </span>
       </Link>
-      <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
+      {/* Phones: one above the other, so the text keeps its width. */}
+      <span className="flex shrink-0 flex-col items-center gap-1.5 pt-0.5 sm:flex-row">
         {unread ? (
           <button
             type="button"
             onClick={onMarkRead}
             aria-label={`Mark "${n.title}" as read`}
             title="Mark as read"
-            className="hidden h-9 w-9 items-center justify-center rounded-lg bg-primary text-white hover:opacity-90 sm:flex"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white hover:opacity-90"
           >
             <Check className="h-4 w-4" />
           </button>

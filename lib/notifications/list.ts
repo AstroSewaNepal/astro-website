@@ -17,8 +17,8 @@ export type UserNotification = {
 
 export const NOTIFICATIONS_PAGE_SIZE = 20;
 
-export const notificationsPath = (page: number) =>
-  `/notifications?page=${page}&limit=${NOTIFICATIONS_PAGE_SIZE}`;
+export const notificationsPath = (page: number, onlyUnread = false) =>
+  `/notifications?page=${page}&limit=${NOTIFICATIONS_PAGE_SIZE}${onlyUnread ? '&unread=true' : ''}`;
 
 /** Next page number, or undefined when the last page is loaded. */
 export function nextNotificationsPage(
@@ -29,6 +29,38 @@ export function nextNotificationsPage(
   if (received < NOTIFICATIONS_PAGE_SIZE) return undefined;
   if (typeof total === 'number' && page * NOTIFICATIONS_PAGE_SIZE >= total) return undefined;
   return page + 1;
+}
+
+/** One loaded page: `loaded` is how many rows it came with, `items` what is left of them after edits here. */
+export type NotificationsPageData = {
+  items: UserNotification[];
+  loaded: number;
+  next: number | undefined;
+};
+
+/** A server reply as a list page. An older server ignores the unread filter, so read rows are dropped here too. */
+export function notificationsPageData(
+  data: unknown,
+  page: number,
+  total: number | undefined,
+  onlyUnread: boolean,
+): NotificationsPageData {
+  const rows: UserNotification[] = Array.isArray(data) ? data : [];
+  const items = onlyUnread ? rows.filter(n => !n.readAt) : rows;
+  return { items, loaded: items.length, next: nextNotificationsPage(page, rows.length, total) };
+}
+
+/**
+ * True when rows left this list since it loaded (deleted, or read on the Unread tab). The server counts pages from
+ * the top, so the next page would skip as many rows: the loaded pages have to be read again first.
+ */
+export function notificationPagesShifted(
+  pages: NotificationsPageData[],
+  onlyUnread: boolean,
+): boolean {
+  return pages.some(
+    p => p.items.length < p.loaded || (onlyUnread && p.items.some(n => n.readAt)),
+  );
 }
 
 /** Header bell + the list page tell each other about changes (read, delete) through this window event. */

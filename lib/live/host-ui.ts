@@ -3,7 +3,7 @@
 import type { CallPriceOptions, CallSlotPrices, HostQueueEntry, PriceKey } from '@/lib/live/host-api';
 import type { HostEndReason, HostJoin } from '@/lib/live/host-session';
 import type { LiveCallType } from '@/lib/live/messages';
-import { feedItems, type LiveFeedItem } from '@/lib/live/ui';
+import { feedItems, formatCountdown, type LiveFeedItem } from '@/lib/live/ui';
 
 export const PRICE_KEYS: PriceKey[] = ['npr', 'inr', 'usd'];
 export const PRICE_LABEL: Record<PriceKey, string> = { npr: 'NPR', inr: 'INR', usd: 'USD' };
@@ -110,7 +110,7 @@ export function queueStatusLabel(entry: Pick<HostQueueEntry, 'status' | 'positio
     case 'active':
       return 'On call';
     case 'called':
-      return entry.secondsRemaining != null ? `Called · ${entry.secondsRemaining}s left` : 'Called';
+      return entry.secondsRemaining != null ? `Called · ${formatCountdown(entry.secondsRemaining)} left` : 'Called';
     case 'waiting':
       return `#${entry.position} waiting`;
     default:

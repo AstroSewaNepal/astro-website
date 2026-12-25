@@ -60,7 +60,7 @@ const PRIMARY_BUTTON =
   'flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-primary font-app text-[17px] font-semibold text-white disabled:opacity-60';
 
 /**
- * The app's JoinCallModal: 60 seconds to take the call. Join Now is the tap that opens the camera (no preview
+ * The app's JoinCallModal: the time left to take the call. Join Now is the tap that opens the camera (no preview
  * screen); a blocked camera or any other problem is said right here and the turn is kept while the time runs.
  */
 export function LiveTurnDialog({
@@ -80,8 +80,8 @@ export function LiveTurnDialog({
   const me = state.me;
   const called = me?.status === 'called';
   const secondsLeft = useSecondsLeft(called ? me.turnExpiresAt : null);
-  const joining = state.phase === 'joining-call';
   const expired = called && secondsLeft <= 0;
+  const joining = state.phase === 'joining-call' && !expired;
   // Once the server gave me the slot the window is done; the stage shows the last moment of joining.
   if (!called) return null;
 
@@ -101,7 +101,7 @@ export function LiveTurnDialog({
             role="timer"
             aria-label="Time left to join"
           >
-            {joining ? 'Joining...' : turnTimeText(secondsLeft)}
+            {turnTimeText(secondsLeft)}
           </p>
           {state.error || blockedReason ? (
             <p role="alert" className="rounded-xl bg-[#fdecea] px-3 py-2 font-app text-[14px] leading-[20px] text-[#4a1a1a]">
@@ -115,11 +115,18 @@ export function LiveTurnDialog({
             onClick={() => void session.acceptTurn()}
           >
             {joining ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            Join Now
+            {joining ? 'Joining...' : 'Join Now'}
           </button>
-          <p className="font-app text-[12px] leading-[17px] text-[#6d6d6d]">
-            Your camera and microphone turn on when you join.
-          </p>
+          {expired || state.error || blockedReason ? null : (
+            <p
+              className={clsx('font-app leading-[18px]', joining ? 'text-[14px] font-medium text-primary' : 'text-[13px] text-[#6d6d6d]')}
+              aria-live="polite"
+            >
+              {joining
+                ? 'Allow camera and microphone to join.'
+                : 'After you tap Join Now, you get 2 minutes to allow camera and microphone.'}
+            </p>
+          )}
           <button
             type="button"
             disabled={joining}

@@ -89,10 +89,9 @@ function SidebarItem({ item, active }: { item: AccountNavItem; active: boolean }
 const ASTROLOGER_SETTINGS_HREF = '/astrologer/settings';
 
 /**
- * The astrologer's Settings in the sidebar, with its "go to" pages one click away under it (boss, 2026-12-17): Manage
- * Packages, Manage Schedule and, when an admin turned it on, Manage Remedies. The switches (free chat,
- * notifications), Security and Sign out stay on the Settings page. Open on those pages, closed elsewhere; the arrow
- * opens or closes it by hand.
+ * The astrologer's Settings in the sidebar, with its "go to" pages under it: Manage Packages, Manage Schedule and,
+ * when an admin turned it on, Manage Remedies. The switches (free chat, notifications), Security and Sign out stay
+ * on the Settings page. Open until the arrow closes it.
  */
 function SidebarSettingsGroup({ item, pathname }: { item: AccountNavItem; pathname: string }) {
   const backend = useBackendClient();
@@ -111,9 +110,8 @@ function SidebarSettingsGroup({ item, pathname }: { item: AccountNavItem; pathna
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const activeChild = children.find(child => under(child.href))?.href ?? null;
   const onSettings = under(ASTROLOGER_SETTINGS_HREF);
-  // A hand toggle holds on the page it was made on; moving to another page goes back to the default.
-  const [toggle, setToggle] = useState<{ path: string; open: boolean } | null>(null);
-  const open = toggle?.path === pathname ? toggle.open : onSettings || !!activeChild;
+  // The sidebar stays mounted between pages, so the choice holds.
+  const [open, setOpen] = useState(true);
   return (
     <>
       <div className="relative">
@@ -122,7 +120,7 @@ function SidebarSettingsGroup({ item, pathname }: { item: AccountNavItem; pathna
           type="button"
           aria-label={open ? 'Hide settings pages' : 'Show settings pages'}
           aria-expanded={open}
-          onClick={() => setToggle({ path: pathname, open: !open })}
+          onClick={() => setOpen(!open)}
           className={clsx(
             'absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors',
             onSettings

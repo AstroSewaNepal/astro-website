@@ -54,6 +54,8 @@ export type LiveApi = {
   activeRooms(): Promise<LiveRoomSummary[]>;
   queueStatus(roomId: string, countryCode?: string | null): Promise<LiveQueueStatus>;
   viewerToken(astrologerId: string, roomName: string): Promise<LiveToken>;
+  /** I tapped Join: more time to allow the camera and microphone, once per turn (asking again changes nothing). */
+  joining(roomId: string): Promise<{ queueId: string; turnExpiresAt: string }>;
   /** My turn: the server marks the slot active and lets this connection publish. */
   acceptTurn(roomId: string): Promise<LiveCallerToken>;
   /** My slot is already active (page reloaded): a caller token, and publishing allowed again. */
@@ -74,6 +76,7 @@ export function liveApi(backend: BackendClient): LiveApi {
       ),
     viewerToken: (astrologerId, roomName) =>
       backend.post<LiveToken>('/live/token', { role: 'viewer', roomName, astrologerId }),
+    joining: roomId => backend.post<{ queueId: string; turnExpiresAt: string }>('/live/queue/joining', { roomId }),
     acceptTurn: roomId => backend.post<LiveCallerToken>('/live/queue/accept', { roomId }),
     resumeCall: roomId => backend.post<LiveCallerToken>('/live/queue/resume', { roomId }),
     completeCall: roomId => backend.post('/live/queue/complete', { roomId }),

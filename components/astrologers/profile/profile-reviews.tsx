@@ -129,8 +129,8 @@ export function ReviewsList({ reviews }: { reviews: RatingReview[] }) {
 }
 
 /**
- * One review, as the app's ReviewItem: a 30 px photo, the name (14/20 semibold primary800) with the stars on the
- * right, the date in 10/14 semibold primary400, the text in 12/20.
+ * One review, as the app's ReviewItem: a 30 px photo, the name (14/20 semibold primary800), the stars and the report
+ * flag in fixed columns on the right (the flag's place is kept when there is none), the date in 10/14 semibold primary400, the text in 12/20.
  */
 function ReviewItem({ review, onReport }: { review: RatingReview; onReport?: () => void }) {
   const hidden = Boolean(review.user?.hideProfile);
@@ -150,8 +150,8 @@ function ReviewItem({ review, onReport }: { review: RatingReview; onReport?: () 
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate text-[14px] font-semibold leading-5 text-app-primary-800">
+          <span className="flex min-w-0 flex-1 items-center gap-1">
+            <span className="min-w-0 truncate text-[14px] font-semibold leading-5 text-app-primary-800">
               {name}
             </span>
             {hidden ? (
@@ -160,23 +160,26 @@ function ReviewItem({ review, onReport }: { review: RatingReview; onReport?: () 
               </span>
             ) : null}
           </span>
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="flex shrink-0 items-center gap-1">
             <RatingStars
               rating={review.overallRating}
               size={14}
               fullClassName="text-app-primary-400"
               emptyClassName="text-app-primary-400"
             />
-            {onReport ? (
-              <button
-                type="button"
-                onClick={onReport}
-                className="flex items-center gap-1 rounded-full text-[12px] leading-4 text-app-primary-400 hover:text-app-primary-800"
-              >
-                <Flag className="h-3.5 w-3.5" aria-hidden />
-                Report
-              </button>
-            ) : null}
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+              {onReport ? (
+                <button
+                  type="button"
+                  onClick={onReport}
+                  aria-label="Report review"
+                  title="Report review"
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-app-primary-400 hover:text-app-primary-800"
+                >
+                  <Flag className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
+            </span>
           </span>
         </div>
         <p className="text-[10px] font-semibold leading-[14px] text-app-primary-400">

@@ -19,8 +19,11 @@ import { useBuyerCountry } from '@/hooks/use-buyer-country';
 import { accountKind } from '@/lib/auth/account';
 import { useFreeChatLink, useFreeChatStatus } from '@/hooks/use-free-chat';
 import {
+  activeFilterCount,
   ALL_TAGS,
+  DEFAULT_FILTERS,
   filtersFromSearch,
+  hasAnyFilter,
   type ListFilters,
   listQuery,
   nextPage,
@@ -111,12 +114,26 @@ export function AstroConnectList() {
   useEffect(() => {
     if (!typed.current) return;
     const timer = setTimeout(() => {
+      // A Reset in between already cleared the search.
+      if (!typed.current) return;
       typed.current = false;
       if (searchText.trim() !== filters.search.trim()) setFilters({ search: searchText });
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the typed text starts the timer
   }, [searchText]);
+
+  const resetAll = () => {
+    typed.current = false;
+    setSearchText('');
+    setFilters(DEFAULT_FILTERS);
+  };
+  const resetSheet = () =>
+    setFilters({
+      sort: DEFAULT_FILTERS.sort,
+      languages: DEFAULT_FILTERS.languages,
+      gender: DEFAULT_FILTERS.gender,
+    });
 
   // Back / Forward change the URL without typing: show its search in the box.
   useEffect(() => {
@@ -261,7 +278,7 @@ export function AstroConnectList() {
               setSearchText(e.target.value);
             }}
             placeholder="Search Astrologers"
-            className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-11 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary"
+            className="h-[48px] w-full rounded-full border border-app-primary-400 bg-transparent pl-5 pr-11 font-app text-[16px] text-app-primary-900 outline-none focus:border-primary [&::-webkit-search-cancel-button]:hidden"
           />
           {searchText ? (
             <button
@@ -288,7 +305,10 @@ export function AstroConnectList() {
           genders={genderOptions}
           onApply={setFilters}
         />
-        <ResetFiltersButton filters={filters} onReset={setFilters} />
+        <ResetFiltersButton
+          active={hasAnyFilter({ ...filters, search: searchText })}
+          onReset={resetAll}
+        />
       </div>
 
       {/* Signed in on phones: the chips and the free chat banner stay pinned under the header while the list
@@ -313,7 +333,11 @@ export function AstroConnectList() {
                 genders={genderOptions}
                 onApply={setFilters}
               />
-              <ResetFiltersButton variant="compact" filters={filters} onReset={setFilters} />
+              <ResetFiltersButton
+                variant="compact"
+                active={activeFilterCount(filters) > 0}
+                onReset={resetSheet}
+              />
               {/* Like the app's row: 16 px between chips, cut at both ends (no bleed to the screen edges). */}
               <ChipRow className="min-w-0 flex-1" rowClassName="gap-4 max-lg:mx-0 max-lg:px-0">
                 {chipButtons}
